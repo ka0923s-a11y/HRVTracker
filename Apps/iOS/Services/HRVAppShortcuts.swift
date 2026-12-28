@@ -1,4 +1,9 @@
 import AppIntents
+import Foundation
+
+enum HRVAppCommand {
+    static let mainTabSelectionKey = "mainTabSelection"
+}
 
 struct OpenRecoveryDashboardIntent: AppIntent {
     static var title: LocalizedStringResource = "回復ダッシュボードを開く"
@@ -6,7 +11,8 @@ struct OpenRecoveryDashboardIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        .result()
+        UserDefaults.standard.set(0, forKey: HRVAppCommand.mainTabSelectionKey)
+        return .result()
     }
 }
 
