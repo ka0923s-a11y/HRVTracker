@@ -21,7 +21,8 @@ final class WatchViewModel: ObservableObject {
             guard let self else { return }
             let hasNewerSnapshot = received.generatedAt > self.snapshot.generatedAt
             let fillsEmptySnapshot = !self.snapshot.analysis.hasData && received.analysis.hasData
-            guard hasNewerSnapshot || fillsEmptySnapshot else { return }
+            let replacesDataWithEmpty = self.snapshot.analysis.hasData && !received.analysis.hasData
+            guard !replacesDataWithEmpty, hasNewerSnapshot || fillsEmptySnapshot else { return }
             self.apply(received, propagate: false)
         }
     }
@@ -47,7 +48,9 @@ final class WatchViewModel: ObservableObject {
         defer { isRefreshing = false }
         do {
             let refreshed = try await HealthSnapshotBuilder.makeSnapshot(service: service)
-            apply(refreshed)
+            if refreshed.analysis.hasData || !snapshot.analysis.hasData {
+                apply(refreshed)
+            }
         } catch {
             errorMessage = "HRVデータを読み込めませんでした。Apple Watchの記録後にもう一度お試しください。"
         }

@@ -27,7 +27,10 @@ enum BackgroundRefreshManager {
             do {
                 let service = HealthKitService()
                 let snapshot = try await HealthSnapshotBuilder.makeSnapshot(service: service)
-                SnapshotStore().save(snapshot)
+                let existing = SnapshotStore().load()
+                if snapshot.analysis.hasData || existing?.analysis.hasData != true {
+                    SnapshotStore().save(snapshot)
+                }
                 await MainActor.run {
                     WidgetCenter.shared.reloadAllTimelines()
                 }
