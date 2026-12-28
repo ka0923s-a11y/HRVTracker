@@ -95,14 +95,18 @@ struct DashboardView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 VStack(alignment: .leading, spacing: 9) {
-                    SetupStepRow(number: 1, text: "Apple Watchを装着して眠る")
-                    SetupStepRow(number: 2, text: "HealthKitへの接続を許可する")
+                    SetupStepRow(number: 1, text: "HealthKitへの接続を許可する")
+                    SetupStepRow(number: 2, text: "Apple Watchを装着して眠る")
                     SetupStepRow(number: 3, text: "翌朝このアプリで結果を確認する")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 4)
-                Button("HealthKitに接続して更新") {
+                Button {
                     Task { await model.requestAccessAndRefresh() }
+                } label: {
+                    Text("HealthKitに接続して更新")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(HRVTheme.onAccent)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(HRVTheme.mint)
@@ -113,7 +117,7 @@ struct DashboardView: View {
     }
 
     private var quickMetrics: some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 12)], spacing: 12) {
             MetricCard(
                 title: "最新HRV",
                 value: HRVFormatting.milliseconds(model.snapshot.analysis.latestMilliseconds),
@@ -210,6 +214,7 @@ struct DashboardView: View {
             } label: {
                 Label("最新データを確認", systemImage: "arrow.clockwise")
                     .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(HRVTheme.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
             }

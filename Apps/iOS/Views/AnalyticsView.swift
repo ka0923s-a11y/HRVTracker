@@ -91,7 +91,7 @@ struct AnalyticsView: View {
     }
 
     private var detailGrid: some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 12)], spacing: 12) {
             MetricCard(title: "中央値", value: HRVFormatting.milliseconds(analysis.median), detail: "日別平均の中央値", systemImage: "chart.line.flattrend.xyaxis", tint: HRVTheme.cyan)
             MetricCard(title: "四分位範囲", value: quartileRange, detail: "25〜75%の広がり", systemImage: "chart.bar.xaxis", tint: HRVTheme.violet)
             MetricCard(title: "日ごとのばらつき", value: HRVFormatting.percent(analysis.volatilityPercent, signed: false), detail: "変動係数。低いほど安定", systemImage: "waveform.path", tint: HRVTheme.amber)
