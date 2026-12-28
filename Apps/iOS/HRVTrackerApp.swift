@@ -11,11 +11,19 @@ struct HRVTrackerApp: App {
         BackgroundRefreshManager.register()
     }
 
+    private var preferredColorScheme: ColorScheme? {
+        switch appearancePreference {
+        case "light": return .light
+        case "system": return nil
+        default: return .dark
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(model)
-                .preferredColorScheme(appearancePreference == "system" ? nil : ColorScheme.dark)
+                .preferredColorScheme(preferredColorScheme)
                 .task {
                     model.loadCachedSnapshot()
                     await model.refreshIfStale()

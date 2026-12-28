@@ -54,6 +54,7 @@ struct SettingsView: View {
                 Section("表示") {
                     Picker("外観", selection: $appearancePreference) {
                         Text("ダーク").tag("dark")
+                        Text("ライト").tag("light")
                         Text("システム").tag("system")
                     }
                 }

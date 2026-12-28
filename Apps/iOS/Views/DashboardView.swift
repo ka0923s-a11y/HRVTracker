@@ -279,7 +279,7 @@ private struct SetupStepRow: View {
         HStack(spacing: 9) {
             Text("\(number)")
                 .font(.caption2.weight(.bold))
-                .foregroundStyle(.black)
+                .foregroundStyle(HRVTheme.onAccent)
                 .frame(width: 20, height: 20)
                 .background(HRVTheme.mint, in: Circle())
             Text(text)

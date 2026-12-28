@@ -65,7 +65,7 @@ struct OnboardingView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 15)
                         .background(HRVTheme.mint, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .foregroundStyle(.black)
+                        .foregroundStyle(HRVTheme.onAccent)
                     }
                     .buttonStyle(.plain)
 

@@ -10,6 +10,7 @@ public enum HRVTheme {
     public static let violet = adaptiveColor(light: (0.38, 0.25, 0.78), dark: (0.58, 0.45, 1.0))
     public static let amber = adaptiveColor(light: (0.66, 0.35, 0.0), dark: (1.0, 0.68, 0.20))
     public static let rose = adaptiveColor(light: (0.74, 0.12, 0.23), dark: (1.0, 0.30, 0.42))
+    public static let onAccent = adaptiveColor(light: (1, 1, 1), dark: (0, 0, 0))
 
     public static var appGradient: LinearGradient {
         LinearGradient(
