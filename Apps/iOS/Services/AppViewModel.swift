@@ -51,12 +51,14 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    func requestAccessAndRefresh() async {
+    @discardableResult
+    func requestAccessAndRefresh() async -> Bool {
         do {
             _ = try await service.requestAuthorization()
             UserDefaults.standard.set(true, forKey: healthKitConnectionKey)
             authorizationState = .authorized
             await refresh()
+            return true
         } catch HealthServiceError.healthDataUnavailable {
             authorizationState = .unavailable
             presentError("このデバイスではHealthKitを利用できません。")
@@ -64,6 +66,7 @@ final class AppViewModel: ObservableObject {
             authorizationState = .failed
             presentError("HealthKitへのアクセス許可を確認できませんでした。設定アプリで許可状態を確認してください。")
         }
+        return false
     }
 
     func refreshIfStale(maximumAge: TimeInterval = 30 * 60) async {
@@ -119,7 +122,10 @@ final class AppViewModel: ObservableObject {
     }
 
     func disableDemoDataAndConnect() async {
-        await requestAccessAndRefresh()
+        let connected = await requestAccessAndRefresh()
+        if connected && usesDemoData {
+            disableDemoData()
+        }
     }
 
     private var stateAnimation: Animation? {
