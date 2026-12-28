@@ -21,7 +21,7 @@ struct SettingsView: View {
                         Label("アプリ設定を開く", systemImage: "gear")
                     }
                     Button {
-                        Task { await model.refresh() }
+                        Task { await model.requestAccessAndRefresh() }
                     } label: {
                         Label("HealthKitデータを更新", systemImage: "arrow.clockwise")
                     }
@@ -61,8 +61,8 @@ struct SettingsView: View {
                         model.useDemoData()
                     }
                     if model.usesDemoData {
-                        Button("デモ表示を終了") {
-                            model.disableDemoData()
+                        Button("デモを終了してHealthKitに接続") {
+                            Task { await model.disableDemoDataAndConnect() }
                         }
                     }
                     Button("オンボーディングを再表示") {

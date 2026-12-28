@@ -79,8 +79,8 @@ struct DashboardView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                Button("HealthKitデータを更新") {
-                    Task { await model.refresh() }
+                Button("HealthKitに接続して更新") {
+                    Task { await model.requestAccessAndRefresh() }
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(HRVTheme.mint)

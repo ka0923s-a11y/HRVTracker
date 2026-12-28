@@ -93,6 +93,11 @@ final class AppViewModel: ObservableObject {
         snapshot = snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: [])
     }
 
+    func disableDemoDataAndConnect() async {
+        disableDemoData()
+        await requestAccessAndRefresh()
+    }
+
     private func presentError(_ message: String) {
         errorMessage = message
         showingError = true
