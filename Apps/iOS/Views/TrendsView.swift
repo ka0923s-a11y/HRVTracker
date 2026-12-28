@@ -151,7 +151,10 @@ private struct HRVHeatmap: View {
     private func makeColumns() -> [[Cell]] {
         let calendar = Calendar.current
         let end = calendar.startOfDay(for: Date())
-        let values = Dictionary(uniqueKeysWithValues: daily.map { (calendar.startOfDay(for: $0.date), $0.mean) })
+        var values: [Date: Double] = [:]
+        for day in daily {
+            values[calendar.startOfDay(for: day.date)] = day.mean
+        }
         let cells = (0..<70).compactMap { offset -> Cell? in
             guard let date = calendar.date(byAdding: .day, value: offset - 69, to: end) else { return nil }
             return Cell(id: offset, date: date, value: values[date])
