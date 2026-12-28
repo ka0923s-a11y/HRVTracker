@@ -30,6 +30,17 @@ struct OnboardingView: View {
                 }
                 .padding(.top, 34)
 
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("HRVとは", systemImage: "questionmark.circle.fill")
+                        .font(.headline)
+                    Text("心拍と心拍の間隔の小さな揺らぎです。体の回復や負荷の手がかりになります。他人の数値ではなく、「いつもの自分」との差を見ることが大切です。")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .premiumCard(padding: 14)
+
                 VStack(spacing: 12) {
                     OnboardingFeature(icon: "heart.fill", title: "毎朝の回復スコア", detail: "最新HRVと28日ベースラインを比較し、今日の活動目安を100点満点で表示。")
                     OnboardingFeature(icon: "chart.line.uptrend.xyaxis", title: "詳細なトレンド解析", detail: "7/28/90日ベースライン、分布、変動性、一貫性、睡眠や安静時心拍との関係を確認。")

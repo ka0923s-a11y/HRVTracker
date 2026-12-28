@@ -16,7 +16,7 @@ struct WatchDetailView: View {
                         Text("データ信頼性")
                             .font(.caption.weight(.semibold))
                         Spacer()
-                        Text(HRVFormatting.percent(model.snapshot.analysis.dataQualityScore, signed: false))
+                        Text(dataQualityText)
                             .font(.caption.monospacedDigit().weight(.bold))
                             .foregroundStyle(qualityColor)
                     }
@@ -27,8 +27,8 @@ struct WatchDetailView: View {
                 .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
 
                 VStack(spacing: 7) {
-                    DetailLine(title: "睡眠相関", value: correlation(model.snapshot.analysis.sleepCorrelation))
-                    DetailLine(title: "心拍相関", value: correlation(model.snapshot.analysis.restingHeartRateCorrelation))
+                    DetailLine(title: "睡眠との関係", value: correlation(model.snapshot.analysis.sleepCorrelation))
+                    DetailLine(title: "心拍との関係", value: correlation(model.snapshot.analysis.restingHeartRateCorrelation))
                     DetailLine(title: "運動/7日", value: model.snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + "分" } ?? "—")
                     DetailLine(title: "呼吸数", value: model.snapshot.respiratoryRate.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "—")
                 }
@@ -53,8 +53,19 @@ struct WatchDetailView: View {
         return HRVTheme.rose
     }
 
+    private var dataQualityText: String {
+        guard let score = model.snapshot.analysis.dataQualityScore else { return "—" }
+        let level = score >= 75 ? "高い" : score >= 55 ? "中" : "低い"
+        return "\(level)・" + HRVFormatting.percent(score, signed: false)
+    }
+
     private func correlation(_ value: Double?) -> String {
-        value?.formatted(.number.precision(.fractionLength(2))) ?? "—"
+        guard let value else { return "—" }
+        let magnitude = abs(value)
+        if magnitude < 0.2 { return "ほぼなし" }
+        let strength = magnitude >= 0.7 ? "強い" : magnitude >= 0.4 ? "中程度" : "弱い"
+        let direction = value > 0 ? "正" : "負"
+        return "\(strength)\(direction)相関"
     }
 }
 

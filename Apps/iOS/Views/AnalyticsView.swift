@@ -38,12 +38,12 @@ struct AnalyticsView: View {
 
     private var baselineSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label("ベースライン比較", systemImage: "chart.bar.fill")
+            Label("いつもとの差", systemImage: "chart.bar.fill")
                 .font(.headline)
             BaselineRow(title: "7日", value: analysis.baseline7, comparison: model.snapshot.daily.last?.preferredMean, tint: HRVTheme.cyan)
             BaselineRow(title: "28日", value: analysis.baseline28, comparison: model.snapshot.daily.last?.preferredMean, tint: HRVTheme.mint)
             BaselineRow(title: "90日", value: analysis.baseline90, comparison: model.snapshot.daily.last?.preferredMean, tint: HRVTheme.violet)
-            Text("ベースラインは直近の完了した日付から算出し、午前4〜10時の記録を優先します。測定条件をそろえることで、一時的な変動と継続的な変化を区別しやすくなります。")
+            Text("いつもの状態は直近の完了した日付から算出し、午前4〜10時の記録を優先します。測定条件をそろえることで、一時的な変動と継続的な変化を区別しやすくなります。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -52,24 +52,33 @@ struct AnalyticsView: View {
 
     private var distributionSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label("日別分布", systemImage: "chart.dots.scatter")
+            Label("1日の中でのばらつき", systemImage: "chart.dots.scatter")
                 .font(.headline)
-            Chart(AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 30)) { day in
-                BarMark(x: .value("日付", day.date), yStart: .value("最小", day.minimum), yEnd: .value("最大", day.maximum), width: 7)
-                    .foregroundStyle(HRVTheme.cyan.opacity(0.30))
-                    .clipShape(Capsule())
-                PointMark(x: .value("日付", day.date), y: .value("平均", day.mean))
-                    .symbolSize(36)
-                    .foregroundStyle(HRVTheme.mint)
-            }
-            .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 5)) {
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+            if model.snapshot.daily.isEmpty {
+                ContentUnavailableView(
+                    "ばらつきデータなし",
+                    systemImage: "chart.dots.scatter",
+                    description: Text("HRVが記録されると日内のばらつきを表示します")
+                )
+                .frame(height: 190)
+            } else {
+                Chart(AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 30)) { day in
+                    BarMark(x: .value("日付", day.date), yStart: .value("最小", day.minimum), yEnd: .value("最大", day.maximum), width: 7)
+                        .foregroundStyle(HRVTheme.cyan.opacity(0.30))
+                        .clipShape(Capsule())
+                    PointMark(x: .value("日付", day.date), y: .value("平均", day.mean))
+                        .symbolSize(36)
+                        .foregroundStyle(HRVTheme.mint)
                 }
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: 5)) {
+                        AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                    }
+                }
+                .frame(height: 190)
+                .accessibilityLabel("30日の日別HRV分布グラフ")
+                .accessibilityValue("最新値\(HRVFormatting.milliseconds(model.snapshot.daily.last?.mean))")
             }
-            .frame(height: 190)
-            .accessibilityLabel("30日の日別HRV分布グラフ")
-            .accessibilityValue("最新値\(HRVFormatting.milliseconds(model.snapshot.daily.last?.mean))")
             Text("点はその日の平均、縦の帯は日内の最小〜最大です。帯が長い日は測定時間や体調による差が大きい可能性があります。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -81,10 +90,10 @@ struct AnalyticsView: View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
             MetricCard(title: "中央値", value: HRVFormatting.milliseconds(analysis.median), detail: "日別平均の中央値", systemImage: "chart.line.flattrend.xyaxis", tint: HRVTheme.cyan)
             MetricCard(title: "四分位範囲", value: quartileRange, detail: "25〜75%の広がり", systemImage: "chart.bar.xaxis", tint: HRVTheme.violet)
-            MetricCard(title: "変動係数", value: HRVFormatting.percent(analysis.volatilityPercent, signed: false), detail: "低いほど安定", systemImage: "waveform.path", tint: HRVTheme.amber)
+            MetricCard(title: "日ごとのばらつき", value: HRVFormatting.percent(analysis.volatilityPercent, signed: false), detail: "変動係数。低いほど安定", systemImage: "waveform.path", tint: HRVTheme.amber)
             MetricCard(title: "一貫性", value: HRVFormatting.percent(analysis.consistencyPercent, signed: false), detail: "日々のばらつきの少なさ", systemImage: "checkmark.seal.fill", tint: HRVTheme.mint)
-            MetricCard(title: "Zスコア", value: analysis.zScore.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—", detail: "通常範囲からの距離", systemImage: "ruler.fill", tint: HRVTheme.rose)
-            MetricCard(title: "傾き", value: analysis.slopePerDay.map { $0.formatted(.number.precision(.fractionLength(2))) + " ms/日" } ?? "—", detail: "14日トレンドの方向", systemImage: "arrow.up.forward", tint: HRVTheme.cyan)
+            MetricCard(title: "通常との差", value: analysis.zScore.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—", detail: "Zスコア。0に近いほど通常範囲", systemImage: "ruler.fill", tint: HRVTheme.rose)
+            MetricCard(title: "2週間の変化量", value: analysis.slopePerDay.map { $0.formatted(.number.precision(.fractionLength(2))) + " ms/日" } ?? "—", detail: "14日トレンドの傾き", systemImage: "arrow.up.forward", tint: HRVTheme.cyan)
         }
     }
 
@@ -94,7 +103,7 @@ struct AnalyticsView: View {
                 Label("データ信頼性", systemImage: "checkmark.shield.fill")
                     .font(.headline)
                 Spacer()
-                Text(HRVFormatting.percent(analysis.dataQualityScore, signed: false))
+                Text(dataQualityText)
                     .font(.subheadline.monospacedDigit().weight(.bold))
                     .foregroundStyle(dataQualityColor)
             }
@@ -169,9 +178,27 @@ struct AnalyticsView: View {
         .premiumCard()
     }
 
+    private var dataQualityText: String {
+        guard let score = analysis.dataQualityScore else { return "—" }
+        let level: String
+        if score >= 75 {
+            level = "高い"
+        } else if score >= 55 {
+            level = "中程度"
+        } else {
+            level = "低い"
+        }
+        return "\(level)・" + HRVFormatting.percent(score, signed: false)
+    }
+
     private func correlationText(_ coefficient: Double?) -> String {
         guard let coefficient else { return "—" }
-        return coefficient.formatted(.number.precision(.fractionLength(2)))
+        let number = coefficient.formatted(.number.precision(.fractionLength(2)))
+        let magnitude = abs(coefficient)
+        if magnitude < 0.2 { return "ほぼなし " + number }
+        let strength = magnitude >= 0.7 ? "強" : magnitude >= 0.4 ? "中" : "弱"
+        let direction = coefficient > 0 ? "正" : "負"
+        return "\(direction)相関・\(strength) " + number
     }
 
     private var quartileRange: String {

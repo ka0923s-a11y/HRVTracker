@@ -40,7 +40,7 @@ struct TrendsView: View {
     private var trendCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("HRVの流れ", systemImage: "chart.xyaxis.line")
+                Label("HRVは増えている？減っている？", systemImage: "chart.xyaxis.line")
                     .font(.headline)
                 Spacer()
                 Text(model.snapshot.analysis.trend.displayName)
@@ -59,14 +59,23 @@ struct TrendsView: View {
         VStack(alignment: .leading, spacing: 14) {
             Label("週平均", systemImage: "calendar")
                 .font(.headline)
-            Chart(weeklyAverages) { week in
-                BarMark(x: .value("週", week.label), y: .value("HRV", week.value))
-                    .foregroundStyle(LinearGradient(colors: [HRVTheme.cyan, HRVTheme.mint], startPoint: .bottom, endPoint: .top))
-                    .clipShape(RoundedRectangle(cornerRadius: 7))
+            if weeklyAverages.isEmpty {
+                ContentUnavailableView(
+                    "週平均なし",
+                    systemImage: "calendar",
+                    description: Text("HRVが記録されると週ごとの平均を表示します")
+                )
+                .frame(height: 170)
+            } else {
+                Chart(weeklyAverages) { week in
+                    BarMark(x: .value("週", week.label), y: .value("HRV", week.value))
+                        .foregroundStyle(LinearGradient(colors: [HRVTheme.cyan, HRVTheme.mint], startPoint: .bottom, endPoint: .top))
+                        .clipShape(RoundedRectangle(cornerRadius: 7))
+                }
+                .frame(height: 170)
+                .accessibilityLabel("週平均HRVグラフ")
+                .accessibilityValue(weeklyAccessibilityValue)
             }
-            .frame(height: 170)
-            .accessibilityLabel("週平均HRVグラフ")
-            .accessibilityValue(weeklyAccessibilityValue)
             Text("週平均は睡眠・運動量の違いによる一日の変動を平滑化し、生活習慣の変化を確認しやすくします。")
                 .font(.caption)
                 .foregroundStyle(.secondary)

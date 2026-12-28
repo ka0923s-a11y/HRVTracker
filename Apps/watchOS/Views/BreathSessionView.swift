@@ -9,6 +9,7 @@ struct BreathSessionView: View {
     @State private var elapsed = 0
     @State private var sessionStart: Date?
     @State private var saved = false
+    @State private var completionMessage: String?
 
     private let duration = 60
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -51,6 +52,10 @@ struct BreathSessionView: View {
                 Label("記録しました", systemImage: "checkmark.circle.fill")
                     .font(.caption2)
                     .foregroundStyle(HRVTheme.mint)
+            } else if let completionMessage {
+                Text(completionMessage)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
             }
         }
         .padding(.horizontal, 5)
@@ -77,6 +82,7 @@ struct BreathSessionView: View {
             finishSession()
         } else {
             saved = false
+            completionMessage = nil
             elapsed = 0
             sessionStart = Date()
             isRunning = true
@@ -88,7 +94,10 @@ struct BreathSessionView: View {
         guard isRunning, let start = sessionStart else { return }
         isRunning = false
         let end = Date()
-        guard end.timeIntervalSince(start) >= 20 else { return }
+        guard end.timeIntervalSince(start) >= 20 else {
+            completionMessage = "20秒以上で記録できます"
+            return
+        }
         Task {
             saved = await model.recordMindfulSession(start: start, end: end)
             if saved {

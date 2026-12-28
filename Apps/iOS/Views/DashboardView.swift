@@ -11,6 +11,9 @@ struct DashboardView: View {
                 VStack(spacing: 18) {
                     heroSection
                     quickMetrics
+                    if model.snapshot.analysis.hasData {
+                        actionPlanSection
+                    }
                     trendSection
                     insightPreview
                     actionSection
@@ -59,19 +62,22 @@ struct DashboardView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                HStack(spacing: 8) {
-                    Label(model.snapshot.analysis.trend.displayName, systemImage: trendIcon)
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .background(HRVTheme.cyan.opacity(0.13), in: Capsule())
-                    Label("更新 \(HRVFormatting.compactDate(model.snapshot.generatedAt))", systemImage: "clock")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                VStack(spacing: 8) {
+                    HStack(spacing: 8) {
+                        Label(model.snapshot.analysis.trend.displayName, systemImage: trendIcon)
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(HRVTheme.cyan.opacity(0.13), in: Capsule())
+                        Label("更新 \(HRVFormatting.compactDate(model.snapshot.generatedAt))", systemImage: "clock")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                     if model.snapshot.analysis.latestDate != nil {
                         Label(latestMeasurementText, systemImage: latestMeasurementIsStale ? "exclamationmark.clock" : "waveform.path.ecg")
                             .font(.caption)
                             .foregroundStyle(latestMeasurementIsStale ? HRVTheme.amber : Color.secondary)
+                            .multilineTextAlignment(.center)
                     }
                 }
             } else {
@@ -84,6 +90,13 @@ struct DashboardView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                VStack(alignment: .leading, spacing: 9) {
+                    SetupStepRow(number: 1, text: "Apple Watchを装着して眠る")
+                    SetupStepRow(number: 2, text: "HealthKitへの接続を許可する")
+                    SetupStepRow(number: 3, text: "翌朝このアプリで結果を確認する")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 4)
                 Button("HealthKitに接続して更新") {
                     Task { await model.requestAccessAndRefresh() }
                 }
@@ -100,7 +113,7 @@ struct DashboardView: View {
             MetricCard(
                 title: "最新HRV",
                 value: HRVFormatting.milliseconds(model.snapshot.analysis.latestMilliseconds),
-                detail: "28日差 \(HRVFormatting.percent(model.snapshot.analysis.deltaPercent))",
+                detail: baselineDeltaSummary,
                 systemImage: "waveform.path.ecg",
                 tint: HRVTheme.mint
             )
@@ -119,9 +132,9 @@ struct DashboardView: View {
                 tint: HRVTheme.rose
             )
             MetricCard(
-                title: "ストレス指標",
+                title: "負荷の目安",
                 value: model.snapshot.analysis.hasData ? HRVFormatting.score(model.snapshot.analysis.stressScore) : "—",
-                detail: "低いほど余裕があります",
+                detail: "回復スコアから推定。低いほど余裕あり",
                 systemImage: "brain.head.profile",
                 tint: HRVTheme.amber
             )
@@ -174,6 +187,68 @@ struct DashboardView: View {
         }
     }
 
+
+    private var actionPlanSection: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            Label("今日の過ごし方", systemImage: "checklist")
+                .font(.headline)
+            ActionGuidanceRow(icon: "figure.run", title: trainingGuidance.title, detail: trainingGuidance.detail, tint: HRVTheme.cyan)
+            ActionGuidanceRow(icon: "bed.double.fill", title: sleepGuidance.title, detail: sleepGuidance.detail, tint: HRVTheme.violet)
+            ActionGuidanceRow(icon: "brain.head.profile", title: stressGuidance.title, detail: stressGuidance.detail, tint: HRVTheme.mint)
+            if (model.snapshot.analysis.dataQualityScore ?? 100) < 60 {
+                Label("記録日数が少ないため、今日の提案は目安として見てください", systemImage: "exclamationmark.circle.fill")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(HRVTheme.amber)
+            }
+            Text("数値より体調と症状を優先してください。つらい症状がある場合は活動を控えます。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .premiumCard()
+    }
+
+    private var recoveryBand: RecoveryBand { model.snapshot.analysis.recoveryBand }
+
+    private var baselineDeltaSummary: String {
+        guard let delta = model.snapshot.analysis.deltaPercent else { return "比較に必要な28日分が不足" }
+        if delta >= 8 { return "いつもよりかなり高い" }
+        if delta >= 3 { return "いつもより少し高い" }
+        if delta > -3 { return "いつも通り" }
+        if delta > -8 { return "いつもより少し低い" }
+        return "いつもよりかなり低い"
+    }
+
+    private var trainingGuidance: (title: String, detail: String) {
+        switch recoveryBand {
+        case .prime, .ready:
+            return ("通常〜高めの負荷も可能", "回復傾向が見られます。ただし体感が悪い日は無理をしないでください。")
+        case .balanced:
+            return ("中強度までが目安", "きつさを感じたら強度を下げ、運動後の疲労感を確認しましょう。")
+        case .strained, .recover:
+            return ("高強度は避ける", "散歩や軽いストレッチ中心にし、翌日の数値で回復を確認します。")
+        }
+    }
+
+    private var sleepGuidance: (title: String, detail: String) {
+        switch recoveryBand {
+        case .prime, .ready:
+            return ("睡眠リズムを維持", "起床時刻をそろえるとHRV比較が安定しやすくなります。")
+        case .balanced:
+            return ("15〜30分早い就寝を検討", "短睡眠が続くとHRV低下と重なりやすくなります。")
+        case .strained, .recover:
+            return ("今夜は睡眠を最優先", "十分な睡眠は回復の土台です。可能なら就寝時間を早めましょう。")
+        }
+    }
+
+    private var stressGuidance: (title: String, detail: String) {
+        switch recoveryBand {
+        case .prime, .ready:
+            return ("短い休息を維持", "1〜3分の呼吸や散歩を挟むと自律神経の負荷を下げやすくなります。")
+        case .balanced, .strained, .recover:
+            return ("呼吸と水分を意識", "ゆっくりした呼吸、水分補給、短い休憩を優先してください。")
+        }
+    }
+
     private var latestMeasurementText: String {
         guard let date = model.snapshot.analysis.latestDate else { return "HRV未記録" }
         let relative = date.formatted(.relative(presentation: .named))
@@ -192,5 +267,51 @@ struct DashboardView: View {
         case .insufficient: return "clock"
         case .falling: return "arrow.down.right"
         }
+    }
+}
+
+
+private struct SetupStepRow: View {
+    let number: Int
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 9) {
+            Text("\(number)")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.black)
+                .frame(width: 20, height: 20)
+                .background(HRVTheme.mint, in: Circle())
+            Text(text)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct ActionGuidanceRow: View {
+    let icon: String
+    let title: String
+    let detail: String
+    let tint: Color
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: icon)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(tint)
+                .frame(width: 28, height: 28)
+                .background(tint.opacity(0.12), in: Circle())
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
