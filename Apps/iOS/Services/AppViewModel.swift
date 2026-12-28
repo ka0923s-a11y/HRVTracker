@@ -77,11 +77,13 @@ final class AppViewModel: ObservableObject {
         guard !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
+        let wasUsingDemoData = usesDemoData
 
         do {
             let refreshed = try await HealthSnapshotBuilder.makeSnapshot(service: service)
             let wouldEraseCachedData = preservingNonEmptySnapshotOnEmptyResult && !refreshed.analysis.hasData && snapshot.analysis.hasData
-            if !wouldEraseCachedData {
+            let shouldKeepDemoData = wasUsingDemoData && !refreshed.analysis.hasData
+            if !wouldEraseCachedData && !shouldKeepDemoData {
                 apply(refreshed)
             }
         } catch {
@@ -117,7 +119,6 @@ final class AppViewModel: ObservableObject {
     }
 
     func disableDemoDataAndConnect() async {
-        disableDemoData()
         await requestAccessAndRefresh()
     }
 
