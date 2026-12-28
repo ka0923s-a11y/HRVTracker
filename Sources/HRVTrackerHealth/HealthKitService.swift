@@ -1,0 +1,179 @@
+import Foundation
+import HRVTrackerCore
+
+public enum HealthServiceError: Error, Sendable {
+    case healthDataUnavailable
+    case missingQuantityType
+    case missingCategoryType
+}
+
+public protocol HealthDataServicing: Sendable {
+    func requestAuthorization() async throws -> Bool
+    func fetchHRVSamples(days: Int) async throws -> [HRVSample]
+    func latestRestingHeartRate() async throws -> Double?
+    func latestRespiratoryRate() async throws -> Double?
+    func sleepHoursLastNight() async throws -> Double?
+    func mindfulMinutes(days: Int) async throws -> Double?
+    func recordMindfulSession(start: Date, end: Date) async throws
+}
+
+#if canImport(HealthKit)
+import HealthKit
+
+public actor HealthKitService: HealthDataServicing {
+    private let store = HKHealthStore()
+
+    public init() {}
+
+    public func requestAuthorization() async throws -> Bool {
+        guard HKHealthStore.isHealthDataAvailable() else {
+            throw HealthServiceError.healthDataUnavailable
+        }
+
+        var readTypes = Set<HKObjectType>()
+        for identifier: HKQuantityTypeIdentifier in [
+            .heartRateVariabilitySDNN,
+            .heartRate,
+            .restingHeartRate,
+            .respiratoryRate,
+            .oxygenSaturation
+        ] {
+            guard let type = HKQuantityType.quantityType(forIdentifier: identifier) else {
+                throw HealthServiceError.missingQuantityType
+            }
+            readTypes.insert(type)
+        }
+        for identifier: HKCategoryTypeIdentifier in [.sleepAnalysis, .mindfulSession] {
+            guard let type = HKCategoryType.categoryType(forIdentifier: identifier) else {
+                throw HealthServiceError.missingCategoryType
+            }
+            readTypes.insert(type)
+        }
+
+        var shareTypes = Set<HKSampleType>()
+        if let mindful = HKCategoryType.categoryType(forIdentifier: .mindfulSession) {
+            shareTypes.insert(mindful)
+        }
+
+        try await store.requestAuthorization(toShare: shareTypes, read: readTypes)
+        return true
+    }
+
+    public func fetchHRVSamples(days: Int) async throws -> [HRVSample] {
+        guard let type = HKQuantityType.quantityType(forIdentifier: .heartRateVariabilitySDNN) else {
+            throw HealthServiceError.missingQuantityType
+        }
+        let start = Calendar.current.date(byAdding: .day, value: -days, to: Date())
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: Date(), options: [.strictStartDate])
+        let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
+        let samples = try await querySamples(type: type, predicate: predicate, sort: sort, limit: HKObjectQueryNoLimit)
+        let unit = HKUnit.secondUnit(with: .milli)
+        return samples.compactMap { sample in
+            guard let quantity = sample as? HKQuantitySample else { return nil }
+            return HRVSample(
+                id: quantity.uuid,
+                date: quantity.startDate,
+                milliseconds: quantity.quantity.doubleValue(for: unit),
+                sourceName: quantity.sourceRevision.source.name
+            )
+        }
+    }
+
+    public func latestRestingHeartRate() async throws -> Double? {
+        try await latestQuantity(identifier: .restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()))
+    }
+
+    public func latestRespiratoryRate() async throws -> Double? {
+        try await latestQuantity(identifier: .respiratoryRate, unit: HKUnit.count().unitDivided(by: .minute()))
+    }
+
+    public func sleepHoursLastNight() async throws -> Double? {
+        guard let type = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) else {
+            throw HealthServiceError.missingCategoryType
+        }
+        let calendar = Calendar.current
+        let now = Date()
+        guard let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: now),
+              let start = calendar.date(byAdding: .hour, value: -18, to: noon) else { return nil }
+        let end = min(now, noon)
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
+        let samples = try await querySamples(type: type, predicate: predicate, sort: nil, limit: HKObjectQueryNoLimit)
+        var seconds = 0.0
+        for case let category as HKCategorySample in samples {
+            guard isAsleep(category.value) else { continue }
+            seconds += category.endDate.timeIntervalSince(category.startDate)
+        }
+        return seconds > 0 ? seconds / 3600 : nil
+    }
+
+    public func mindfulMinutes(days: Int) async throws -> Double? {
+        guard let type = HKCategoryType.categoryType(forIdentifier: .mindfulSession) else {
+            throw HealthServiceError.missingCategoryType
+        }
+        let start = Calendar.current.date(byAdding: .day, value: -days, to: Date())
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: Date(), options: [.strictStartDate])
+        let samples = try await querySamples(type: type, predicate: predicate, sort: nil, limit: HKObjectQueryNoLimit)
+        let seconds = samples.reduce(0.0) { $0 + $1.endDate.timeIntervalSince($1.startDate) }
+        return seconds > 0 ? seconds / 60 : nil
+    }
+
+    public func recordMindfulSession(start: Date, end: Date) async throws {
+        guard let type = HKCategoryType.categoryType(forIdentifier: .mindfulSession) else {
+            throw HealthServiceError.missingCategoryType
+        }
+        let sample = HKCategorySample(type: type, value: HKCategoryValue.notApplicable.rawValue, start: start, end: end)
+        try await store.save(sample)
+    }
+
+    private func latestQuantity(identifier: HKQuantityTypeIdentifier, unit: HKUnit) async throws -> Double? {
+        guard let type = HKQuantityType.quantityType(forIdentifier: identifier) else {
+            throw HealthServiceError.missingQuantityType
+        }
+        let start = Calendar.current.date(byAdding: .day, value: -14, to: Date())
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: Date(), options: [.strictStartDate])
+        let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)
+        let samples = try await querySamples(type: type, predicate: predicate, sort: sort, limit: 1)
+        guard let quantity = samples.first as? HKQuantitySample else { return nil }
+        return quantity.quantity.doubleValue(for: unit)
+    }
+
+    private func querySamples(type: HKSampleType, predicate: NSPredicate?, sort: NSSortDescriptor?, limit: Int) async throws -> [HKSample] {
+        try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: type,
+                predicate: predicate,
+                limit: limit,
+                sortDescriptors: sort.map { [$0] }
+            ) { _, samples, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume(returning: samples ?? [])
+                }
+            }
+            store.execute(query)
+        }
+    }
+
+    private func isAsleep(_ value: Int) -> Bool {
+        let asleepValues: Set<Int> = [
+            HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
+            HKCategoryValueSleepAnalysis.asleepCore.rawValue,
+            HKCategoryValueSleepAnalysis.asleepDeep.rawValue,
+            HKCategoryValueSleepAnalysis.asleepREM.rawValue
+        ]
+        return asleepValues.contains(value)
+    }
+}
+#else
+public actor HealthKitService: HealthDataServicing {
+    public init() {}
+    public func requestAuthorization() async throws -> Bool { false }
+    public func fetchHRVSamples(days: Int) async throws -> [HRVSample] { [] }
+    public func latestRestingHeartRate() async throws -> Double? { nil }
+    public func latestRespiratoryRate() async throws -> Double? { nil }
+    public func sleepHoursLastNight() async throws -> Double? { nil }
+    public func mindfulMinutes(days: Int) async throws -> Double? { nil }
+    public func recordMindfulSession(start: Date, end: Date) async throws {}
+}
+#endif

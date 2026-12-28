@@ -1,0 +1,95 @@
+import SwiftUI
+import Combine
+import HRVTrackerUI
+
+struct BreathSessionView: View {
+    @EnvironmentObject private var model: WatchViewModel
+    @State private var isRunning = false
+    @State private var elapsed = 0
+    @State private var sessionStart: Date?
+    @State private var saved = false
+
+    private let duration = 60
+    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text("1分呼吸")
+                .font(.headline)
+            ZStack {
+                Circle()
+                    .stroke(Color.white.opacity(0.12), lineWidth: 9)
+                Circle()
+                    .trim(from: 0, to: Double(elapsed) / Double(duration))
+                    .stroke(breathColor, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.linear(duration: 0.3), value: elapsed)
+                VStack(spacing: 3) {
+                    Text(breathPhase)
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(breathColor)
+                    Text("\(max(0, duration - elapsed))秒")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 118, height: 118)
+
+            Text(isRunning ? "画面に合わせてゆっくり呼吸してください" : "終了後にマインドフルネスとして記録できます")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            Button(isRunning ? "停止" : "開始") {
+                toggleSession()
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(isRunning ? HRVTheme.rose : HRVTheme.mint)
+
+            if saved {
+                Label("記録しました", systemImage: "checkmark.circle.fill")
+                    .font(.caption2)
+                    .foregroundStyle(HRVTheme.mint)
+            }
+        }
+        .padding(.horizontal, 5)
+        .onReceive(timer) { _ in
+            guard isRunning else { return }
+            elapsed += 1
+            if elapsed >= duration {
+                finishSession()
+            }
+        }
+    }
+
+    private var breathPhase: String {
+        guard isRunning else { return "準備" }
+        return (elapsed % 10) < 4 ? "吸う" : "吐く"
+    }
+
+    private var breathColor: Color {
+        breathPhase == "吸う" ? HRVTheme.cyan : HRVTheme.mint
+    }
+
+    private func toggleSession() {
+        if isRunning {
+            finishSession()
+        } else {
+            saved = false
+            elapsed = 0
+            sessionStart = Date()
+            isRunning = true
+        }
+    }
+
+    private func finishSession() {
+        guard isRunning, let start = sessionStart else { return }
+        isRunning = false
+        let end = Date()
+        guard end.timeIntervalSince(start) >= 20 else { return }
+        Task {
+            await model.recordMindfulSession(start: start, end: end)
+            saved = true
+        }
+    }
+}

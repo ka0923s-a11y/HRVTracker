@@ -1,0 +1,56 @@
+import SwiftUI
+import HRVTrackerCore
+import HRVTrackerUI
+
+struct WatchTrendsView: View {
+    @EnvironmentObject private var model: WatchViewModel
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("14日トレンド")
+                    .font(.headline)
+                HRVTrendChart(
+                    daily: Array(model.snapshot.daily.suffix(14)),
+                    baseline: model.snapshot.analysis.baseline28,
+                    height: 116,
+                    showsLegend: false
+                )
+                VStack(spacing: 7) {
+                    WatchMetricLine(title: "傾向", value: model.snapshot.analysis.trend.displayName)
+                    WatchMetricLine(title: "7日", value: HRVFormatting.milliseconds(model.snapshot.analysis.baseline7))
+                    WatchMetricLine(title: "28日", value: HRVFormatting.milliseconds(model.snapshot.analysis.baseline28))
+                    WatchMetricLine(title: "変動", value: HRVFormatting.percent(model.snapshot.analysis.volatilityPercent, signed: false))
+                }
+                if let insight = model.snapshot.insights.first {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(insight.title)
+                            .font(.caption.weight(.semibold))
+                        Text(insight.message)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(10)
+                    .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
+                }
+            }
+            .padding(.horizontal, 4)
+        }
+    }
+}
+
+private struct WatchMetricLine: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        HStack {
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Text(value)
+                .font(.caption.monospacedDigit().weight(.semibold))
+        }
+    }
+}

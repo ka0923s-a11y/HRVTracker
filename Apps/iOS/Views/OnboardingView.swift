@@ -1,0 +1,101 @@
+import SwiftUI
+import HRVTrackerUI
+import HRVTrackerCore
+
+struct OnboardingView: View {
+    @EnvironmentObject private var model: AppViewModel
+    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
+    @State private var isRequesting = false
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 26) {
+                VStack(spacing: 16) {
+                    ZStack {
+                        Circle()
+                            .fill(HRVTheme.mint.opacity(0.15))
+                            .frame(width: 116, height: 116)
+                        Image(systemName: "waveform.path.ecg")
+                            .font(.system(size: 54, weight: .semibold))
+                            .foregroundStyle(HRVTheme.mint, HRVTheme.cyan)
+                    }
+                    Text("HRVTracker")
+                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                    Text("心拍変動から回復状態を、誰でも分かる形で。")
+                        .font(.title3.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                    Text("Apple Watchが記録するHRVを分析し、回復スコア、ベースライン差、長期トレンド、睡眠との関係をプレミアムなUIで可視化します。")
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.top, 34)
+
+                VStack(spacing: 12) {
+                    OnboardingFeature(icon: "heart.fill", title: "毎朝の回復スコア", detail: "最新HRVと28日ベースラインを比較し、今日の活動目安を100点満点で表示。")
+                    OnboardingFeature(icon: "chart.line.uptrend.xyaxis", title: "詳細なトレンド解析", detail: "7/28/90日ベースライン、分布、変動性、一貫性、睡眠や安静時心拍との関係を確認。")
+                    OnboardingFeature(icon: "rectangle.on.rectangle.angled", title: "多数のウィジェット", detail: "ホーム画面、ロック画面、Apple Watchコンプリケーションからすぐ確認。")
+                    OnboardingFeature(icon: "lock.shield.fill", title: "プライバシー重視", detail: "データはHealthKitとデバイス内で処理。解析結果を外部サーバーへ送信しません。")
+                }
+
+                VStack(spacing: 12) {
+                    Button {
+                        isRequesting = true
+                        Task {
+                            await model.requestAccessAndRefresh()
+                            isRequesting = false
+                            hasCompletedOnboarding = true
+                        }
+                    } label: {
+                        HStack {
+                            if isRequesting { ProgressView().tint(.black) }
+                            Text(isRequesting ? "HealthKitに接続中…" : "HealthKitに接続")
+                                .font(.headline)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 15)
+                        .background(HRVTheme.mint, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .foregroundStyle(.black)
+                    }
+                    .buttonStyle(.plain)
+
+                    Button("デモデータで見る") {
+                        model.useDemoData()
+                        hasCompletedOnboarding = true
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(HRVTheme.cyan)
+                }
+                .padding(.top, 6)
+
+                Text("HRVTrackerは医療機器ではありません。数値は健康状態の理解を助ける参考情報です。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.bottom, 28)
+            }
+            .padding(.horizontal, 24)
+        }
+    }
+}
+
+private struct OnboardingFeature: View {
+    let icon: String
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: icon)
+                .font(.title3)
+                .foregroundStyle(HRVTheme.mint)
+                .frame(width: 34, height: 34)
+                .background(HRVTheme.mint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline)
+                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .premiumCard(padding: 14)
+    }
+}

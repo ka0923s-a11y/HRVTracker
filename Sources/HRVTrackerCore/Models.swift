@@ -1,0 +1,244 @@
+import Foundation
+
+public enum HRVConstants {
+    public static let appGroupIdentifier = "group.com.ka0923s.hrvtracker"
+    public static let snapshotFilename = "hrv-snapshot.json"
+    public static let backgroundRefreshIdentifier = "com.ka0923s.hrvtracker.refresh"
+}
+
+public struct HRVSample: Codable, Hashable, Identifiable, Sendable {
+    public var id: UUID
+    public var date: Date
+    public var milliseconds: Double
+    public var sourceName: String
+
+    public init(id: UUID = UUID(), date: Date, milliseconds: Double, sourceName: String = "Apple Watch") {
+        self.id = id
+        self.date = date
+        self.milliseconds = milliseconds
+        self.sourceName = sourceName
+    }
+}
+
+public struct MetricPoint: Codable, Hashable, Identifiable, Sendable {
+    public var id: UUID
+    public var date: Date
+    public var value: Double
+
+    public init(id: UUID = UUID(), date: Date, value: Double) {
+        self.id = id
+        self.date = date
+        self.value = value
+    }
+}
+
+public struct SleepNight: Codable, Hashable, Identifiable, Sendable {
+    public var id: UUID
+    public var start: Date
+    public var end: Date
+    public var hours: Double
+
+    public init(id: UUID = UUID(), start: Date, end: Date, hours: Double) {
+        self.id = id
+        self.start = start
+        self.end = end
+        self.hours = hours
+    }
+}
+
+public struct DailyHRV: Codable, Hashable, Identifiable, Sendable {
+    public var id: UUID
+    public var date: Date
+    public var mean: Double
+    public var minimum: Double
+    public var maximum: Double
+    public var sampleCount: Int
+    public var morningMean: Double?
+
+    public init(id: UUID = UUID(), date: Date, mean: Double, minimum: Double, maximum: Double, sampleCount: Int, morningMean: Double? = nil) {
+        self.id = id
+        self.date = date
+        self.mean = mean
+        self.minimum = minimum
+        self.maximum = maximum
+        self.sampleCount = sampleCount
+        self.morningMean = morningMean
+    }
+}
+
+public enum TrendDirection: String, Codable, Sendable {
+    case rising
+    case stable
+    case falling
+
+    public var displayName: String {
+        switch self {
+        case .rising: return "上向き"
+        case .stable: return "安定"
+        case .falling: return "下向き"
+        }
+    }
+}
+
+public enum RecoveryBand: String, Codable, Sendable {
+    case prime
+    case ready
+    case balanced
+    case strained
+    case recover
+
+    public init(score: Double) {
+        if score >= 85 {
+            self = .prime
+        } else if score >= 70 {
+            self = .ready
+        } else if score >= 50 {
+            self = .balanced
+        } else if score >= 35 {
+            self = .strained
+        } else {
+            self = .recover
+        }
+    }
+
+    public var displayName: String {
+        switch self {
+        case .prime: return "最高の状態"
+        case .ready: return "準備OK"
+        case .balanced: return "バランス"
+        case .strained: return "負荷高め"
+        case .recover: return "回復優先"
+        }
+    }
+
+    public var guidance: String {
+        switch self {
+        case .prime: return "高強度のトレーニングや集中作業に適した状態です。"
+        case .ready: return "通常どおり活動できます。質の高い睡眠を維持しましょう。"
+        case .balanced: return "無理はせず、日中に短い休息を挟むのがおすすめです。"
+        case .strained: return "強度を落とし、呼吸・水分・睡眠を優先してください。"
+        case .recover: return "回復日にしましょう。症状がある場合は医療機関に相談してください。"
+        }
+    }
+}
+
+public struct HRVAnalysis: Codable, Hashable, Sendable {
+    public var generatedAt: Date
+    public var latestMilliseconds: Double?
+    public var latestDate: Date?
+    public var baseline7: Double?
+    public var baseline28: Double?
+    public var baseline90: Double?
+    public var deltaPercent: Double?
+    public var zScore: Double?
+    public var volatilityPercent: Double?
+    public var slopePerDay: Double?
+    public var trend: TrendDirection
+    public var recoveryScore: Double
+    public var stressScore: Double
+    public var recoveryBand: RecoveryBand
+    public var sampleCount: Int
+    public var dayCount: Int
+    public var percentile25: Double?
+    public var median: Double?
+    public var percentile75: Double?
+    public var consistencyPercent: Double?
+
+    public init(
+        generatedAt: Date = Date(),
+        latestMilliseconds: Double? = nil,
+        latestDate: Date? = nil,
+        baseline7: Double? = nil,
+        baseline28: Double? = nil,
+        baseline90: Double? = nil,
+        deltaPercent: Double? = nil,
+        zScore: Double? = nil,
+        volatilityPercent: Double? = nil,
+        slopePerDay: Double? = nil,
+        trend: TrendDirection = .stable,
+        recoveryScore: Double = 50,
+        stressScore: Double = 50,
+        recoveryBand: RecoveryBand? = nil,
+        sampleCount: Int = 0,
+        dayCount: Int = 0,
+        percentile25: Double? = nil,
+        median: Double? = nil,
+        percentile75: Double? = nil,
+        consistencyPercent: Double? = nil
+    ) {
+        self.generatedAt = generatedAt
+        self.latestMilliseconds = latestMilliseconds
+        self.latestDate = latestDate
+        self.baseline7 = baseline7
+        self.baseline28 = baseline28
+        self.baseline90 = baseline90
+        self.deltaPercent = deltaPercent
+        self.zScore = zScore
+        self.volatilityPercent = volatilityPercent
+        self.slopePerDay = slopePerDay
+        self.trend = trend
+        self.recoveryScore = recoveryScore
+        self.stressScore = stressScore
+        self.recoveryBand = recoveryBand ?? RecoveryBand(score: recoveryScore)
+        self.sampleCount = sampleCount
+        self.dayCount = dayCount
+        self.percentile25 = percentile25
+        self.median = median
+        self.percentile75 = percentile75
+        self.consistencyPercent = consistencyPercent
+    }
+}
+
+public struct Insight: Codable, Hashable, Identifiable, Sendable {
+    public enum Severity: String, Codable, Sendable {
+        case positive
+        case neutral
+        case attention
+        case warning
+    }
+
+    public var id: UUID
+    public var title: String
+    public var message: String
+    public var severity: Severity
+    public var systemImage: String
+
+    public init(id: UUID = UUID(), title: String, message: String, severity: Severity, systemImage: String) {
+        self.id = id
+        self.title = title
+        self.message = message
+        self.severity = severity
+        self.systemImage = systemImage
+    }
+}
+
+public struct HRVSnapshot: Codable, Hashable, Sendable {
+    public var generatedAt: Date
+    public var analysis: HRVAnalysis
+    public var daily: [DailyHRV]
+    public var restingHeartRate: Double?
+    public var respiratoryRate: Double?
+    public var sleepHours: Double?
+    public var mindfulMinutes: Double?
+    public var insights: [Insight]
+
+    public init(
+        generatedAt: Date = Date(),
+        analysis: HRVAnalysis,
+        daily: [DailyHRV],
+        restingHeartRate: Double? = nil,
+        respiratoryRate: Double? = nil,
+        sleepHours: Double? = nil,
+        mindfulMinutes: Double? = nil,
+        insights: [Insight] = []
+    ) {
+        self.generatedAt = generatedAt
+        self.analysis = analysis
+        self.daily = daily
+        self.restingHeartRate = restingHeartRate
+        self.respiratoryRate = respiratoryRate
+        self.sleepHours = sleepHours
+        self.mindfulMinutes = mindfulMinutes
+        self.insights = insights
+    }
+}

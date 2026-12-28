@@ -1,0 +1,39 @@
+import SwiftUI
+import HRVTrackerCore
+
+public struct InsightCard: View {
+    public var insight: Insight
+    public var compact: Bool
+
+    public init(insight: Insight, compact: Bool = false) {
+        self.insight = insight
+        self.compact = compact
+    }
+
+    public var body: some View {
+        HStack(alignment: .top, spacing: compact ? 10 : 14) {
+            Image(systemName: insight.systemImage)
+                .font(compact ? .body : .title3)
+                .foregroundStyle(HRVTheme.severityColor(insight.severity))
+                .frame(width: compact ? 24 : 32, height: compact ? 24 : 32)
+                .background(HRVTheme.severityColor(insight.severity).opacity(0.14), in: Circle())
+            VStack(alignment: .leading, spacing: 5) {
+                Text(insight.title)
+                    .font(compact ? .subheadline.weight(.semibold) : .headline)
+                Text(insight.message)
+                    .font(compact ? .caption : .subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .premiumCard(padding: compact ? 12 : 16)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+#Preview {
+    InsightCard(insight: SampleData.snapshot.insights.first!)
+        .padding()
+        .background(Color.black)
+}

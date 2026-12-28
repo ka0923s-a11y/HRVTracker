@@ -1,0 +1,154 @@
+import SwiftUI
+import HRVTrackerCore
+import HRVTrackerUI
+
+struct DashboardView: View {
+    @EnvironmentObject private var model: AppViewModel
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 18) {
+                    heroSection
+                    quickMetrics
+                    trendSection
+                    insightPreview
+                    actionSection
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 28)
+            }
+            .scrollIndicators(.hidden)
+            .background(Color.clear)
+            .navigationTitle("今日のコンディション")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        Task { await model.refresh() }
+                    } label: {
+                        if model.isRefreshing {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                    }
+                    .accessibilityLabel("最新データに更新")
+                }
+            }
+            .refreshable { await model.refresh() }
+        }
+    }
+
+    private var heroSection: some View {
+        VStack(spacing: 16) {
+            ScoreRing(
+                score: model.snapshot.analysis.recoveryScore,
+                subtitle: model.snapshot.analysis.recoveryBand.displayName,
+                size: 198
+            )
+            Text(model.snapshot.analysis.recoveryBand.guidance)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            HStack(spacing: 8) {
+                Label(model.snapshot.analysis.trend.displayName, systemImage: trendIcon)
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(HRVTheme.cyan.opacity(0.13), in: Capsule())
+                Label("更新 \(HRVFormatting.compactDate(model.snapshot.generatedAt))", systemImage: "clock")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .premiumCard(padding: 20)
+    }
+
+    private var quickMetrics: some View {
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+            MetricCard(
+                title: "最新HRV",
+                value: HRVFormatting.milliseconds(model.snapshot.analysis.latestMilliseconds),
+                detail: "28日差 \(HRVFormatting.percent(model.snapshot.analysis.deltaPercent))",
+                systemImage: "waveform.path.ecg",
+                tint: HRVTheme.mint
+            )
+            MetricCard(
+                title: "睡眠",
+                value: HRVFormatting.hours(model.snapshot.sleepHours),
+                detail: "昨夜の推定睡眠時間",
+                systemImage: "bed.double.fill",
+                tint: HRVTheme.violet
+            )
+            MetricCard(
+                title: "安静時心拍",
+                value: model.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " bpm" } ?? "—",
+                detail: "直近14日の最新値",
+                systemImage: "heart.fill",
+                tint: HRVTheme.rose
+            )
+            MetricCard(
+                title: "ストレス指標",
+                value: HRVFormatting.score(model.snapshot.analysis.stressScore),
+                detail: "低いほど余裕があります",
+                systemImage: "brain.head.profile",
+                tint: HRVTheme.amber
+            )
+        }
+    }
+
+    private var trendSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label("HRVトレンド", systemImage: "chart.line.uptrend.xyaxis")
+                    .font(.headline)
+                Spacer()
+                Text("\(model.snapshot.daily.count)日分")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            HRVTrendChart(
+                daily: Array(model.snapshot.daily.suffix(30)),
+                baseline: model.snapshot.analysis.baseline28,
+                height: 210
+            )
+        }
+        .premiumCard()
+    }
+
+    private var insightPreview: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("今日の重要ポイント", systemImage: "sparkles")
+                .font(.headline)
+            if let insight = model.snapshot.insights.first {
+                InsightCard(insight: insight, compact: true)
+            }
+        }
+    }
+
+    private var actionSection: some View {
+        VStack(spacing: 10) {
+            ShareLink(item: ExportService.analysisMarkdown(snapshot: model.snapshot)) {
+                Label("詳細レポートを共有", systemImage: "square.and.arrow.up")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
+                    .background(HRVTheme.cyan.opacity(0.16), in: RoundedRectangle(cornerRadius: 16))
+            }
+            .buttonStyle(.plain)
+            Text("数値は医療診断ではありません。体調に異常を感じた場合は医療専門家に相談してください。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    private var trendIcon: String {
+        switch model.snapshot.analysis.trend {
+        case .rising: return "arrow.up.right"
+        case .stable: return "arrow.right"
+        case .falling: return "arrow.down.right"
+        }
+    }
+}

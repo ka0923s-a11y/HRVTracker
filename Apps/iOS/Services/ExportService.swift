@@ -1,0 +1,44 @@
+import Foundation
+import HRVTrackerCore
+
+enum ExportService {
+    static func csv(snapshot: HRVSnapshot) -> String {
+        var rows = ["date,mean_ms,min_ms,max_ms,sample_count,morning_mean_ms"]
+        let formatter = ISO8601DateFormatter()
+        for day in snapshot.daily {
+            let morning = day.morningMean.map(String.init) ?? ""
+            rows.append([
+                formatter.string(from: day.date),
+                String(format: "%.2f", day.mean),
+                String(format: "%.2f", day.minimum),
+                String(format: "%.2f", day.maximum),
+                String(day.sampleCount),
+                morning
+            ].joined(separator: ","))
+        }
+        return rows.joined(separator: "\n")
+    }
+
+    static func analysisMarkdown(snapshot: HRVSnapshot) -> String {
+        let analysis = snapshot.analysis
+        return """
+        # HRVTracker 詳細レポート
+
+        生成日時: \(HRVFormatting.compactDate(snapshot.generatedAt))
+
+        ## 概要
+        - 回復スコア: \(HRVFormatting.score(analysis.recoveryScore)) / 100 (\(analysis.recoveryBand.displayName))
+        - 最新HRV: \(HRVFormatting.milliseconds(analysis.latestMilliseconds))
+        - 28日ベースライン: \(HRVFormatting.milliseconds(analysis.baseline28))
+        - ベースライン差: \(HRVFormatting.percent(analysis.deltaPercent))
+        - トレンド: \(analysis.trend.displayName)
+        - 変動係数: \(HRVFormatting.percent(analysis.volatilityPercent, signed: false))
+        - 一貫性: \(HRVFormatting.percent(analysis.consistencyPercent, signed: false))
+
+        ## インサイト
+        \(snapshot.insights.map { "- **\($0.title)**: \($0.message)" }.joined(separator: "\n"))
+
+        > 本レポートは医療診断ではありません。体調不良や症状がある場合は医療専門家に相談してください。
+        """
+    }
+}

@@ -1,0 +1,88 @@
+import SwiftUI
+import UIKit
+import HRVTrackerCore
+import HRVTrackerUI
+
+struct SettingsView: View {
+    @EnvironmentObject private var model: AppViewModel
+    @AppStorage("morningNotificationsEnabled") private var morningNotificationsEnabled = false
+    @AppStorage("appearancePreference") private var appearancePreference = "dark"
+    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = true
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("HealthKit") {
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            UIApplication.shared.open(url)
+                        }
+                    } label: {
+                        Label("アプリ設定を開く", systemImage: "gear")
+                    }
+                    Button {
+                        Task { await model.refresh() }
+                    } label: {
+                        Label("HealthKitデータを更新", systemImage: "arrow.clockwise")
+                    }
+                    .disabled(model.isRefreshing)
+                }
+
+                Section("通知") {
+                    Toggle("朝の回復スコア通知", isOn: $morningNotificationsEnabled)
+                        .onChange(of: morningNotificationsEnabled) { _, enabled in
+                            Task {
+                                if enabled {
+                                    let granted = await NotificationManager.requestAuthorization()
+                                    if granted {
+                                        await NotificationManager.scheduleMorningInsight(snapshot: model.snapshot)
+                                    } else {
+                                        await MainActor.run { morningNotificationsEnabled = false }
+                                    }
+                                } else {
+                                    NotificationManager.disableMorningInsight()
+                                }
+                            }
+                        }
+                    Text("毎朝7:15に最新スコアと主要な注意点を通知します。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section("表示") {
+                    Picker("外観", selection: $appearancePreference) {
+                        Text("ダーク").tag("dark")
+                        Text("システム").tag("system")
+                    }
+                }
+
+                Section("データ") {
+                    Button("デモデータを表示") {
+                        model.useDemoData()
+                    }
+                    Button("オンボーディングを再表示") {
+                        hasCompletedOnboarding = false
+                    }
+                    ShareLink(item: ExportService.csv(snapshot: model.snapshot)) {
+                        Label("CSVを共有", systemImage: "square.and.arrow.up")
+                    }
+                }
+
+                Section("プライバシー") {
+                    Label("解析はデバイス上で完結", systemImage: "lock.shield.fill")
+                    Label("外部サーバーへ健康データを送信しない設計", systemImage: "network.slash")
+                    Label("HealthKitの生データはCSV共有時のみ日別集計として出力", systemImage: "doc.plaintext")
+                }
+
+                Section("アプリについて") {
+                    LabeledContent("バージョン", value: "1.0")
+                    LabeledContent("対象", value: "最新iOS / watchOS")
+                    Link("HealthKitについて（Apple）", destination: URL(string: "https://www.apple.com/jp/ios/health/")!)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Color.clear)
+            .navigationTitle("設定")
+        }
+    }
+}

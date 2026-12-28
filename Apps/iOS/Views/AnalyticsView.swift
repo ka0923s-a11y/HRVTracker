@@ -1,0 +1,194 @@
+import SwiftUI
+import Charts
+import HRVTrackerCore
+import HRVTrackerUI
+
+struct AnalyticsView: View {
+    @EnvironmentObject private var model: AppViewModel
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 18) {
+                    baselineSection
+                    distributionSection
+                    detailGrid
+                    correlationSection
+                    exportSection
+                    methodologySection
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 28)
+            }
+            .scrollIndicators(.hidden)
+            .navigationTitle("詳細解析")
+        }
+    }
+
+    private var analysis: HRVAnalysis { model.snapshot.analysis }
+
+    private var baselineSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Label("ベースライン比較", systemImage: "chart.bar.fill")
+                .font(.headline)
+            BaselineRow(title: "7日", value: analysis.baseline7, comparison: analysis.latestMilliseconds, tint: HRVTheme.cyan)
+            BaselineRow(title: "28日", value: analysis.baseline28, comparison: analysis.latestMilliseconds, tint: HRVTheme.mint)
+            BaselineRow(title: "90日", value: analysis.baseline90, comparison: analysis.latestMilliseconds, tint: HRVTheme.violet)
+            Text("ベースラインは直近の完了した日付から算出します。今日の値と比較することで、一時的な変動と継続的な変化を区別しやすくなります。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .premiumCard()
+    }
+
+    private var distributionSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Label("日別分布", systemImage: "chart.dots.scatter")
+                .font(.headline)
+            Chart(model.snapshot.daily.suffix(30)) { day in
+                BarMark(x: .value("日付", day.date), yStart: .value("最小", day.minimum), yEnd: .value("最大", day.maximum), width: 7)
+                    .foregroundStyle(HRVTheme.cyan.opacity(0.30))
+                    .clipShape(Capsule())
+                PointMark(x: .value("日付", day.date), y: .value("平均", day.mean))
+                    .symbolSize(36)
+                    .foregroundStyle(HRVTheme.mint)
+            }
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 5)) {
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                }
+            }
+            .frame(height: 190)
+            Text("点はその日の平均、縦の帯は日内の最小〜最大です。帯が長い日は測定時間や体調による差が大きい可能性があります。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .premiumCard()
+    }
+
+    private var detailGrid: some View {
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+            MetricCard(title: "中央値", value: HRVFormatting.milliseconds(analysis.median), detail: "日別平均の中央値", systemImage: "chart.line.flattrend.xyaxis", tint: HRVTheme.cyan)
+            MetricCard(title: "四分位範囲", value: quartileRange, detail: "25〜75%の広がり", systemImage: "chart.bar.xaxis", tint: HRVTheme.violet)
+            MetricCard(title: "変動係数", value: HRVFormatting.percent(analysis.volatilityPercent, signed: false), detail: "低いほど安定", systemImage: "waveform.path", tint: HRVTheme.amber)
+            MetricCard(title: "一貫性", value: HRVFormatting.percent(analysis.consistencyPercent, signed: false), detail: "日々のばらつきの少なさ", systemImage: "checkmark.seal.fill", tint: HRVTheme.mint)
+            MetricCard(title: "Zスコア", value: analysis.zScore.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—", detail: "通常範囲からの距離", systemImage: "ruler.fill", tint: HRVTheme.rose)
+            MetricCard(title: "傾き", value: analysis.slopePerDay.map { $0.formatted(.number.precision(.fractionLength(2))) + " ms/日" } ?? "—", detail: "14日トレンドの方向", systemImage: "arrow.up.forward", tint: HRVTheme.cyan)
+        }
+    }
+
+    private var correlationSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("関連指標", systemImage: "link.circle.fill")
+                .font(.headline)
+            CorrelationRow(title: "睡眠", value: HRVFormatting.hours(model.snapshot.sleepHours), note: "短睡眠はHRV低下と重なりやすい主要指標です", icon: "bed.double.fill", tint: HRVTheme.violet)
+            CorrelationRow(title: "呼吸数", value: model.snapshot.respiratoryRate.map { $0.formatted(.number.precision(.fractionLength(1))) + " 回/分" } ?? "—", note: "睡眠中の呼吸数は体調変化の補助情報になります", icon: "lungs.fill", tint: HRVTheme.cyan)
+            CorrelationRow(title: "マインドフルネス", value: model.snapshot.mindfulMinutes.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分/7日" } ?? "—", note: "呼吸習慣は自律神経の回復行動として記録できます", icon: "leaf.fill", tint: HRVTheme.mint)
+        }
+        .premiumCard()
+    }
+
+    private var exportSection: some View {
+        HStack(spacing: 10) {
+            ShareLink(item: ExportService.csv(snapshot: model.snapshot)) {
+                Label("CSV", systemImage: "tablecells")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(HRVTheme.mint.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
+            }
+            .buttonStyle(.plain)
+            ShareLink(item: ExportService.analysisMarkdown(snapshot: model.snapshot)) {
+                Label("レポート", systemImage: "doc.richtext")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(HRVTheme.cyan.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var methodologySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("解析方法", systemImage: "info.circle.fill")
+                .font(.headline)
+            Text("Apple HealthKitのHRV（SDNN）を日単位で集計し、28日ベースライン差、Zスコア、14日の傾き、変動性から回復スコアを推定します。Apple Watchは主に睡眠中や安静時にHRVを記録するため、測定タイミングの違いが値へ影響することがあります。")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Text("このアプリは医療機器ではなく、疾病の診断・治療・予防を目的としません。")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(HRVTheme.amber)
+        }
+        .premiumCard()
+    }
+
+    private var quartileRange: String {
+        guard let p25 = analysis.percentile25, let p75 = analysis.percentile75 else { return "—" }
+        return "\(p25.formatted(.number.precision(.fractionLength(0))))–\(p75.formatted(.number.precision(.fractionLength(0)))) ms"
+    }
+}
+
+private struct BaselineRow: View {
+    let title: String
+    let value: Double?
+    let comparison: Double?
+    let tint: Color
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .frame(width: 44, alignment: .leading)
+            ProgressView(value: normalizedValue, total: 1)
+                .tint(tint)
+            Text(HRVFormatting.milliseconds(value))
+                .font(.subheadline.monospacedDigit().weight(.semibold))
+                .frame(width: 70, alignment: .trailing)
+            Text(deltaText)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(deltaColor)
+                .frame(width: 58, alignment: .trailing)
+        }
+    }
+
+    private var normalizedValue: Double {
+        guard let value else { return 0 }
+        return min(max(value / 110, 0), 1)
+    }
+
+    private var deltaText: String {
+        guard let value, let comparison, value > 0 else { return "—" }
+        return HRVFormatting.percent((comparison - value) / value * 100)
+    }
+
+    private var deltaColor: Color {
+        guard let value, let comparison else { return .secondary }
+        return comparison >= value ? HRVTheme.mint : HRVTheme.amber
+    }
+}
+
+private struct CorrelationRow: View {
+    let title: String
+    let value: String
+    let note: String
+    let icon: String
+    let tint: Color
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon)
+                .foregroundStyle(tint)
+                .frame(width: 30, height: 30)
+                .background(tint.opacity(0.13), in: Circle())
+            VStack(alignment: .leading, spacing: 3) {
+                HStack {
+                    Text(title).font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Text(value).font(.subheadline.monospacedDigit().weight(.semibold))
+                }
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}

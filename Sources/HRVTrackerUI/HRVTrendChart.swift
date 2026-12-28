@@ -1,0 +1,80 @@
+import SwiftUI
+import Charts
+import HRVTrackerCore
+
+public struct HRVTrendChart: View {
+    public var daily: [DailyHRV]
+    public var baseline: Double?
+    public var height: CGFloat
+    public var showsLegend: Bool
+
+    public init(daily: [DailyHRV], baseline: Double? = nil, height: CGFloat = 220, showsLegend: Bool = true) {
+        self.daily = daily
+        self.baseline = baseline
+        self.height = height
+        self.showsLegend = showsLegend
+    }
+
+    public var body: some View {
+        if daily.isEmpty {
+            ContentUnavailableView(
+                "HRVデータなし",
+                systemImage: "waveform.path.ecg",
+                description: Text("Apple WatchでHRVが記録されるとグラフが表示されます")
+            )
+            .frame(height: height)
+        } else {
+            Chart {
+                if let baseline {
+                    RuleMark(y: .value("ベースライン", baseline))
+                        .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+                        .foregroundStyle(HRVTheme.cyan.opacity(0.8))
+                        .annotation(position: .top, alignment: .trailing) {
+                            if showsLegend {
+                                Text("ベースライン")
+                                    .font(.caption2.weight(.medium))
+                                    .foregroundStyle(HRVTheme.cyan)
+                            }
+                        }
+                }
+                ForEach(daily) { day in
+                    AreaMark(x: .value("日付", day.date), y: .value("HRV", day.mean))
+                        .interpolationMethod(.catmullRom)
+                        .foregroundStyle(LinearGradient(colors: [HRVTheme.mint.opacity(0.24), .clear], startPoint: .top, endPoint: .bottom))
+                    LineMark(x: .value("日付", day.date), y: .value("HRV", day.mean))
+                        .interpolationMethod(.catmullRom)
+                        .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .foregroundStyle(HRVTheme.mint)
+                    PointMark(x: .value("日付", day.date), y: .value("HRV", day.mean))
+                        .symbolSize(day.id == daily.last?.id ? 60 : 18)
+                        .foregroundStyle(day.id == daily.last?.id ? HRVTheme.cyan : HRVTheme.mint.opacity(0.75))
+                }
+            }
+            .chartYAxis {
+                AxisMarks(position: .leading) { value in
+                    AxisGridLine().foregroundStyle(Color.white.opacity(0.08))
+                    AxisValueLabel {
+                        if let number = value.as(Double.self) {
+                            Text(number.formatted(.number.precision(.fractionLength(0))))
+                                .font(.caption2)
+                        }
+                    }
+                }
+            }
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 5)) { value in
+                    AxisGridLine().foregroundStyle(Color.white.opacity(0.06))
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), centered: true)
+                }
+            }
+            .frame(height: height)
+            .accessibilityLabel("HRV推移グラフ")
+        }
+    }
+}
+
+#Preview {
+    HRVTrendChart(daily: SampleData.snapshot.daily, baseline: 58)
+        .padding()
+        .background(Color.black)
+}

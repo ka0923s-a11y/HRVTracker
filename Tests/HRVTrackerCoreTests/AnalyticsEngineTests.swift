@@ -1,0 +1,46 @@
+import XCTest
+@testable import HRVTrackerCore
+
+final class AnalyticsEngineTests: XCTestCase {
+    func testDailyAggregatesUseCalendarDayAndMorningWindow() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let day = Date(timeIntervalSince1970: 1_700_000_000)
+        let samples = [
+            HRVSample(date: calendar.date(bySettingHour: 6, minute: 0, second: 0, of: day)!, milliseconds: 50),
+            HRVSample(date: calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day)!, milliseconds: 70)
+        ]
+
+        let daily = AnalyticsEngine.dailyAggregates(from: samples, calendar: calendar)
+
+        XCTAssertEqual(daily.count, 1)
+        XCTAssertEqual(daily.first?.mean, 60)
+        XCTAssertEqual(daily.first?.minimum, 50)
+        XCTAssertEqual(daily.first?.maximum, 70)
+        XCTAssertEqual(daily.first?.sampleCount, 2)
+        XCTAssertEqual(daily.first?.morningMean, 50)
+    }
+
+    func testEmptyAnalysisIsSafe() {
+        let analysis = AnalyticsEngine.analyse(samples: [])
+        XCTAssertEqual(analysis.recoveryScore, 50)
+        XCTAssertEqual(analysis.sampleCount, 0)
+        XCTAssertNil(analysis.latestMilliseconds)
+    }
+
+    func testSnapshotContainsInsightsAndDailySeries() {
+        let snapshot = AnalyticsEngine.makeSnapshot(samples: SampleData.samples(days: 35), sleepHours: 7.5)
+        XCTAssertFalse(snapshot.daily.isEmpty)
+        XCTAssertFalse(snapshot.insights.isEmpty)
+        XCTAssertGreaterThan(snapshot.analysis.recoveryScore, 0)
+        XCTAssertLessThanOrEqual(snapshot.analysis.recoveryScore, 100)
+    }
+
+    func testSnapshotRoundTripsThroughJSON() throws {
+        let original = SampleData.snapshot
+        let data = try JSONEncoder.hrvEncoder.encode(original)
+        let decoded = try JSONDecoder.hrvDecoder.decode(HRVSnapshot.self, from: data)
+        XCTAssertEqual(decoded.analysis.sampleCount, original.analysis.sampleCount)
+        XCTAssertEqual(decoded.daily.count, original.daily.count)
+    }
+}

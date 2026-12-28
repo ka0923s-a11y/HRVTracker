@@ -1,0 +1,189 @@
+import WidgetKit
+import SwiftUI
+import HRVTrackerCore
+import HRVTrackerUI
+
+struct ComplicationEntry: TimelineEntry {
+    let date: Date
+    let snapshot: HRVSnapshot
+}
+
+struct ComplicationProvider: TimelineProvider {
+    func placeholder(in context: Context) -> ComplicationEntry {
+        ComplicationEntry(date: Date(), snapshot: SampleData.snapshot)
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (ComplicationEntry) -> Void) {
+        completion(entry())
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<ComplicationEntry>) -> Void) {
+        let current = entry()
+        let next = Date().addingTimeInterval(30 * 60)
+        completion(Timeline(entries: [current], policy: .after(next)))
+    }
+
+    private func entry() -> ComplicationEntry {
+        ComplicationEntry(date: Date(), snapshot: SnapshotStore().load() ?? SampleData.snapshot)
+    }
+}
+
+struct RecoveryComplicationView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: ComplicationEntry
+
+    var body: some View {
+        switch family {
+        case .accessoryCircular:
+            Gauge(value: entry.snapshot.analysis.recoveryScore, in: 0...100) {
+                Image(systemName: "heart.fill")
+            } currentValueLabel: {
+                Text(HRVFormatting.score(entry.snapshot.analysis.recoveryScore))
+                    .font(.system(.title3, design: .rounded, weight: .bold))
+            }
+            .gaugeStyle(.accessoryCircular)
+        case .accessoryRectangular:
+            HStack(spacing: 8) {
+                Image(systemName: "waveform.path.ecg")
+                    .foregroundStyle(HRVTheme.mint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("回復 \(HRVFormatting.score(entry.snapshot.analysis.recoveryScore))")
+                        .font(.headline)
+                    Text("HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        case .accessoryInline:
+            Label("回復 \(HRVFormatting.score(entry.snapshot.analysis.recoveryScore))", systemImage: "heart.fill")
+        case .accessoryCorner:
+            Text(HRVFormatting.score(entry.snapshot.analysis.recoveryScore))
+                .font(.title3.weight(.bold))
+                .widgetLabel("回復")
+        default:
+            Text(HRVFormatting.score(entry.snapshot.analysis.recoveryScore))
+        }
+    }
+}
+
+struct HRVValueComplicationView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: ComplicationEntry
+
+    var body: some View {
+        switch family {
+        case .accessoryCircular:
+            VStack(spacing: 1) {
+                Text(HRVFormatting.score(entry.snapshot.analysis.latestMilliseconds))
+                    .font(.system(.title3, design: .rounded, weight: .bold))
+                Text("ms")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 3) {
+                Text("HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
+                    .font(.headline)
+                Text("ベースライン差 \(HRVFormatting.percent(entry.snapshot.analysis.deltaPercent))")
+                    .font(.caption)
+                    .foregroundStyle(deltaColor)
+                Text(entry.snapshot.analysis.recoveryBand.displayName)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        case .accessoryInline:
+            Text("HRV \(HRVFormatting.score(entry.snapshot.analysis.latestMilliseconds)) ms")
+        case .accessoryCorner:
+            Text(HRVFormatting.score(entry.snapshot.analysis.latestMilliseconds))
+                .widgetLabel("HRV ms")
+        default:
+            Text(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))
+        }
+    }
+
+    private var deltaColor: Color {
+        (entry.snapshot.analysis.deltaPercent ?? 0) >= 0 ? HRVTheme.mint : HRVTheme.amber
+    }
+}
+
+struct TrendComplicationView: View {
+    let entry: ComplicationEntry
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: trendIcon)
+                .foregroundStyle(trendColor)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.snapshot.analysis.trend.displayName)
+                    .font(.headline)
+                Text("睡眠 \(entry.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) + "h" } ?? "—")")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var trendIcon: String {
+        switch entry.snapshot.analysis.trend {
+        case .rising: return "arrow.up.right.circle.fill"
+        case .stable: return "arrow.right.circle.fill"
+        case .falling: return "arrow.down.right.circle.fill"
+        }
+    }
+
+    private var trendColor: Color {
+        switch entry.snapshot.analysis.trend {
+        case .rising: return HRVTheme.mint
+        case .stable: return HRVTheme.cyan
+        case .falling: return HRVTheme.amber
+        }
+    }
+}
+
+struct RecoveryComplication: Widget {
+    let kind = "HRVRecoveryComplication"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: ComplicationProvider()) { entry in
+            RecoveryComplicationView(entry: entry)
+        }
+        .configurationDisplayName("回復スコア")
+        .description("現在の回復スコアを表示します")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
+    }
+}
+
+struct HRVValueComplication: Widget {
+    let kind = "HRVValueComplication"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: ComplicationProvider()) { entry in
+            HRVValueComplicationView(entry: entry)
+        }
+        .configurationDisplayName("HRV値")
+        .description("最新HRVとベースライン差を表示します")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
+    }
+}
+
+struct TrendComplication: Widget {
+    let kind = "HRVTrendComplication"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: ComplicationProvider()) { entry in
+            TrendComplicationView(entry: entry)
+        }
+        .configurationDisplayName("HRVトレンド")
+        .description("14日トレンドと睡眠時間を表示します")
+        .supportedFamilies([.accessoryRectangular])
+    }
+}
+
+@main
+struct HRVComplicationBundle: WidgetBundle {
+    var body: some Widget {
+        RecoveryComplication()
+        HRVValueComplication()
+        TrendComplication()
+    }
+}

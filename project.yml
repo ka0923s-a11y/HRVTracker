@@ -1,0 +1,207 @@
+name: HRVTracker
+
+options:
+  minimumXcodeGenVersion: 2.42.0
+  developmentLanguage: ja
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+
+packages:
+  HRVTrackerPackage:
+    path: .
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+attributes:
+  ORGANIZATIONNAME: ka0923s
+
+targets:
+  HRVTracker:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Apps/iOS
+        type: group
+        excludes:
+          - Info.plist
+          - HRVTracker.entitlements
+    dependencies:
+      - package: HRVTrackerPackage
+        product: HRVTrackerCore
+      - package: HRVTrackerPackage
+        product: HRVTrackerHealth
+      - package: HRVTrackerPackage
+        product: HRVTrackerUI
+      - target: HRVTrackerWidgets
+        embed: true
+        codeSign: true
+        copy:
+          destination: plugins
+      - target: HRVTrackerWatch
+        embed: true
+        codeSign: true
+    settings:
+      base:
+        PRODUCT_NAME: HRVTracker
+        PRODUCT_BUNDLE_IDENTIFIER: com.ka0923s.hrvtracker
+        INFOPLIST_FILE: Apps/iOS/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    entitlements:
+      path: Apps/iOS/HRVTracker.entitlements
+
+  HRVTrackerWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Extensions/iOSWidgets
+        type: group
+        excludes:
+          - Info.plist
+          - HRVTrackerWidgets.entitlements
+    dependencies:
+      - package: HRVTrackerPackage
+        product: HRVTrackerCore
+      - package: HRVTrackerPackage
+        product: HRVTrackerHealth
+      - package: HRVTrackerPackage
+        product: HRVTrackerUI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ka0923s.hrvtracker.widgets
+        INFOPLIST_FILE: Extensions/iOSWidgets/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../../Frameworks"
+    entitlements:
+      path: Extensions/iOSWidgets/HRVTrackerWidgets.entitlements
+
+  HRVTrackerWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: Apps/watchOS
+        type: group
+        excludes:
+          - Info.plist
+          - HRVTrackerWatch.entitlements
+    dependencies:
+      - package: HRVTrackerPackage
+        product: HRVTrackerCore
+      - package: HRVTrackerPackage
+        product: HRVTrackerHealth
+      - package: HRVTrackerPackage
+        product: HRVTrackerUI
+      - target: HRVTrackerComplications
+        embed: true
+        codeSign: true
+        copy:
+          destination: plugins
+    settings:
+      base:
+        PRODUCT_NAME: HRVTrackerWatch
+        PRODUCT_BUNDLE_IDENTIFIER: com.ka0923s.hrvtracker.watchkitapp
+        INFOPLIST_FILE: Apps/watchOS/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: 4
+        SKIP_INSTALL: YES
+        WATCHOS_DEPLOYMENT_TARGET: "10.0"
+    entitlements:
+      path: Apps/watchOS/HRVTrackerWatch.entitlements
+
+  HRVTrackerComplications:
+    type: app-extension
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: Extensions/WatchComplications
+        type: group
+        excludes:
+          - Info.plist
+          - HRVTrackerComplications.entitlements
+    dependencies:
+      - package: HRVTrackerPackage
+        product: HRVTrackerCore
+      - package: HRVTrackerPackage
+        product: HRVTrackerUI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ka0923s.hrvtracker.watchkitapp.widgets
+        INFOPLIST_FILE: Extensions/WatchComplications/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: 4
+        SKIP_INSTALL: YES
+        WATCHOS_DEPLOYMENT_TARGET: "10.0"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../../Frameworks"
+    entitlements:
+      path: Extensions/WatchComplications/HRVTrackerComplications.entitlements
+
+  HRVTrackerCoreTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Tests/HRVTrackerCoreTests
+        type: group
+    dependencies:
+      - package: HRVTrackerPackage
+        product: HRVTrackerCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ka0923s.hrvtracker.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+schemes:
+  HRVTracker:
+    build:
+      targets:
+        HRVTracker: all
+        HRVTrackerWidgets: all
+        HRVTrackerWatch: all
+        HRVTrackerComplications: all
+        HRVTrackerCoreTests: [test]
+    run:
+      config: Debug
+      executable: HRVTracker
+    test:
+      config: Debug
+      targets:
+        - HRVTrackerCoreTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+
+  HRVTrackerWatch:
+    build:
+      targets:
+        HRVTrackerWatch: all
+        HRVTrackerComplications: all
+    run:
+      config: Debug
+      executable: HRVTrackerWatch

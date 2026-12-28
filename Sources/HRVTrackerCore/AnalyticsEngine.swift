@@ -1,0 +1,235 @@
+import Foundation
+
+public enum AnalyticsEngine {
+    public static func dailyAggregates(from samples: [HRVSample], calendar: Calendar = .current) -> [DailyHRV] {
+        let grouped = Dictionary(grouping: samples) { calendar.startOfDay(for: $0.date) }
+        return grouped.map { date, daySamples in
+            let values = daySamples.map(\.milliseconds)
+            let morningValues = daySamples.filter { sample in
+                let hour = calendar.component(.hour, from: sample.date)
+                return (4...10).contains(hour)
+            }.map(\.milliseconds)
+            return DailyHRV(
+                date: date,
+                mean: Statistics.mean(values) ?? 0,
+                minimum: values.min() ?? 0,
+                maximum: values.max() ?? 0,
+                sampleCount: values.count,
+                morningMean: Statistics.mean(morningValues)
+            )
+        }.sorted { $0.date < $1.date }
+    }
+
+    public static func analyse(samples: [HRVSample], referenceDate: Date = Date(), calendar: Calendar = .current) -> HRVAnalysis {
+        let sortedSamples = samples.sorted { $0.date < $1.date }
+        let daily = dailyAggregates(from: sortedSamples, calendar: calendar)
+        guard !daily.isEmpty else {
+            return HRVAnalysis(generatedAt: referenceDate)
+        }
+
+        let today = calendar.startOfDay(for: referenceDate)
+        let completedDaily = daily.filter { $0.date < today }
+        let baselineSource = completedDaily.isEmpty ? daily : completedDaily
+        let latestSample = sortedSamples.last
+        let latestDaily = daily.last
+        let baseline7 = meanBaseline(from: baselineSource, days: 7, endingBefore: today, calendar: calendar)
+        let baseline28 = meanBaseline(from: baselineSource, days: 28, endingBefore: today, calendar: calendar)
+        let baseline90 = meanBaseline(from: baselineSource, days: 90, endingBefore: today, calendar: calendar)
+        let comparisonValue = latestDaily?.mean ?? latestSample?.milliseconds
+        let deltaPercent: Double?
+        if let comparisonValue, let baseline28, baseline28 > 0 {
+            deltaPercent = ((comparisonValue - baseline28) / baseline28) * 100
+        } else {
+            deltaPercent = nil
+        }
+
+        let baselineValues = trailingValues(from: baselineSource, days: 28, endingBefore: today, calendar: calendar)
+        let baselineMean = Statistics.mean(baselineValues)
+        let baselineSD = Statistics.standardDeviation(baselineValues)
+        let zScore: Double?
+        if let comparisonValue, let baselineMean, let baselineSD, baselineSD > 0 {
+            zScore = (comparisonValue - baselineMean) / baselineSD
+        } else {
+            zScore = nil
+        }
+
+        let recentDaily = Array(daily.suffix(14))
+        let epoch = calendar.startOfDay(for: recentDaily.first?.date ?? referenceDate).timeIntervalSince1970
+        let slope = Statistics.linearSlope(points: recentDaily.map {
+            (x: ($0.date.timeIntervalSince1970 - epoch) / 86_400, y: $0.mean)
+        })
+        let trend: TrendDirection
+        if let slope, slope > 0.45 {
+            trend = .rising
+        } else if let slope, slope < -0.45 {
+            trend = .falling
+        } else {
+            trend = .stable
+        }
+
+        let allDayValues = daily.map(\.mean)
+        let volatility: Double?
+        if let mean = Statistics.mean(allDayValues), let sd = Statistics.standardDeviation(allDayValues), mean > 0 {
+            volatility = (sd / mean) * 100
+        } else {
+            volatility = nil
+        }
+
+        let sortedDailyValues = allDayValues.sorted()
+        let consistency: Double?
+        if let p25 = Statistics.percentile(sortedDailyValues, percentile: 0.25),
+           let p75 = Statistics.percentile(sortedDailyValues, percentile: 0.75),
+           let median = Statistics.median(sortedDailyValues), median > 0 {
+            let spread = (p75 - p25) / median
+            consistency = Statistics.clamped(100 - spread * 100)
+        } else {
+            consistency = nil
+        }
+
+        let deltaComponent = (deltaPercent ?? 0) * 1.15
+        let zComponent = (zScore ?? 0) * 7
+        let slopeComponent = (slope ?? 0) * 4
+        let volatilityPenalty = min(12, max(0, ((volatility ?? 18) - 18) * 0.45))
+        let recoveryScore = Statistics.clamped(52 + deltaComponent + zComponent + slopeComponent - volatilityPenalty)
+        let stressScore = Statistics.clamped(100 - recoveryScore)
+
+        return HRVAnalysis(
+            generatedAt: referenceDate,
+            latestMilliseconds: latestSample?.milliseconds,
+            latestDate: latestSample?.date,
+            baseline7: baseline7,
+            baseline28: baseline28,
+            baseline90: baseline90,
+            deltaPercent: deltaPercent,
+            zScore: zScore,
+            volatilityPercent: volatility,
+            slopePerDay: slope,
+            trend: trend,
+            recoveryScore: recoveryScore,
+            stressScore: stressScore,
+            sampleCount: sortedSamples.count,
+            dayCount: daily.count,
+            percentile25: Statistics.percentile(sortedDailyValues, percentile: 0.25),
+            median: Statistics.median(sortedDailyValues),
+            percentile75: Statistics.percentile(sortedDailyValues, percentile: 0.75),
+            consistencyPercent: consistency
+        )
+    }
+
+    public static func meanBaseline(from daily: [DailyHRV], days: Int, endingBefore date: Date, calendar: Calendar = .current) -> Double? {
+        Statistics.mean(trailingValues(from: daily, days: days, endingBefore: date, calendar: calendar))
+    }
+
+    public static func trailingValues(from daily: [DailyHRV], days: Int, endingBefore date: Date, calendar: Calendar = .current) -> [Double] {
+        guard let start = calendar.date(byAdding: .day, value: -days, to: date) else { return [] }
+        let values = daily.filter { $0.date >= start && $0.date < date }.map(\.mean)
+        return values.isEmpty ? daily.suffix(days).map(\.mean) : values
+    }
+
+    public static func insights(for analysis: HRVAnalysis, sleepHours: Double? = nil, restingHeartRate: Double? = nil) -> [Insight] {
+        var insights: [Insight] = []
+
+        if let delta = analysis.deltaPercent {
+            if delta >= 8 {
+                insights.append(Insight(
+                    title: "回復力が上昇しています",
+                    message: "最新のHRVは28日ベースラインより\(Int(delta.rounded()))%高く、自律神経の回復傾向が見られます。",
+                    severity: .positive,
+                    systemImage: "arrow.up.right.circle.fill"
+                ))
+            } else if delta <= -8 {
+                insights.append(Insight(
+                    title: "回復負荷が高めです",
+                    message: "最新のHRVは28日ベースラインより\(Int(abs(delta).rounded()))%低めです。睡眠不足、強い運動、体調不良、精神的負荷が重なっていないか確認しましょう。",
+                    severity: .warning,
+                    systemImage: "exclamationmark.triangle.fill"
+                ))
+            } else {
+                insights.append(Insight(
+                    title: "ベースライン付近で安定",
+                    message: "HRVは通常範囲にあります。今日の活動量はコンディションに合わせて調整できます。",
+                    severity: .neutral,
+                    systemImage: "equal.circle.fill"
+                ))
+            }
+        }
+
+        if analysis.trend == .rising {
+            insights.append(Insight(
+                title: "14日トレンドは上向き",
+                message: "継続的な回復習慣が数値に表れています。睡眠時間と起床時間を一定に保つと効果を維持しやすくなります。",
+                severity: .positive,
+                systemImage: "chart.line.uptrend.xyaxis"
+            ))
+        } else if analysis.trend == .falling {
+            insights.append(Insight(
+                title: "14日トレンドは下向き",
+                message: "短期的な変動だけでなく継続的な低下が見られます。今日は高強度を避け、回復を優先するのがおすすめです。",
+                severity: .attention,
+                systemImage: "chart.line.downtrend.xyaxis"
+            ))
+        }
+
+        if let sleepHours {
+            if sleepHours < 6.5 {
+                insights.append(Insight(
+                    title: "睡眠が短めです",
+                    message: "昨夜の睡眠は\(String(format: "%.1f", sleepHours))時間。HRV低下時は睡眠を最優先にすると回復しやすくなります。",
+                    severity: .attention,
+                    systemImage: "bed.double.fill"
+                ))
+            } else if sleepHours >= 7.5 {
+                insights.append(Insight(
+                    title: "十分な睡眠を確保",
+                    message: "昨夜の睡眠は\(String(format: "%.1f", sleepHours))時間。安定した睡眠はHRVの土台になります。",
+                    severity: .positive,
+                    systemImage: "moon.stars.fill"
+                ))
+            }
+        }
+
+        if let restingHeartRate, let latest = analysis.latestMilliseconds, restingHeartRate > 0, latest > 0 {
+            if restingHeartRate >= 70 && analysis.recoveryScore < 50 {
+                insights.append(Insight(
+                    title: "安静時心拍も高め",
+                    message: "HRV低下と安静時心拍の高さが重なっています。無理のない活動量に調整しましょう。",
+                    severity: .warning,
+                    systemImage: "heart.fill"
+                ))
+            }
+        }
+
+        if insights.isEmpty {
+            insights.append(Insight(
+                title: "データを蓄積中",
+                message: "Apple WatchがHRVを記録すると、ベースライン、変動、睡眠との関係をここに表示します。",
+                severity: .neutral,
+                systemImage: "waveform.path.ecg"
+            ))
+        }
+
+        return Array(insights.prefix(5))
+    }
+
+    public static func makeSnapshot(
+        samples: [HRVSample],
+        restingHeartRate: Double? = nil,
+        respiratoryRate: Double? = nil,
+        sleepHours: Double? = nil,
+        mindfulMinutes: Double? = nil,
+        referenceDate: Date = Date(),
+        calendar: Calendar = .current
+    ) -> HRVSnapshot {
+        let analysis = analyse(samples: samples, referenceDate: referenceDate, calendar: calendar)
+        return HRVSnapshot(
+            generatedAt: referenceDate,
+            analysis: analysis,
+            daily: dailyAggregates(from: samples, calendar: calendar),
+            restingHeartRate: restingHeartRate,
+            respiratoryRate: respiratoryRate,
+            sleepHours: sleepHours,
+            mindfulMinutes: mindfulMinutes,
+            insights: insights(for: analysis, sleepHours: sleepHours, restingHeartRate: restingHeartRate)
+        )
+    }
+}
