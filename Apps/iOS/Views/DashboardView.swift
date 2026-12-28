@@ -47,6 +47,14 @@ struct DashboardView: View {
                     subtitle: model.snapshot.analysis.recoveryBand.displayName,
                     size: 198
                 )
+                if model.usesDemoData {
+                    Label("デモデータを表示中", systemImage: "eye.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(HRVTheme.amber)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(HRVTheme.amber.opacity(0.14), in: Capsule())
+                }
                 Text(model.snapshot.analysis.recoveryBand.guidance)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

@@ -16,7 +16,7 @@ final class WatchViewModel: ObservableObject {
     init(service: HealthDataServicing = HealthKitService(), snapshotStore: SnapshotStore = SnapshotStore()) {
         self.service = service
         self.snapshotStore = snapshotStore
-        self.snapshot = snapshotStore.load() ?? SampleData.snapshot
+        self.snapshot = snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: [])
         receiver.onSnapshot = { [weak self] received in
             self?.apply(received)
         }

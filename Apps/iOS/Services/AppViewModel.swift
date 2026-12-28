@@ -14,6 +14,7 @@ final class AppViewModel: ObservableObject {
     }
 
     @Published private(set) var snapshot: HRVSnapshot
+    @Published private(set) var usesDemoData = false
     @Published private(set) var authorizationState: AuthorizationState = .unknown
     @Published var isRefreshing = false
     @Published var errorMessage: String?
@@ -26,7 +27,7 @@ final class AppViewModel: ObservableObject {
     init(service: HealthDataServicing = HealthKitService(), snapshotStore: SnapshotStore = SnapshotStore()) {
         self.service = service
         self.snapshotStore = snapshotStore
-        self.snapshot = snapshotStore.load() ?? SampleData.snapshot
+        self.snapshot = snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: [])
     }
 
     func loadCachedSnapshot() {
@@ -62,9 +63,10 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    func apply(_ refreshed: HRVSnapshot) {
+    func apply(_ refreshed: HRVSnapshot, isDemoData: Bool = false) {
         withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
             snapshot = refreshed
+            usesDemoData = isDemoData
         }
         snapshotStore.save(refreshed)
         WidgetCenter.shared.reloadAllTimelines()
@@ -72,7 +74,7 @@ final class AppViewModel: ObservableObject {
     }
 
     func useDemoData() {
-        apply(SampleData.snapshot)
+        apply(SampleData.snapshot, isDemoData: true)
     }
 
     private func presentError(_ message: String) {

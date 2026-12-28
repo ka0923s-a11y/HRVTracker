@@ -13,6 +13,7 @@ struct AnalyticsView: View {
                     baselineSection
                     distributionSection
                     detailGrid
+                    dataQualitySection
                     correlationSection
                     exportSection
                     methodologySection
@@ -45,7 +46,7 @@ struct AnalyticsView: View {
         VStack(alignment: .leading, spacing: 14) {
             Label("日別分布", systemImage: "chart.dots.scatter")
                 .font(.headline)
-            Chart(model.snapshot.daily.suffix(30)) { day in
+            Chart(AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 30)) { day in
                 BarMark(x: .value("日付", day.date), yStart: .value("最小", day.minimum), yEnd: .value("最大", day.maximum), width: 7)
                     .foregroundStyle(HRVTheme.cyan.opacity(0.30))
                     .clipShape(Capsule())
@@ -77,6 +78,40 @@ struct AnalyticsView: View {
         }
     }
 
+    private var dataQualitySection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("データ信頼性", systemImage: "checkmark.shield.fill")
+                    .font(.headline)
+                Spacer()
+                Text(HRVFormatting.percent(analysis.dataQualityScore, signed: false))
+                    .font(.subheadline.monospacedDigit().weight(.bold))
+                    .foregroundStyle(dataQualityColor)
+            }
+            ProgressView(value: (analysis.dataQualityScore ?? 0) / 100)
+                .tint(dataQualityColor)
+            if let reasons = analysis.dataQualityReasons, !reasons.isEmpty {
+                ForEach(reasons, id: \.self) { reason in
+                    Label(reason, systemImage: "exclamationmark.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Label("十分な記録日数と測定頻度があります", systemImage: "checkmark.circle.fill")
+                    .font(.caption)
+                    .foregroundStyle(HRVTheme.mint)
+            }
+        }
+        .premiumCard()
+    }
+
+    private var dataQualityColor: Color {
+        let score = analysis.dataQualityScore ?? 0
+        if score >= 75 { return HRVTheme.mint }
+        if score >= 55 { return HRVTheme.amber }
+        return HRVTheme.rose
+    }
+
     private var correlationSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("関連指標", systemImage: "link.circle.fill")
@@ -84,6 +119,9 @@ struct AnalyticsView: View {
             CorrelationRow(title: "睡眠", value: HRVFormatting.hours(model.snapshot.sleepHours), note: "短睡眠はHRV低下と重なりやすい主要指標です", icon: "bed.double.fill", tint: HRVTheme.violet)
             CorrelationRow(title: "呼吸数", value: model.snapshot.respiratoryRate.map { $0.formatted(.number.precision(.fractionLength(1))) + " 回/分" } ?? "—", note: "睡眠中の呼吸数は体調変化の補助情報になります", icon: "lungs.fill", tint: HRVTheme.cyan)
             CorrelationRow(title: "マインドフルネス", value: model.snapshot.mindfulMinutes.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分/7日" } ?? "—", note: "呼吸習慣は自律神経の回復行動として記録できます", icon: "leaf.fill", tint: HRVTheme.mint)
+            CorrelationRow(title: "運動時間", value: model.snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分/7日" } ?? "—", note: "高負荷の運動後は一時的にHRVが下がることがあります", icon: "figure.run", tint: HRVTheme.cyan)
+            CorrelationRow(title: "睡眠相関", value: correlationText(analysis.sleepCorrelation), note: "正に近いほど睡眠時間とHRVが同方向に動いています", icon: "bed.double.circle.fill", tint: HRVTheme.violet)
+            CorrelationRow(title: "安静時心拍相関", value: correlationText(analysis.restingHeartRateCorrelation), note: "負に近いほど安静時心拍とHRVが逆方向に動いています", icon: "heart.circle.fill", tint: HRVTheme.rose)
         }
         .premiumCard()
     }
@@ -119,6 +157,11 @@ struct AnalyticsView: View {
                 .foregroundStyle(HRVTheme.amber)
         }
         .premiumCard()
+    }
+
+    private func correlationText(_ coefficient: Double?) -> String {
+        guard let coefficient else { return "—" }
+        return coefficient.formatted(.number.precision(.fractionLength(2)))
     }
 
     private var quartileRange: String {

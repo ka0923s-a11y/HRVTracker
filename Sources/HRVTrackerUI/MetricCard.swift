@@ -34,6 +34,7 @@ public struct MetricCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .compactCard()
+        .accessibilityElement(children: .combine)
     }
 }
 

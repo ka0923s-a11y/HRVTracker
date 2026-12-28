@@ -34,6 +34,10 @@ enum ExportService {
         - トレンド: \(analysis.trend.displayName)
         - 変動係数: \(HRVFormatting.percent(analysis.volatilityPercent, signed: false))
         - 一貫性: \(HRVFormatting.percent(analysis.consistencyPercent, signed: false))
+        - データ信頼性: \(HRVFormatting.percent(analysis.dataQualityScore, signed: false))
+        - 睡眠相関: \(analysis.sleepCorrelation.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—")
+        - 安静時心拍相関: \(analysis.restingHeartRateCorrelation.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—")
+        - 7日運動時間: \(snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分" } ?? "—")
 
         ## インサイト
         \(snapshot.insights.map { "- **\($0.title)**: \($0.message)" }.joined(separator: "\n"))

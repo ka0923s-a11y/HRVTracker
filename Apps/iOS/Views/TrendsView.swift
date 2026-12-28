@@ -22,6 +22,7 @@ struct TrendsView: View {
 
                     trendCard
                     weeklyAverageCard
+                    heatmapCard
                     statisticsCard
                 }
                 .padding(.horizontal)
@@ -71,6 +72,18 @@ struct TrendsView: View {
         .premiumCard()
     }
 
+    private var heatmapCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Label("10週ヒートマップ", systemImage: "square.grid.3x3.fill")
+                .font(.headline)
+            HRVHeatmap(daily: AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 70))
+            Text("濃いほどHRVが高い日です。色のない日は記録がありません。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .premiumCard()
+    }
+
     private var statisticsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("期間サマリー", systemImage: "list.number")
@@ -106,6 +119,62 @@ struct TrendsView: View {
         var id: String { label }
         let label: String
         let value: Double
+    }
+}
+
+private struct HRVHeatmap: View {
+    let daily: [DailyHRV]
+
+    private struct Cell: Identifiable {
+        let id: Int
+        let date: Date
+        let value: Double?
+    }
+
+    var body: some View {
+        let columns = makeColumns()
+        HStack(alignment: .top, spacing: 4) {
+            ForEach(Array(columns.enumerated()), id: \.offset) { _, column in
+                VStack(spacing: 4) {
+                    ForEach(column) { cell in
+                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            .fill(color(for: cell.value))
+                            .frame(width: 15, height: 15)
+                            .accessibilityLabel(accessibilityLabel(for: cell))
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .center)
+    }
+
+    private func makeColumns() -> [[Cell]] {
+        let calendar = Calendar.current
+        let end = calendar.startOfDay(for: Date())
+        let values = Dictionary(uniqueKeysWithValues: daily.map { (calendar.startOfDay(for: $0.date), $0.mean) })
+        let cells = (0..<70).compactMap { offset -> Cell? in
+            guard let date = calendar.date(byAdding: .day, value: offset - 69, to: end) else { return nil }
+            return Cell(id: offset, date: date, value: values[date])
+        }
+        return stride(from: 0, to: cells.count, by: 7).map { start in
+            Array(cells[start..<min(start + 7, cells.count)])
+        }
+    }
+
+    private func color(for value: Double?) -> Color {
+        guard let value, let minimum = daily.map(\.mean).min(), let maximum = daily.map(\.mean).max(), maximum > minimum else {
+            return Color.white.opacity(0.07)
+        }
+        let normalized = (value - minimum) / (maximum - minimum)
+        return HRVTheme.mint.opacity(0.24 + normalized * 0.76)
+    }
+
+    private func accessibilityLabel(for cell: Cell) -> String {
+        let date = cell.date.formatted(date: .abbreviated, time: .omitted)
+        if let value = cell.value {
+            return "\(date)、HRV \(value.formatted(.number.precision(.fractionLength(0))))ミリ秒"
+        }
+        return "\(date)、記録なし"
     }
 }
 
