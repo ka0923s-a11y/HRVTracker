@@ -23,12 +23,31 @@ public enum SampleData {
     }
 
     public static var snapshot: HRVSnapshot {
-        AnalyticsEngine.makeSnapshot(
-            samples: samples(),
-            restingHeartRate: 57,
+        let sampleValues = samples()
+        let daily = AnalyticsEngine.dailyAggregates(from: sampleValues)
+        let restingSeries = daily.enumerated().map { index, day in
+            MetricPoint(
+                date: day.date.addingTimeInterval(8 * 3600),
+                value: max(48, 76 - day.mean * 0.28 + Double(index % 3) - 1)
+            )
+        }
+        let sleepNights = daily.enumerated().map { index, day in
+            let hours = max(4.8, min(8.8, 4.6 + day.mean / 18 + Double(index % 4) * 0.12))
+            return SleepNight(
+                start: day.date.addingTimeInterval(-4 * 3600),
+                end: day.date.addingTimeInterval(-4 * 3600 + hours * 3600),
+                hours: hours
+            )
+        }
+        return AnalyticsEngine.makeSnapshot(
+            samples: sampleValues,
+            restingHeartRate: restingSeries.last?.value,
             respiratoryRate: 13.8,
-            sleepHours: 7.4,
-            mindfulMinutes: 8
+            sleepHours: sleepNights.last?.hours,
+            mindfulMinutes: 8,
+            workoutMinutes7: 146,
+            restingHeartRateSeries: restingSeries,
+            sleepNights: sleepNights
         )
     }
 }

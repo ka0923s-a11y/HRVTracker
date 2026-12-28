@@ -206,6 +206,42 @@ public enum AnalyticsEngine {
             }
         }
 
+        if let sleepCorrelation = analysis.sleepCorrelation, abs(sleepCorrelation) >= 0.35 {
+            if sleepCorrelation > 0 {
+                insights.append(Insight(
+                    title: "睡眠とHRVに正の相関",
+                    message: "記録期間内では睡眠時間が長い日ほどHRVが高い傾向があります。相関は因果関係の証明ではありませんが、睡眠優先の判断材料になります。",
+                    severity: .positive,
+                    systemImage: "bed.double.circle.fill"
+                ))
+            } else {
+                insights.append(Insight(
+                    title: "睡眠とHRVの相関を確認",
+                    message: "睡眠時間とHRVの関係が通常想定と異なる可能性があります。測定日数、記録条件、体調や運動負荷もあわせて確認してください。",
+                    severity: .neutral,
+                    systemImage: "bed.double.circle"
+                ))
+            }
+        }
+
+        if let restingCorrelation = analysis.restingHeartRateCorrelation, restingCorrelation <= -0.35 {
+            insights.append(Insight(
+                title: "安静時心拍とHRVは逆の動き",
+                message: "安静時心拍が低い日ほどHRVが高い傾向です。回復状態を見る補助指標として一貫性があります。",
+                severity: .positive,
+                systemImage: "heart.circle.fill"
+            ))
+        }
+
+        if let quality = analysis.dataQualityScore, quality < 60 {
+            insights.append(Insight(
+                title: "データの信頼性が不足",
+                message: "HRV記録日数または1日あたりの測定回数が少ないため、スコアのばらつきが大きくなる可能性があります。まずは継続記録を優先してください。",
+                severity: .attention,
+                systemImage: "exclamationmark.magnifyingglass"
+            ))
+        }
+
         if insights.isEmpty {
             insights.append(Insight(
                 title: "データを蓄積中",
@@ -224,19 +260,93 @@ public enum AnalyticsEngine {
         respiratoryRate: Double? = nil,
         sleepHours: Double? = nil,
         mindfulMinutes: Double? = nil,
+        workoutMinutes7: Double? = nil,
+        restingHeartRateSeries: [MetricPoint]? = nil,
+        sleepNights: [SleepNight]? = nil,
         referenceDate: Date = Date(),
         calendar: Calendar = .current
     ) -> HRVSnapshot {
-        let analysis = analyse(samples: samples, referenceDate: referenceDate, calendar: calendar)
+        var analysis = analyse(samples: samples, referenceDate: referenceDate, calendar: calendar)
+        let daily = dailyAggregates(from: samples, calendar: calendar)
+
+        if let sleepNights {
+            let pairs = alignedPairs(
+                daily: daily,
+                values: sleepNights.map { (date: $0.end, value: $0.hours) },
+                calendar: calendar
+            )
+            analysis.sleepCorrelation = Statistics.pearson(pairs.map { $0.hrv }, pairs.map { $0.metric })
+        }
+
+        if let restingHeartRateSeries {
+            let pairs = alignedPairs(
+                daily: daily,
+                values: restingHeartRateSeries.map { (date: $0.date, value: $0.value) },
+                calendar: calendar
+            )
+            analysis.restingHeartRateCorrelation = Statistics.pearson(pairs.map { $0.hrv }, pairs.map { $0.metric })
+        }
+
+        let quality = assessDataQuality(daily: daily, samples: samples, referenceDate: referenceDate, calendar: calendar)
+        analysis.dataQualityScore = quality.score
+        analysis.dataQualityReasons = quality.reasons
+
         return HRVSnapshot(
             generatedAt: referenceDate,
             analysis: analysis,
-            daily: dailyAggregates(from: samples, calendar: calendar),
+            daily: daily,
             restingHeartRate: restingHeartRate,
             respiratoryRate: respiratoryRate,
             sleepHours: sleepHours,
             mindfulMinutes: mindfulMinutes,
+            workoutMinutes7: workoutMinutes7,
+            restingHeartRateSeries: restingHeartRateSeries,
+            sleepNights: sleepNights,
             insights: insights(for: analysis, sleepHours: sleepHours, restingHeartRate: restingHeartRate)
         )
+    }
+
+    private static func alignedPairs(daily: [DailyHRV], values: [(date: Date, value: Double)], calendar: Calendar) -> [(hrv: Double, metric: Double)] {
+        var valuesByDay: [Date: [Double]] = [:]
+        for item in values {
+            valuesByDay[calendar.startOfDay(for: item.date), default: []].append(item.value)
+        }
+        return daily.compactMap { day in
+            guard let metricValues = valuesByDay[day.date], let metric = Statistics.mean(metricValues) else { return nil }
+            return (hrv: day.mean, metric: metric)
+        }
+    }
+
+    private static func assessDataQuality(daily: [DailyHRV], samples: [HRVSample], referenceDate: Date, calendar: Calendar) -> (score: Double, reasons: [String]) {
+        guard !daily.isEmpty else {
+            return (0, ["HRV記録がありません"])
+        }
+
+        var reasons: [String] = []
+        let coverageScore = min(Double(daily.count) / 28, 1) * 45
+        if daily.count < 14 {
+            reasons.append("記録日数が14日未満です")
+        }
+
+        let averageSamples = Double(samples.count) / Double(max(1, daily.count))
+        let frequencyScore = min(averageSamples / 2, 1) * 25
+        if averageSamples < 2 {
+            reasons.append("1日あたりのHRV測定回数が少なめです")
+        }
+
+        let latestDay = daily.last?.date ?? referenceDate
+        let daysSinceLatest = calendar.dateComponents([.day], from: latestDay, to: calendar.startOfDay(for: referenceDate)).day ?? 0
+        let recencyScore: Double
+        switch daysSinceLatest {
+        case 0: recencyScore = 30
+        case 1: recencyScore = 22
+        case 2: recencyScore = 12
+        default: recencyScore = 0
+        }
+        if daysSinceLatest > 1 {
+            reasons.append("最新記録が\(daysSinceLatest)日前です")
+        }
+
+        return (Statistics.clamped(coverageScore + frequencyScore + recencyScore), reasons)
     }
 }

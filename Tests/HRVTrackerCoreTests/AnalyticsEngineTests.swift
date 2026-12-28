@@ -101,6 +101,14 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertLessThanOrEqual(snapshot.analysis.recoveryScore, 100)
     }
 
+    func testDemoSnapshotIncludesCorrelationsAndDataQuality() {
+        let snapshot = SampleData.snapshot
+        XCTAssertNotNil(snapshot.analysis.sleepCorrelation)
+        XCTAssertNotNil(snapshot.analysis.restingHeartRateCorrelation)
+        XCTAssertNotNil(snapshot.analysis.dataQualityScore)
+        XCTAssertGreaterThan(snapshot.analysis.dataQualityScore ?? 0, 60)
+    }
+
     func testSnapshotRoundTripsThroughJSON() throws {
         let original = SampleData.snapshot
         let data = try JSONEncoder.hrvEncoder.encode(original)

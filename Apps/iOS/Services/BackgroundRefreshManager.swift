@@ -26,18 +26,7 @@ enum BackgroundRefreshManager {
         let refreshOperation = Task {
             do {
                 let service = HealthKitService()
-                let samples = try await service.fetchHRVSamples(days: 180)
-                let resting = try? await service.latestRestingHeartRate()
-                let respiratory = try? await service.latestRespiratoryRate()
-                let sleep = try? await service.sleepHoursLastNight()
-                let mindful = try? await service.mindfulMinutes(days: 7)
-                let snapshot = AnalyticsEngine.makeSnapshot(
-                    samples: samples,
-                    restingHeartRate: resting,
-                    respiratoryRate: respiratory,
-                    sleepHours: sleep,
-                    mindfulMinutes: mindful
-                )
+                let snapshot = try await HealthSnapshotBuilder.makeSnapshot(service: service)
                 SnapshotStore().save(snapshot)
                 await MainActor.run {
                     WidgetCenter.shared.reloadAllTimelines()

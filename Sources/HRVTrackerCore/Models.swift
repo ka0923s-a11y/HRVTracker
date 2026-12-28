@@ -145,6 +145,10 @@ public struct HRVAnalysis: Codable, Hashable, Sendable {
     public var median: Double?
     public var percentile75: Double?
     public var consistencyPercent: Double?
+    public var sleepCorrelation: Double?
+    public var restingHeartRateCorrelation: Double?
+    public var dataQualityScore: Double?
+    public var dataQualityReasons: [String]?
 
     public init(
         generatedAt: Date = Date(),
@@ -166,7 +170,11 @@ public struct HRVAnalysis: Codable, Hashable, Sendable {
         percentile25: Double? = nil,
         median: Double? = nil,
         percentile75: Double? = nil,
-        consistencyPercent: Double? = nil
+        consistencyPercent: Double? = nil,
+        sleepCorrelation: Double? = nil,
+        restingHeartRateCorrelation: Double? = nil,
+        dataQualityScore: Double? = nil,
+        dataQualityReasons: [String]? = nil
     ) {
         self.generatedAt = generatedAt
         self.latestMilliseconds = latestMilliseconds
@@ -188,6 +196,10 @@ public struct HRVAnalysis: Codable, Hashable, Sendable {
         self.median = median
         self.percentile75 = percentile75
         self.consistencyPercent = consistencyPercent
+        self.sleepCorrelation = sleepCorrelation
+        self.restingHeartRateCorrelation = restingHeartRateCorrelation
+        self.dataQualityScore = dataQualityScore
+        self.dataQualityReasons = dataQualityReasons
     }
 
     public var hasData: Bool {
@@ -226,6 +238,9 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
     public var respiratoryRate: Double?
     public var sleepHours: Double?
     public var mindfulMinutes: Double?
+    public var workoutMinutes7: Double?
+    public var restingHeartRateSeries: [MetricPoint]?
+    public var sleepNights: [SleepNight]?
     public var insights: [Insight]
 
     public init(
@@ -236,6 +251,9 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
         respiratoryRate: Double? = nil,
         sleepHours: Double? = nil,
         mindfulMinutes: Double? = nil,
+        workoutMinutes7: Double? = nil,
+        restingHeartRateSeries: [MetricPoint]? = nil,
+        sleepNights: [SleepNight]? = nil,
         insights: [Insight] = []
     ) {
         self.generatedAt = generatedAt
@@ -245,6 +263,9 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
         self.respiratoryRate = respiratoryRate
         self.sleepHours = sleepHours
         self.mindfulMinutes = mindfulMinutes
+        self.workoutMinutes7 = workoutMinutes7
+        self.restingHeartRateSeries = restingHeartRateSeries
+        self.sleepNights = sleepNights
         self.insights = insights
     }
 }

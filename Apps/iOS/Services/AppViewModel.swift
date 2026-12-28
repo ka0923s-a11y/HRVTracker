@@ -55,18 +55,7 @@ final class AppViewModel: ObservableObject {
         defer { isRefreshing = false }
 
         do {
-            let samples = try await service.fetchHRVSamples(days: 180)
-            let resting = try? await service.latestRestingHeartRate()
-            let respiratory = try? await service.latestRespiratoryRate()
-            let sleep = try? await service.sleepHoursLastNight()
-            let mindful = try? await service.mindfulMinutes(days: 7)
-            let refreshed = AnalyticsEngine.makeSnapshot(
-                samples: samples,
-                restingHeartRate: resting,
-                respiratoryRate: respiratory,
-                sleepHours: sleep,
-                mindfulMinutes: mindful
-            )
+            let refreshed = try await HealthSnapshotBuilder.makeSnapshot(service: service)
             apply(refreshed)
         } catch {
             presentError("HealthKitデータを読み込めませんでした。Apple Watchでの記録後にもう一度お試しください。")
