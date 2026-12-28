@@ -65,6 +65,10 @@ targets:
         IPHONEOS_DEPLOYMENT_TARGET: "17.0"
     entitlements:
       path: Apps/iOS/HRVTracker.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.security.application-groups:
+          - group.com.ka0923s.hrvtracker
 
   HRVTrackerWidgets:
     type: app-extension
@@ -94,6 +98,10 @@ targets:
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../../Frameworks"
     entitlements:
       path: Extensions/iOSWidgets/HRVTrackerWidgets.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.security.application-groups:
+          - group.com.ka0923s.hrvtracker
 
   HRVTrackerWatch:
     type: application
@@ -130,6 +138,10 @@ targets:
         WATCHOS_DEPLOYMENT_TARGET: "10.0"
     entitlements:
       path: Apps/watchOS/HRVTrackerWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.security.application-groups:
+          - group.com.ka0923s.hrvtracker
 
   HRVTrackerComplications:
     type: app-extension
@@ -157,6 +169,9 @@ targets:
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../../Frameworks"
     entitlements:
       path: Extensions/WatchComplications/HRVTrackerComplications.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.ka0923s.hrvtracker
 
   HRVTrackerCoreTests:
     type: bundle.unit-test
