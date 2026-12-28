@@ -37,6 +37,11 @@ struct WatchDashboardView: View {
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
+                if model.snapshot.analysis.hasData {
+                    Text(latestMeasurementIsStale ? "HRV記録が古い可能性" : "更新 \(HRVFormatting.compactDate(model.snapshot.generatedAt))")
+                        .font(.caption2)
+                        .foregroundStyle(latestMeasurementIsStale ? HRVTheme.amber : Color.secondary)
+                }
                 HStack(spacing: 7) {
                     WatchPill(title: "睡眠", value: model.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) + "h" } ?? "—")
                     WatchPill(title: "安静時", value: model.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "—")
@@ -53,6 +58,11 @@ struct WatchDashboardView: View {
             }
             .padding(.horizontal, 4)
         }
+    }
+
+    private var latestMeasurementIsStale: Bool {
+        guard let date = model.snapshot.analysis.latestDate else { return false }
+        return Date().timeIntervalSince(date) > 36 * 3_600
     }
 }
 

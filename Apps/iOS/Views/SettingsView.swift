@@ -13,6 +13,8 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("HealthKit") {
+                    LabeledContent("スナップショット更新", value: HRVFormatting.compactDate(model.snapshot.generatedAt))
+                    LabeledContent("最新HRV記録", value: HRVFormatting.compactDate(model.snapshot.analysis.latestDate))
                     Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) {
                             UIApplication.shared.open(url)

@@ -24,6 +24,7 @@ final class AppViewModel: ObservableObject {
     private let snapshotStore: SnapshotStore
     private let connectivity = WatchConnectivityBridge.shared
     private let demoModeKey = "usesDemoData"
+    private let healthKitConnectionKey = "hasRequestedHealthKit"
 
     init(service: any HealthDataServicing = HealthKitService(), snapshotStore: SnapshotStore = SnapshotStore()) {
         self.service = service
@@ -44,6 +45,7 @@ final class AppViewModel: ObservableObject {
     func requestAccessAndRefresh() async {
         do {
             _ = try await service.requestAuthorization()
+            UserDefaults.standard.set(true, forKey: healthKitConnectionKey)
             authorizationState = .authorized
             await refresh()
         } catch HealthServiceError.healthDataUnavailable {
@@ -53,6 +55,13 @@ final class AppViewModel: ObservableObject {
             authorizationState = .failed
             presentError("HealthKitへのアクセス許可を確認できませんでした。設定アプリで許可状態を確認してください。")
         }
+    }
+
+    func refreshIfStale(maximumAge: TimeInterval = 30 * 60) async {
+        guard !usesDemoData, UserDefaults.standard.bool(forKey: healthKitConnectionKey), !isRefreshing else { return }
+        loadCachedSnapshot()
+        guard Date().timeIntervalSince(snapshot.generatedAt) >= maximumAge else { return }
+        await refresh()
     }
 
     func refresh() async {

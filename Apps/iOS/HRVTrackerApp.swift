@@ -5,6 +5,7 @@ import HRVTrackerCore
 struct HRVTrackerApp: App {
     @StateObject private var model = AppViewModel()
     @AppStorage("appearancePreference") private var appearancePreference = "dark"
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         BackgroundRefreshManager.register()
@@ -17,7 +18,12 @@ struct HRVTrackerApp: App {
                 .preferredColorScheme(appearancePreference == "system" ? nil : ColorScheme.dark)
                 .task {
                     model.loadCachedSnapshot()
+                    await model.refreshIfStale()
                     BackgroundRefreshManager.schedule()
+                }
+                .onChange(of: scenePhase) { _, phase in
+                    guard phase == .active else { return }
+                    Task { await model.refreshIfStale() }
                 }
         }
     }

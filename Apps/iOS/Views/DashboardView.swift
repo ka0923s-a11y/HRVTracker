@@ -68,6 +68,11 @@ struct DashboardView: View {
                     Label("更新 \(HRVFormatting.compactDate(model.snapshot.generatedAt))", systemImage: "clock")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if model.snapshot.analysis.latestDate != nil {
+                        Label(latestMeasurementText, systemImage: latestMeasurementIsStale ? "exclamationmark.clock" : "waveform.path.ecg")
+                            .font(.caption)
+                            .foregroundStyle(latestMeasurementIsStale ? HRVTheme.amber : Color.secondary)
+                    }
                 }
             } else {
                 Image(systemName: "waveform.path.ecg")
@@ -167,6 +172,17 @@ struct DashboardView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
+    }
+
+    private var latestMeasurementText: String {
+        guard let date = model.snapshot.analysis.latestDate else { return "HRV未記録" }
+        let relative = date.formatted(.relative(presentation: .named))
+        return latestMeasurementIsStale ? "HRV記録が古い可能性・\(relative)" : "最新HRV・\(relative)"
+    }
+
+    private var latestMeasurementIsStale: Bool {
+        guard let date = model.snapshot.analysis.latestDate else { return false }
+        return Date().timeIntervalSince(date) > 36 * 3_600
     }
 
     private var trendIcon: String {
