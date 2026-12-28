@@ -18,7 +18,10 @@ final class WatchViewModel: ObservableObject {
         self.snapshotStore = snapshotStore
         self.snapshot = snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: [])
         receiver.onSnapshot = { [weak self] received in
-            guard let self, received.generatedAt > self.snapshot.generatedAt else { return }
+            guard let self else { return }
+            let hasNewerSnapshot = received.generatedAt > self.snapshot.generatedAt
+            let fillsEmptySnapshot = !self.snapshot.analysis.hasData && received.analysis.hasData
+            guard hasNewerSnapshot || fillsEmptySnapshot else { return }
             self.apply(received, propagate: false)
         }
     }
