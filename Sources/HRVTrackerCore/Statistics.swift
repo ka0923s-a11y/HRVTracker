@@ -56,6 +56,26 @@ public enum Statistics {
         return numerator / denominator
     }
 
+
+    public static func mergedDuration(_ intervals: [(start: Date, end: Date)]) -> TimeInterval {
+        let sortedIntervals = intervals
+            .filter { $0.end > $0.start }
+            .sorted { $0.start < $1.start }
+        guard var current = sortedIntervals.first else { return 0 }
+
+        var total = 0.0
+        for interval in sortedIntervals.dropFirst() {
+            if interval.start <= current.end {
+                current.end = max(current.end, interval.end)
+            } else {
+                total += current.end.timeIntervalSince(current.start)
+                current = interval
+            }
+        }
+        total += current.end.timeIntervalSince(current.start)
+        return total
+    }
+
     public static func clamped(_ value: Double, lower: Double = 0, upper: Double = 100) -> Double {
         min(upper, max(lower, value))
     }

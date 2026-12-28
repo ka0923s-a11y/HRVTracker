@@ -46,6 +46,17 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(result.first?.mean, 50)
     }
 
+    func testMergedDurationCountsOverlappingIntervalsOnce() {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let duration = Statistics.mergedDuration([
+            (start: start, end: start.addingTimeInterval(3_600)),
+            (start: start.addingTimeInterval(1_800), end: start.addingTimeInterval(5_400)),
+            (start: start.addingTimeInterval(7_200), end: start.addingTimeInterval(8_100))
+        ])
+
+        XCTAssertEqual(duration, 6_300, accuracy: 0.001)
+    }
+
     func testFirstDayDoesNotBecomeItsOwnBaseline() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

@@ -98,11 +98,11 @@ public actor HealthKitService: HealthDataServicing {
         let end = min(now, noon)
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
         let samples = try await querySamples(type: type, predicate: predicate, sort: nil, limit: HKObjectQueryNoLimit)
-        var seconds = 0.0
-        for case let category as HKCategorySample in samples {
-            guard isAsleep(category.value) else { continue }
-            seconds += category.endDate.timeIntervalSince(category.startDate)
+        let intervals = samples.compactMap { sample -> (start: Date, end: Date)? in
+            guard let category = sample as? HKCategorySample, isAsleep(category.value) else { return nil }
+            return (start: category.startDate, end: category.endDate)
         }
+        let seconds = Statistics.mergedDuration(intervals)
         return seconds > 0 ? seconds / 3600 : nil
     }
 
