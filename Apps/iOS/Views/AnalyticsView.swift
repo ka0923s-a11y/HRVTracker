@@ -68,6 +68,8 @@ struct AnalyticsView: View {
                 }
             }
             .frame(height: 190)
+            .accessibilityLabel("30日の日別HRV分布グラフ")
+            .accessibilityValue("最新値\(HRVFormatting.milliseconds(model.snapshot.daily.last?.mean))")
             Text("点はその日の平均、縦の帯は日内の最小〜最大です。帯が長い日は測定時間や体調による差が大きい可能性があります。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -199,6 +201,7 @@ private struct BaselineRow: View {
                 .foregroundStyle(deltaColor)
                 .frame(width: 58, alignment: .trailing)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private var normalizedValue: Double {
@@ -241,5 +244,6 @@ private struct CorrelationRow: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 }

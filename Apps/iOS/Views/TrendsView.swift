@@ -65,6 +65,8 @@ struct TrendsView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 7))
             }
             .frame(height: 170)
+            .accessibilityLabel("週平均HRVグラフ")
+            .accessibilityValue(weeklyAccessibilityValue)
             Text("週平均は睡眠・運動量の違いによる一日の変動を平滑化し、生活習慣の変化を確認しやすくします。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -77,6 +79,21 @@ struct TrendsView: View {
             Label("10週ヒートマップ", systemImage: "square.grid.3x3.fill")
                 .font(.headline)
             HRVHeatmap(daily: AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 70))
+            HStack(spacing: 8) {
+                Text("低い")
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .fill(HRVTheme.mint.opacity(0.24))
+                    .frame(width: 18, height: 8)
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .fill(HRVTheme.mint)
+                    .frame(width: 18, height: 8)
+                Text("高い")
+                Spacer()
+                Text("色なし＝記録なし")
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .accessibilityElement(children: .combine)
             Text("濃いほどHRVが高い日です。色のない日は記録がありません。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -104,6 +121,11 @@ struct TrendsView: View {
             guard let days = grouped[start], let mean = Statistics.mean(days.map(\.mean)) else { return nil }
             return WeekAverage(label: start.formatted(.dateTime.month(.abbreviated).day()), value: mean)
         }
+    }
+
+    private var weeklyAccessibilityValue: String {
+        guard let latest = weeklyAverages.last else { return "データなし" }
+        return "\(weeklyAverages.count)週分、最新週\(latest.value.formatted(.number.precision(.fractionLength(0))))ミリ秒"
     }
 
     private var trendColor: Color {
@@ -140,6 +162,7 @@ private struct HRVHeatmap: View {
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
                             .fill(color(for: cell.value))
                             .frame(width: 15, height: 15)
+                            .accessibilityElement(children: .ignore)
                             .accessibilityLabel(accessibilityLabel(for: cell))
                     }
                 }
@@ -166,7 +189,7 @@ private struct HRVHeatmap: View {
 
     private func color(for value: Double?) -> Color {
         guard let value else {
-            return Color.white.opacity(0.07)
+            return Color.primary.opacity(0.07)
         }
         guard let minimum = daily.map(\.mean).min(), let maximum = daily.map(\.mean).max(), maximum > minimum else {
             return HRVTheme.mint.opacity(0.68)

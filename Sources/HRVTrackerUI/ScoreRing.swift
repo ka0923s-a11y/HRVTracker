@@ -17,7 +17,7 @@ public struct ScoreRing: View {
     public var body: some View {
         ZStack {
             Circle()
-                .stroke(Color.white.opacity(0.12), lineWidth: size * 0.075)
+                .stroke(Color.primary.opacity(0.12), lineWidth: size * 0.075)
             Circle()
                 .trim(from: 0, to: max(0.02, min(score / 100, 1)))
                 .stroke(
@@ -35,9 +35,13 @@ public struct ScoreRing: View {
                     .monospacedDigit()
                     .foregroundStyle(HRVTheme.scoreColor(score))
                     .contentTransition(.numericText())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.62)
                 Text(title)
                     .font(.system(size: size * 0.075, weight: .semibold))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 if !subtitle.isEmpty {
                     Text(subtitle)
                         .font(.system(size: size * 0.065, weight: .medium))
@@ -49,7 +53,13 @@ public struct ScoreRing: View {
         }
         .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title)、\(HRVFormatting.score(score))点")
+        .accessibilityLabel(accessibilityDescription)
+        .accessibilityHint("100点満点で、高いほど回復している目安です")
+    }
+
+    private var accessibilityDescription: String {
+        let base = "\(title)、\(HRVFormatting.score(score))点"
+        return subtitle.isEmpty ? base : "\(base)、\(subtitle)"
     }
 }
 

@@ -52,7 +52,7 @@ public struct HRVTrendChart: View {
             }
             .chartYAxis {
                 AxisMarks(position: .leading) { value in
-                    AxisGridLine().foregroundStyle(Color.white.opacity(0.08))
+                    AxisGridLine().foregroundStyle(Color.primary.opacity(0.08))
                     AxisValueLabel {
                         if let number = value.as(Double.self) {
                             Text(number.formatted(.number.precision(.fractionLength(0))))
@@ -63,7 +63,7 @@ public struct HRVTrendChart: View {
             }
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: 5)) { value in
-                    AxisGridLine().foregroundStyle(Color.white.opacity(0.06))
+                    AxisGridLine().foregroundStyle(Color.primary.opacity(0.06))
                     AxisValueLabel(format: .dateTime.month(.abbreviated).day(), centered: true)
                 }
             }
