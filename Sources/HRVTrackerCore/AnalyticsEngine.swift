@@ -152,9 +152,15 @@ public enum AnalyticsEngine {
                     systemImage: "exclamationmark.triangle.fill"
                 ))
             } else {
+                let message: String
+                if analysis.recoveryScore >= 70 {
+                    message = "HRVはいつもの範囲ですが、回復スコアは高めです。通常の活動を行える可能性があります。体調が悪い日は数値より体感を優先してください。"
+                } else {
+                    message = "HRVはいつもの範囲にあります。活動は中強度までを目安にし、疲労感が強い日は無理をしないでください。"
+                }
                 insights.append(Insight(
                     title: "いつも通りの範囲です",
-                    message: "HRVはいつもの範囲にあります。活動は中強度までを目安にし、疲労感が強い日は無理をしないでください。",
+                    message: message,
                     severity: .neutral,
                     systemImage: "equal.circle.fill"
                 ))
