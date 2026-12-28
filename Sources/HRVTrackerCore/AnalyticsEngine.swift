@@ -177,6 +177,15 @@ public enum AnalyticsEngine {
             ))
         }
 
+        if let quality = analysis.dataQualityScore, quality < 60 {
+            insights.append(Insight(
+                title: "データの信頼性が不足",
+                message: "HRV記録日数または1日あたりの測定回数が少ないため、スコアのばらつきが大きくなる可能性があります。まずは継続記録を優先してください。",
+                severity: .attention,
+                systemImage: "exclamationmark.magnifyingglass"
+            ))
+        }
+
         if let sleepHours {
             if sleepHours < 6.5 {
                 insights.append(Insight(
@@ -230,15 +239,6 @@ public enum AnalyticsEngine {
                 message: "安静時心拍が低い日ほどHRVが高い傾向です。回復状態を見る補助指標として一貫性があります。",
                 severity: .positive,
                 systemImage: "heart.circle.fill"
-            ))
-        }
-
-        if let quality = analysis.dataQualityScore, quality < 60 {
-            insights.append(Insight(
-                title: "データの信頼性が不足",
-                message: "HRV記録日数または1日あたりの測定回数が少ないため、スコアのばらつきが大きくなる可能性があります。まずは継続記録を優先してください。",
-                severity: .attention,
-                systemImage: "exclamationmark.magnifyingglass"
             ))
         }
 
