@@ -31,9 +31,9 @@ struct AnalyticsView: View {
         VStack(alignment: .leading, spacing: 16) {
             Label("ベースライン比較", systemImage: "chart.bar.fill")
                 .font(.headline)
-            BaselineRow(title: "7日", value: analysis.baseline7, comparison: analysis.latestMilliseconds, tint: HRVTheme.cyan)
-            BaselineRow(title: "28日", value: analysis.baseline28, comparison: analysis.latestMilliseconds, tint: HRVTheme.mint)
-            BaselineRow(title: "90日", value: analysis.baseline90, comparison: analysis.latestMilliseconds, tint: HRVTheme.violet)
+            BaselineRow(title: "7日", value: analysis.baseline7, comparison: model.snapshot.daily.last?.mean, tint: HRVTheme.cyan)
+            BaselineRow(title: "28日", value: analysis.baseline28, comparison: model.snapshot.daily.last?.mean, tint: HRVTheme.mint)
+            BaselineRow(title: "90日", value: analysis.baseline90, comparison: model.snapshot.daily.last?.mean, tint: HRVTheme.violet)
             Text("ベースラインは直近の完了した日付から算出します。今日の値と比較することで、一時的な変動と継続的な変化を区別しやすくなります。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
