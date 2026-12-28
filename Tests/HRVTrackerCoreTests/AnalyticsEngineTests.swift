@@ -29,6 +29,23 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertFalse(analysis.hasData)
     }
 
+    func testWindowedDailyUsesDatesRatherThanRecordCount() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let oldDate = calendar.date(byAdding: .day, value: -20, to: reference)!
+        let recentDate = calendar.date(byAdding: .day, value: -2, to: reference)!
+        let daily = [
+            DailyHRV(date: calendar.startOfDay(for: oldDate), mean: 80, minimum: 80, maximum: 80, sampleCount: 1),
+            DailyHRV(date: calendar.startOfDay(for: recentDate), mean: 50, minimum: 50, maximum: 50, sampleCount: 1)
+        ]
+
+        let result = AnalyticsEngine.windowedDaily(daily, withinDays: 7, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(result.count, 1)
+        XCTAssertEqual(result.first?.mean, 50)
+    }
+
     func testSnapshotContainsInsightsAndDailySeries() {
         let snapshot = AnalyticsEngine.makeSnapshot(samples: SampleData.samples(days: 35), sleepHours: 7.5)
         XCTAssertFalse(snapshot.daily.isEmpty)

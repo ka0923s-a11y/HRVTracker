@@ -20,6 +20,12 @@ public enum AnalyticsEngine {
         }.sorted { $0.date < $1.date }
     }
 
+    public static func windowedDaily(_ daily: [DailyHRV], withinDays days: Int, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> [DailyHRV] {
+        let endDay = calendar.startOfDay(for: referenceDate)
+        guard let startDay = calendar.date(byAdding: .day, value: -(days - 1), to: endDay) else { return [] }
+        return daily.filter { $0.date >= startDay && $0.date <= endDay }
+    }
+
     public static func analyse(samples: [HRVSample], referenceDate: Date = Date(), calendar: Calendar = .current) -> HRVAnalysis {
         let sortedSamples = samples.sorted { $0.date < $1.date }
         let daily = dailyAggregates(from: sortedSamples, calendar: calendar)
@@ -53,7 +59,7 @@ public enum AnalyticsEngine {
             zScore = nil
         }
 
-        let recentDaily = Array(daily.suffix(14))
+        let recentDaily = windowedDaily(daily, withinDays: 14, endingAt: referenceDate, calendar: calendar)
         let epoch = calendar.startOfDay(for: recentDaily.first?.date ?? referenceDate).timeIntervalSince1970
         let slope = Statistics.linearSlope(points: recentDaily.map {
             (x: ($0.date.timeIntervalSince1970 - epoch) / 86_400, y: $0.mean)

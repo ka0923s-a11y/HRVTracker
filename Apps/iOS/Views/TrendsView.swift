@@ -33,7 +33,7 @@ struct TrendsView: View {
     }
 
     private var filteredDaily: [DailyHRV] {
-        Array(model.snapshot.daily.suffix(selectedRange))
+        AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: selectedRange)
     }
 
     private var trendCard: some View {

@@ -11,7 +11,7 @@ struct WatchTrendsView: View {
                 Text("14日トレンド")
                     .font(.headline)
                 HRVTrendChart(
-                    daily: Array(model.snapshot.daily.suffix(14)),
+                    daily: AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 14),
                     baseline: model.snapshot.analysis.baseline28,
                     height: 116,
                     showsLegend: false
