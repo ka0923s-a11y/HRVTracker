@@ -91,7 +91,7 @@ struct HRVValueComplicationView: View {
                 Text("ベースライン差 \(HRVFormatting.percent(entry.snapshot.analysis.deltaPercent))")
                     .font(.caption)
                     .foregroundStyle(deltaColor)
-                Text(entry.snapshot.analysis.recoveryBand.displayName)
+                Text(entry.snapshot.analysis.hasData ? entry.snapshot.analysis.recoveryBand.displayName : "未記録")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
