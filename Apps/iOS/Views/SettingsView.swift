@@ -35,7 +35,7 @@ struct SettingsView: View {
                                 if enabled {
                                     let granted = await NotificationManager.requestAuthorization()
                                     if granted {
-                                        await NotificationManager.scheduleMorningInsight(snapshot: model.snapshot)
+                                        await NotificationManager.scheduleMorningInsight()
                                     } else {
                                         await MainActor.run { morningNotificationsEnabled = false }
                                     }
@@ -44,7 +44,7 @@ struct SettingsView: View {
                                 }
                             }
                         }
-                    Text("毎朝7:15に最新スコアと主要な注意点を通知します。")
+                    Text("毎朝7:15に最新データの確認を促します。数値は開いた時点の最新スナップショットで表示されます。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

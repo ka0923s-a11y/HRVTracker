@@ -1,19 +1,18 @@
 import Foundation
 import UserNotifications
-import HRVTrackerCore
 
 enum NotificationManager {
     static func requestAuthorization() async -> Bool {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
     }
 
-    static func scheduleMorningInsight(snapshot: HRVSnapshot, hour: Int = 7) async {
+    static func scheduleMorningInsight(hour: Int = 7) async {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ["hrv.morning-insight"])
 
         let content = UNMutableNotificationContent()
-        content.title = "今日の回復スコア: \(HRVFormatting.score(snapshot.analysis.recoveryScore))"
-        content.body = snapshot.insights.first?.message ?? snapshot.analysis.recoveryBand.guidance
+        content.title = "今日のコンディションを確認"
+        content.body = "最新のHRVと回復スコアをチェックしましょう。"
         content.sound = .default
 
         var components = DateComponents()
