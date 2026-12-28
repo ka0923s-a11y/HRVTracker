@@ -57,6 +57,10 @@ public enum Statistics {
     }
 
 
+    public static func mergedDuration(_ intervals: [SleepInterval]) -> TimeInterval {
+        mergedDuration(intervals.map { (start: $0.start, end: $0.end) })
+    }
+
     public static func mergedDuration(_ intervals: [(start: Date, end: Date)]) -> TimeInterval {
         let sortedIntervals = intervals
             .filter { $0.end > $0.start }

@@ -132,36 +132,11 @@ public actor HealthKitService: HealthDataServicing {
         let start = calendar.date(byAdding: .day, value: -days, to: Date())
         let predicate = HKQuery.predicateForSamples(withStart: start, end: Date(), options: [.strictStartDate])
         let samples = try await querySamples(type: type, predicate: predicate, sort: nil, limit: HKObjectQueryNoLimit)
-        let sleepIntervals = samples.compactMap { sample -> (start: Date, end: Date)? in
+        let sleepIntervals = samples.compactMap { sample -> SleepInterval? in
             guard let category = sample as? HKCategorySample, isAsleep(category.value) else { return nil }
-            return (start: category.startDate, end: category.endDate)
-        }.sorted { $0.start < $1.start }
-
-        var episodes: [[(start: Date, end: Date)]] = []
-        var currentEpisode: [(start: Date, end: Date)] = []
-        var currentEpisodeEnd: Date?
-        for interval in sleepIntervals {
-            if let episodeEnd = currentEpisodeEnd, interval.start <= episodeEnd.addingTimeInterval(45 * 60) {
-                currentEpisode.append(interval)
-                currentEpisodeEnd = max(episodeEnd, interval.end)
-            } else {
-                if !currentEpisode.isEmpty {
-                    episodes.append(currentEpisode)
-                }
-                currentEpisode = [interval]
-                currentEpisodeEnd = interval.end
-            }
+            return SleepInterval(start: category.startDate, end: category.endDate)
         }
-        if !currentEpisode.isEmpty {
-            episodes.append(currentEpisode)
-        }
-
-        var intervalsByDay: [Date: [(start: Date, end: Date)]] = [:]
-        for episode in episodes {
-            guard let episodeEnd = episode.map({ $0.end }).max() else { continue }
-            let day = calendar.startOfDay(for: episodeEnd)
-            intervalsByDay[day, default: []].append(contentsOf: episode)
-        }
+        let intervalsByDay = SleepEpisodeBuilder.nightsByWakeDay(from: sleepIntervals, calendar: calendar)
 
         return intervalsByDay.keys.sorted().compactMap { day in
             guard let intervals = intervalsByDay[day] else { return nil }

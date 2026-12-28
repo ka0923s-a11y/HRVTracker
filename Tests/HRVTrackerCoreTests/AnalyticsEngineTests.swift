@@ -156,6 +156,53 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertFalse(snapshot.analysis.dataQualityReasons?.isEmpty ?? true)
     }
 
+
+    func testSleepEpisodesJoinShortGapAcrossMidnight() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let midnight = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
+        let intervals = [
+            SleepInterval(start: midnight.addingTimeInterval(-3_600), end: midnight.addingTimeInterval(-900)),
+            SleepInterval(start: midnight.addingTimeInterval(-300), end: midnight.addingTimeInterval(7 * 3_600))
+        ]
+
+        let episodes = SleepEpisodeBuilder.episodes(from: intervals)
+        let nights = SleepEpisodeBuilder.nightsByWakeDay(from: intervals, calendar: calendar)
+
+        XCTAssertEqual(episodes.count, 1)
+        XCTAssertEqual(nights[midnight]?.count, 2)
+    }
+
+    func testSleepEpisodesSeparateIndependentNapFromNightSleep() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let midnight = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
+        let intervals = [
+            SleepInterval(start: midnight.addingTimeInterval(-5 * 3_600), end: midnight.addingTimeInterval(-4 * 3_600)),
+            SleepInterval(start: midnight.addingTimeInterval(-2 * 3_600), end: midnight.addingTimeInterval(7 * 3_600))
+        ]
+
+        let episodes = SleepEpisodeBuilder.episodes(from: intervals)
+
+        XCTAssertEqual(episodes.count, 2)
+        XCTAssertEqual(episodes.first?.count, 1)
+        XCTAssertEqual(episodes.last?.count, 1)
+    }
+
+    func testSleepEpisodesMergeOverlappingIntervalsAndDropInvalidOnes() {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let intervals = [
+            SleepInterval(start: start, end: start.addingTimeInterval(3_600)),
+            SleepInterval(start: start.addingTimeInterval(1_800), end: start.addingTimeInterval(5_400)),
+            SleepInterval(start: start.addingTimeInterval(9_000), end: start.addingTimeInterval(8_000))
+        ]
+
+        let episodes = SleepEpisodeBuilder.episodes(from: intervals)
+
+        XCTAssertEqual(episodes.count, 1)
+        XCTAssertEqual(episodes.first?.count, 2)
+    }
+
     func testSnapshotRoundTripsThroughJSON() throws {
         let original = SampleData.snapshot
         let data = try JSONEncoder.hrvEncoder.encode(original)
