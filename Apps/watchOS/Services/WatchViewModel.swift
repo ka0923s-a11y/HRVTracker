@@ -18,7 +18,8 @@ final class WatchViewModel: ObservableObject {
         self.snapshotStore = snapshotStore
         self.snapshot = snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: [])
         receiver.onSnapshot = { [weak self] received in
-            self?.apply(received)
+            guard let self, received.generatedAt > self.snapshot.generatedAt else { return }
+            self.apply(received, propagate: false)
         }
     }
 
@@ -59,10 +60,13 @@ final class WatchViewModel: ObservableObject {
         }
     }
 
-    private func apply(_ refreshed: HRVSnapshot) {
+    private func apply(_ refreshed: HRVSnapshot, propagate: Bool = true) {
         withAnimation(.easeInOut(duration: 0.25)) {
             snapshot = refreshed
         }
         snapshotStore.save(refreshed)
+        if propagate {
+            receiver.send(snapshot: refreshed)
+        }
     }
 }

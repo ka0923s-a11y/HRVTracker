@@ -2,6 +2,7 @@ import AppIntents
 import Foundation
 import HRVTrackerCore
 import HRVTrackerHealth
+import WidgetKit
 
 struct RefreshHRVIntent: AppIntent {
     static var title: LocalizedStringResource = "HRVを更新"
@@ -12,6 +13,7 @@ struct RefreshHRVIntent: AppIntent {
         let service = HealthKitService()
         let snapshot = try await HealthSnapshotBuilder.makeSnapshot(service: service)
         SnapshotStore().save(snapshot)
+        WidgetCenter.shared.reloadAllTimelines()
         return .result()
     }
 }

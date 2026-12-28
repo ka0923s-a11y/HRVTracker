@@ -32,6 +32,10 @@ final class AppViewModel: ObservableObject {
         let demoMode = UserDefaults.standard.bool(forKey: demoModeKey)
         self.usesDemoData = demoMode
         self.snapshot = demoMode ? SampleData.snapshot : (snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: []))
+        connectivity.onSnapshot = { [weak self] received in
+            guard let self, !self.usesDemoData, received.generatedAt > self.snapshot.generatedAt else { return }
+            self.apply(received, propagate: false)
+        }
     }
 
     func loadCachedSnapshot() {
@@ -77,7 +81,7 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    func apply(_ refreshed: HRVSnapshot, isDemoData: Bool = false) {
+    func apply(_ refreshed: HRVSnapshot, isDemoData: Bool = false, propagate: Bool = true) {
         withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
             snapshot = refreshed
             usesDemoData = isDemoData
@@ -85,7 +89,9 @@ final class AppViewModel: ObservableObject {
         }
         snapshotStore.save(refreshed)
         WidgetCenter.shared.reloadAllTimelines()
-        connectivity.send(snapshot: refreshed)
+        if propagate {
+            connectivity.send(snapshot: refreshed)
+        }
     }
 
     func useDemoData() {
