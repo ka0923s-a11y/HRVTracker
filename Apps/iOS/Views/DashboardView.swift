@@ -41,24 +41,41 @@ struct DashboardView: View {
 
     private var heroSection: some View {
         VStack(spacing: 16) {
-            ScoreRing(
-                score: model.snapshot.analysis.recoveryScore,
-                subtitle: model.snapshot.analysis.recoveryBand.displayName,
-                size: 198
-            )
-            Text(model.snapshot.analysis.recoveryBand.guidance)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            HStack(spacing: 8) {
-                Label(model.snapshot.analysis.trend.displayName, systemImage: trendIcon)
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .background(HRVTheme.cyan.opacity(0.13), in: Capsule())
-                Label("更新 \(HRVFormatting.compactDate(model.snapshot.generatedAt))", systemImage: "clock")
-                    .font(.caption)
+            if model.snapshot.analysis.hasData {
+                ScoreRing(
+                    score: model.snapshot.analysis.recoveryScore,
+                    subtitle: model.snapshot.analysis.recoveryBand.displayName,
+                    size: 198
+                )
+                Text(model.snapshot.analysis.recoveryBand.guidance)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                HStack(spacing: 8) {
+                    Label(model.snapshot.analysis.trend.displayName, systemImage: trendIcon)
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(HRVTheme.cyan.opacity(0.13), in: Capsule())
+                    Label("更新 \(HRVFormatting.compactDate(model.snapshot.generatedAt))", systemImage: "clock")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Image(systemName: "waveform.path.ecg")
+                    .font(.system(size: 48, weight: .semibold))
+                    .foregroundStyle(HRVTheme.mint)
+                Text("HRVデータを待っています")
+                    .font(.title3.weight(.bold))
+                Text("Apple WatchがHRVを記録すると、回復スコアとガイダンスを表示します。それまでは数値による判断を行いません。")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Button("HealthKitデータを更新") {
+                    Task { await model.refresh() }
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(HRVTheme.mint)
             }
         }
         .frame(maxWidth: .infinity)

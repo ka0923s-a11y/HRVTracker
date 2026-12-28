@@ -45,10 +45,18 @@ struct RecoveryWidgetView: View {
                 .foregroundStyle(HRVTheme.mint)
             Spacer(minLength: 0)
             HStack(alignment: .center) {
-                ScoreRing(score: entry.snapshot.analysis.recoveryScore, title: "", size: 88)
+                if entry.snapshot.analysis.hasData {
+                    ScoreRing(score: entry.snapshot.analysis.recoveryScore, title: "", size: 88)
+                } else {
+                    VStack(spacing: 2) {
+                        Text("—").font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        Text("データ待ち").font(.caption2).foregroundStyle(.secondary)
+                    }
+                    .frame(width: 88, height: 88)
+                }
                 Spacer(minLength: 8)
             }
-            Text(entry.snapshot.analysis.recoveryBand.displayName)
+            Text(entry.snapshot.analysis.hasData ? entry.snapshot.analysis.recoveryBand.displayName : "HRV記録待ち")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(HRVTheme.scoreColor(entry.snapshot.analysis.recoveryScore))
         }
@@ -120,7 +128,15 @@ struct DetailWidgetView: View {
                 .tint(HRVTheme.mint)
             }
             HStack(spacing: 16) {
-                ScoreRing(score: entry.snapshot.analysis.recoveryScore, title: "回復", size: 112)
+                if entry.snapshot.analysis.hasData {
+                    ScoreRing(score: entry.snapshot.analysis.recoveryScore, title: "回復", size: 112)
+                } else {
+                    VStack(spacing: 2) {
+                        Text("—").font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        Text("データ待ち").font(.caption2).foregroundStyle(.secondary)
+                    }
+                    .frame(width: 112, height: 112)
+                }
                 VStack(alignment: .leading, spacing: 8) {
                     WidgetMetric(title: "最新HRV", value: HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds), tint: HRVTheme.mint)
                     WidgetMetric(title: "28日差", value: HRVFormatting.percent(entry.snapshot.analysis.deltaPercent), tint: HRVTheme.cyan)

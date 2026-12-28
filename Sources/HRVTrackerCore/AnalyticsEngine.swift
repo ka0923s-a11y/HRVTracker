@@ -24,7 +24,7 @@ public enum AnalyticsEngine {
         let sortedSamples = samples.sorted { $0.date < $1.date }
         let daily = dailyAggregates(from: sortedSamples, calendar: calendar)
         guard !daily.isEmpty else {
-            return HRVAnalysis(generatedAt: referenceDate)
+            return HRVAnalysis(generatedAt: referenceDate, recoveryScore: 0, stressScore: 0)
         }
 
         let today = calendar.startOfDay(for: referenceDate)

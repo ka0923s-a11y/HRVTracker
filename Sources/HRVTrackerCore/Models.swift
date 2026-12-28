@@ -187,6 +187,10 @@ public struct HRVAnalysis: Codable, Hashable, Sendable {
         self.percentile75 = percentile75
         self.consistencyPercent = consistencyPercent
     }
+
+    public var hasData: Bool {
+        sampleCount > 0 && dayCount > 0
+    }
 }
 
 public struct Insight: Codable, Hashable, Identifiable, Sendable {

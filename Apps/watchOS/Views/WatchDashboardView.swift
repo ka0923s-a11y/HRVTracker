@@ -8,12 +8,26 @@ struct WatchDashboardView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 13) {
-                ScoreRing(
-                    score: model.snapshot.analysis.recoveryScore,
-                    title: "回復",
-                    subtitle: model.snapshot.analysis.recoveryBand.displayName,
-                    size: 128
-                )
+                if model.snapshot.analysis.hasData {
+                    ScoreRing(
+                        score: model.snapshot.analysis.recoveryScore,
+                        title: "回復",
+                        subtitle: model.snapshot.analysis.recoveryBand.displayName,
+                        size: 128
+                    )
+                } else {
+                    VStack(spacing: 6) {
+                        Image(systemName: "waveform.path.ecg")
+                            .font(.title)
+                            .foregroundStyle(HRVTheme.mint)
+                        Text("HRV待ち")
+                            .font(.headline)
+                        Text("記録後にスコアを表示")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(height: 128)
+                }
                 VStack(spacing: 5) {
                     Text(HRVFormatting.milliseconds(model.snapshot.analysis.latestMilliseconds))
                         .font(.system(.title2, design: .rounded, weight: .bold))

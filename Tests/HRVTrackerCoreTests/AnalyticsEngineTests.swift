@@ -23,9 +23,10 @@ final class AnalyticsEngineTests: XCTestCase {
 
     func testEmptyAnalysisIsSafe() {
         let analysis = AnalyticsEngine.analyse(samples: [])
-        XCTAssertEqual(analysis.recoveryScore, 50)
+        XCTAssertEqual(analysis.recoveryScore, 0)
         XCTAssertEqual(analysis.sampleCount, 0)
         XCTAssertNil(analysis.latestMilliseconds)
+        XCTAssertFalse(analysis.hasData)
     }
 
     func testSnapshotContainsInsightsAndDailySeries() {
