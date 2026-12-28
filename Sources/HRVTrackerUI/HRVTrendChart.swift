@@ -38,14 +38,14 @@ public struct HRVTrendChart: View {
                         }
                 }
                 ForEach(daily) { day in
-                    AreaMark(x: .value("日付", day.date), y: .value("HRV", day.mean))
+                    AreaMark(x: .value("日付", day.date), y: .value("HRV", day.preferredMean))
                         .interpolationMethod(.catmullRom)
                         .foregroundStyle(LinearGradient(colors: [HRVTheme.mint.opacity(0.24), .clear], startPoint: .top, endPoint: .bottom))
-                    LineMark(x: .value("日付", day.date), y: .value("HRV", day.mean))
+                    LineMark(x: .value("日付", day.date), y: .value("HRV", day.preferredMean))
                         .interpolationMethod(.catmullRom)
                         .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
                         .foregroundStyle(HRVTheme.mint)
-                    PointMark(x: .value("日付", day.date), y: .value("HRV", day.mean))
+                    PointMark(x: .value("日付", day.date), y: .value("HRV", day.preferredMean))
                         .symbolSize(day.id == daily.last?.id ? 60 : 18)
                         .foregroundStyle(day.id == daily.last?.id ? HRVTheme.cyan : HRVTheme.mint.opacity(0.75))
                 }

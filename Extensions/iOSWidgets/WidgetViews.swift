@@ -99,7 +99,7 @@ struct BaselineWidgetView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 14).map(\.mean), tint: HRVTheme.cyan)
+            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 14).map(\.preferredMean), tint: HRVTheme.cyan)
                 .frame(height: 42)
         }
         .widgetURL(URL(string: "hrvtracker://analytics"))
@@ -143,7 +143,7 @@ struct DetailWidgetView: View {
                     WidgetMetric(title: "睡眠", value: HRVFormatting.hours(entry.snapshot.sleepHours), tint: HRVTheme.violet)
                 }
             }
-            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30).map(\.mean), tint: HRVTheme.mint)
+            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30).map(\.preferredMean), tint: HRVTheme.mint)
                 .frame(height: 56)
             if let insight = entry.snapshot.insights.first {
                 Text(insight.title)

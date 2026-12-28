@@ -114,9 +114,9 @@ struct TrendsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Label("期間サマリー", systemImage: "list.number")
                 .font(.headline)
-            SummaryRow(title: "平均", value: HRVFormatting.milliseconds(Statistics.mean(filteredDaily.map(\.mean))))
-            SummaryRow(title: "最高", value: HRVFormatting.milliseconds(filteredDaily.map(\.mean).max()))
-            SummaryRow(title: "最低", value: HRVFormatting.milliseconds(filteredDaily.map(\.mean).min()))
+            SummaryRow(title: "平均", value: HRVFormatting.milliseconds(Statistics.mean(filteredDaily.map(\.preferredMean))))
+            SummaryRow(title: "最高", value: HRVFormatting.milliseconds(filteredDaily.map(\.preferredMean).max()))
+            SummaryRow(title: "最低", value: HRVFormatting.milliseconds(filteredDaily.map(\.preferredMean).min()))
             SummaryRow(title: "記録日数", value: "\(filteredDaily.count) 日")
             SummaryRow(title: "総サンプル数", value: "\(filteredDaily.reduce(0) { $0 + $1.sampleCount }) 件")
         }
@@ -127,7 +127,7 @@ struct TrendsView: View {
         let calendar = Calendar.current
         let grouped = Dictionary(grouping: filteredDaily) { calendar.dateInterval(of: .weekOfYear, for: $0.date)?.start ?? $0.date }
         return grouped.keys.sorted().compactMap { start in
-            guard let days = grouped[start], let mean = Statistics.mean(days.map(\.mean)) else { return nil }
+            guard let days = grouped[start], let mean = Statistics.mean(days.map(\.preferredMean)) else { return nil }
             return WeekAverage(label: start.formatted(.dateTime.month(.abbreviated).day()), value: mean)
         }
     }
@@ -185,7 +185,7 @@ private struct HRVHeatmap: View {
         let end = calendar.startOfDay(for: Date())
         var values: [Date: Double] = [:]
         for day in daily {
-            values[calendar.startOfDay(for: day.date)] = day.mean
+            values[calendar.startOfDay(for: day.date)] = day.preferredMean
         }
         let cells = (0..<70).compactMap { offset -> Cell? in
             guard let date = calendar.date(byAdding: .day, value: offset - 69, to: end) else { return nil }
@@ -200,7 +200,7 @@ private struct HRVHeatmap: View {
         guard let value else {
             return Color.primary.opacity(0.07)
         }
-        guard let minimum = daily.map(\.mean).min(), let maximum = daily.map(\.mean).max(), maximum > minimum else {
+        guard let minimum = daily.map(\.preferredMean).min(), let maximum = daily.map(\.preferredMean).max(), maximum > minimum else {
             return HRVTheme.mint.opacity(0.68)
         }
         let normalized = (value - minimum) / (maximum - minimum)

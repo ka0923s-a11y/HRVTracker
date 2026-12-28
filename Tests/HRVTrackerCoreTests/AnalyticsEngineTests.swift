@@ -105,6 +105,27 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(values.isEmpty)
     }
 
+
+    func testTrendUsesMorningAdjustedDailyValues() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        var samples: [HRVSample] = []
+        for index in 0..<5 {
+            let day = calendar.date(byAdding: .day, value: index - 4, to: today)!
+            let morning = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: day)!
+            let evening = calendar.date(bySettingHour: 20, minute: 0, second: 0, of: day)!
+            samples.append(HRVSample(date: morning, milliseconds: 40 + Double(index) * 10))
+            samples.append(HRVSample(date: evening, milliseconds: 100 - Double(index) * 10))
+        }
+
+        let analysis = AnalyticsEngine.analyse(samples: samples, referenceDate: reference, calendar: calendar)
+
+        XCTAssertEqual(analysis.trend, .rising)
+        XCTAssertGreaterThan(analysis.slopePerDay ?? 0, 5)
+    }
+
     func testSnapshotContainsInsightsAndDailySeries() {
         let snapshot = AnalyticsEngine.makeSnapshot(samples: SampleData.samples(days: 35), sleepHours: 7.5)
         XCTAssertFalse(snapshot.daily.isEmpty)

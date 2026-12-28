@@ -62,7 +62,7 @@ public enum AnalyticsEngine {
         let recentDaily = windowedDaily(daily, withinDays: 14, endingAt: referenceDate, calendar: calendar)
         let epoch = calendar.startOfDay(for: recentDaily.first?.date ?? referenceDate).timeIntervalSince1970
         let slope = Statistics.linearSlope(points: recentDaily.map {
-            (x: ($0.date.timeIntervalSince1970 - epoch) / 86_400, y: $0.mean)
+            (x: ($0.date.timeIntervalSince1970 - epoch) / 86_400, y: $0.preferredMean)
         })
         let trend: TrendDirection
         if recentDaily.count < 4 {
@@ -75,7 +75,7 @@ public enum AnalyticsEngine {
             trend = .stable
         }
 
-        let allDayValues = daily.map(\.mean)
+        let allDayValues = daily.map(\.preferredMean)
         let volatility: Double?
         if let mean = Statistics.mean(allDayValues), let sd = Statistics.standardDeviation(allDayValues), mean > 0 {
             volatility = (sd / mean) * 100
