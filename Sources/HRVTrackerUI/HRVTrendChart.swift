@@ -69,7 +69,7 @@ public struct HRVTrendChart: View {
             }
             .frame(height: height)
             .accessibilityLabel("HRV推移グラフ")
-            .accessibilityValue("\(daily.count)日分、最新\(daily.last?.mean.formatted(.number.precision(.fractionLength(0))) ?? "不明")ミリ秒")
+            .accessibilityValue("\(daily.count)日分、最新\(daily.last?.preferredMean.formatted(.number.precision(.fractionLength(0))) ?? "不明")ミリ秒")
         }
     }
 }
