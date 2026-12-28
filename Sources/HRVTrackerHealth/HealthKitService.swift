@@ -141,7 +141,7 @@ public actor HealthKitService: HealthDataServicing {
         var currentEpisode: [(start: Date, end: Date)] = []
         var currentEpisodeEnd: Date?
         for interval in sleepIntervals {
-            if let episodeEnd = currentEpisodeEnd, interval.start <= episodeEnd.addingTimeInterval(2 * 3600) {
+            if let episodeEnd = currentEpisodeEnd, interval.start <= episodeEnd.addingTimeInterval(45 * 60) {
                 currentEpisode.append(interval)
                 currentEpisodeEnd = max(episodeEnd, interval.end)
             } else {
