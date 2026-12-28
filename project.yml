@@ -67,6 +67,8 @@ targets:
       path: Apps/iOS/HRVTracker.entitlements
       properties:
         com.apple.developer.healthkit: true
+        # App Groupを変更する場合は生成済み .entitlements ではなく
+        # このproject.yml内の4箇所と HRVConstants.appGroupIdentifier を変更する。
         com.apple.security.application-groups:
           - group.com.ka0923s.hrvtracker
 

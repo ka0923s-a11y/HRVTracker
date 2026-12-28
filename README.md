@@ -94,7 +94,7 @@ open HRVTracker.xcodeproj
 - watchOS Complications: `com.ka0923s.hrvtracker.watchkitapp.widgets`
 - App Group: `group.com.ka0923s.hrvtracker`
 
-Apple Developerアカウントで利用できない場合は、各TargetのBundle ID、`.entitlements`内のApp Group、`Sources/HRVTrackerCore/Models.swift`の`HRVConstants.appGroupIdentifier`を同じ命名規則で一括変更してください。
+Apple Developerアカウントで利用できない場合は、各TargetのBundle ID、`project.yml`内4箇所の`com.apple.security.application-groups`、`Sources/HRVTrackerCore/Models.swift`の`HRVConstants.appGroupIdentifier`を同じ命名規則で変更してください。生成済み`.entitlements`を直接編集すると`make project`時に元へ戻るため、必ず`project.yml`側を変更します。
 
 ## ビルドとテスト
 
