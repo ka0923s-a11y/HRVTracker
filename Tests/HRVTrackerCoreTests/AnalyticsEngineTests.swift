@@ -46,6 +46,30 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(result.first?.mean, 50)
     }
 
+    func testFirstDayDoesNotBecomeItsOwnBaseline() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let sample = HRVSample(date: reference, milliseconds: 62)
+
+        let analysis = AnalyticsEngine.analyse(samples: [sample], referenceDate: reference, calendar: calendar)
+
+        XCTAssertNil(analysis.baseline28)
+        XCTAssertNil(analysis.deltaPercent)
+    }
+
+    func testBaselineDoesNotUseMeasurementsOutsideWindow() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let oldDate = calendar.date(byAdding: .day, value: -40, to: reference)!
+        let daily = [DailyHRV(date: calendar.startOfDay(for: oldDate), mean: 80, minimum: 80, maximum: 80, sampleCount: 1)]
+
+        let values = AnalyticsEngine.trailingValues(from: daily, days: 28, endingBefore: calendar.startOfDay(for: reference), calendar: calendar)
+
+        XCTAssertTrue(values.isEmpty)
+    }
+
     func testSnapshotContainsInsightsAndDailySeries() {
         let snapshot = AnalyticsEngine.makeSnapshot(samples: SampleData.samples(days: 35), sleepHours: 7.5)
         XCTAssertFalse(snapshot.daily.isEmpty)

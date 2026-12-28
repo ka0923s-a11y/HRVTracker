@@ -35,7 +35,7 @@ public enum AnalyticsEngine {
 
         let today = calendar.startOfDay(for: referenceDate)
         let completedDaily = daily.filter { $0.date < today }
-        let baselineSource = completedDaily.isEmpty ? daily : completedDaily
+        let baselineSource = completedDaily
         let latestSample = sortedSamples.last
         let latestDaily = daily.last
         let baseline7 = meanBaseline(from: baselineSource, days: 7, endingBefore: today, calendar: calendar)
@@ -128,8 +128,7 @@ public enum AnalyticsEngine {
 
     public static func trailingValues(from daily: [DailyHRV], days: Int, endingBefore date: Date, calendar: Calendar = .current) -> [Double] {
         guard let start = calendar.date(byAdding: .day, value: -days, to: date) else { return [] }
-        let values = daily.filter { $0.date >= start && $0.date < date }.map(\.mean)
-        return values.isEmpty ? daily.suffix(days).map(\.mean) : values
+        return daily.filter { $0.date >= start && $0.date < date }.map(\.mean)
     }
 
     public static func insights(for analysis: HRVAnalysis, sleepHours: Double? = nil, restingHeartRate: Double? = nil) -> [Insight] {
