@@ -80,9 +80,7 @@ final class AppViewModel: ObservableObject {
 
         do {
             let refreshed = try await HealthSnapshotBuilder.makeSnapshot(service: service)
-            if refreshed.analysis.hasData || !snapshot.analysis.hasData {
-                apply(refreshed)
-            }
+            apply(refreshed)
         } catch {
             presentError("HealthKitデータを読み込めませんでした。Apple Watchでの記録後にもう一度お試しください。")
         }
