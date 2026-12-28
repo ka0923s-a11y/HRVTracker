@@ -165,8 +165,11 @@ private struct HRVHeatmap: View {
     }
 
     private func color(for value: Double?) -> Color {
-        guard let value, let minimum = daily.map(\.mean).min(), let maximum = daily.map(\.mean).max(), maximum > minimum else {
+        guard let value else {
             return Color.white.opacity(0.07)
+        }
+        guard let minimum = daily.map(\.mean).min(), let maximum = daily.map(\.mean).max(), maximum > minimum else {
+            return HRVTheme.mint.opacity(0.68)
         }
         let normalized = (value - minimum) / (maximum - minimum)
         return HRVTheme.mint.opacity(0.24 + normalized * 0.76)
