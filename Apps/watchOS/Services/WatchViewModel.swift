@@ -42,13 +42,16 @@ final class WatchViewModel: ObservableObject {
         }
     }
 
-    func refresh() async {
+    func refresh(preservingNonEmptySnapshotOnEmptyResult: Bool = false) async {
         guard !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
         do {
             let refreshed = try await HealthSnapshotBuilder.makeSnapshot(service: service)
-            apply(refreshed)
+            let wouldEraseCachedData = preservingNonEmptySnapshotOnEmptyResult && !refreshed.analysis.hasData && snapshot.analysis.hasData
+            if !wouldEraseCachedData {
+                apply(refreshed)
+            }
         } catch {
             errorMessage = "HRVデータを読み込めませんでした。Apple Watchの記録後にもう一度お試しください。"
         }

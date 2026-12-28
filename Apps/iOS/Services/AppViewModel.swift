@@ -70,17 +70,20 @@ final class AppViewModel: ObservableObject {
         guard !usesDemoData, UserDefaults.standard.bool(forKey: healthKitConnectionKey), !isRefreshing else { return }
         loadCachedSnapshot()
         guard Date().timeIntervalSince(snapshot.generatedAt) >= maximumAge else { return }
-        await refresh()
+        await refresh(preservingNonEmptySnapshotOnEmptyResult: true)
     }
 
-    func refresh() async {
+    func refresh(preservingNonEmptySnapshotOnEmptyResult: Bool = false) async {
         guard !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
 
         do {
             let refreshed = try await HealthSnapshotBuilder.makeSnapshot(service: service)
-            apply(refreshed)
+            let wouldEraseCachedData = preservingNonEmptySnapshotOnEmptyResult && !refreshed.analysis.hasData && snapshot.analysis.hasData
+            if !wouldEraseCachedData {
+                apply(refreshed)
+            }
         } catch {
             presentError("HealthKitデータを読み込めませんでした。Apple Watchでの記録後にもう一度お試しください。")
         }

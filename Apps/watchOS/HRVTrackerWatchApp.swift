@@ -10,7 +10,7 @@ struct HRVTrackerWatchApp: App {
                 .environmentObject(model)
                 .task {
                     model.loadCachedSnapshot()
-                    await model.refresh()
+                    await model.refresh(preservingNonEmptySnapshotOnEmptyResult: true)
                 }
         }
     }
