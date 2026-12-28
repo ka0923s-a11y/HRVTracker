@@ -12,7 +12,11 @@ struct DashboardView: View {
                     heroSection
                     quickMetrics
                     if model.snapshot.analysis.hasData {
-                        actionPlanSection
+                        if latestMeasurementIsStale {
+                            staleGuidanceSection
+                        } else {
+                            actionPlanSection
+                        }
                     }
                     trendSection
                     insightPreview
@@ -190,6 +194,30 @@ struct DashboardView: View {
         }
     }
 
+
+
+    private var staleGuidanceSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("今日の提案は保留しています", systemImage: "clock.badge.exclamationmark.fill")
+                .font(.headline)
+                .foregroundStyle(HRVTheme.amber)
+            Text("最新HRVが36時間より古いため、過去の回復スコアから今日の運動負荷を判断しません。Apple Watchを装着して記録し、更新してから確認してください。")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                Task { await model.requestAccessAndRefresh() }
+            } label: {
+                Label("最新データを確認", systemImage: "arrow.clockwise")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(HRVTheme.mint)
+        }
+        .premiumCard()
+    }
 
     private var actionPlanSection: some View {
         VStack(alignment: .leading, spacing: 13) {
