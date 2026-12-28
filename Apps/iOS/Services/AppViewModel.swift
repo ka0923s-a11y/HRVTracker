@@ -23,15 +23,20 @@ final class AppViewModel: ObservableObject {
     private let service: any HealthDataServicing
     private let snapshotStore: SnapshotStore
     private let connectivity = WatchConnectivityBridge.shared
+    private let demoModeKey = "usesDemoData"
 
     init(service: any HealthDataServicing = HealthKitService(), snapshotStore: SnapshotStore = SnapshotStore()) {
         self.service = service
         self.snapshotStore = snapshotStore
-        self.snapshot = snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: [])
+        let demoMode = UserDefaults.standard.bool(forKey: demoModeKey)
+        self.usesDemoData = demoMode
+        self.snapshot = demoMode ? SampleData.snapshot : (snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: []))
     }
 
     func loadCachedSnapshot() {
-        if let cached = snapshotStore.load() {
+        if usesDemoData {
+            snapshot = SampleData.snapshot
+        } else if let cached = snapshotStore.load() {
             snapshot = cached
         }
     }
@@ -67,6 +72,7 @@ final class AppViewModel: ObservableObject {
         withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
             snapshot = refreshed
             usesDemoData = isDemoData
+            UserDefaults.standard.set(isDemoData, forKey: demoModeKey)
         }
         snapshotStore.save(refreshed)
         WidgetCenter.shared.reloadAllTimelines()
@@ -77,7 +83,14 @@ final class AppViewModel: ObservableObject {
         withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
             snapshot = SampleData.snapshot
             usesDemoData = true
+            UserDefaults.standard.set(true, forKey: demoModeKey)
         }
+    }
+
+    func disableDemoData() {
+        usesDemoData = false
+        UserDefaults.standard.set(false, forKey: demoModeKey)
+        snapshot = snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: [])
     }
 
     private func presentError(_ message: String) {

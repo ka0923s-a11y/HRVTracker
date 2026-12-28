@@ -60,6 +60,11 @@ struct SettingsView: View {
                     Button("デモデータを表示") {
                         model.useDemoData()
                     }
+                    if model.usesDemoData {
+                        Button("デモ表示を終了") {
+                            model.disableDemoData()
+                        }
+                    }
                     Button("オンボーディングを再表示") {
                         hasCompletedOnboarding = false
                     }
