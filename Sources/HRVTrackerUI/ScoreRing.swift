@@ -2,6 +2,8 @@ import SwiftUI
 import HRVTrackerCore
 
 public struct ScoreRing: View {
+    @ScaledMetric private var accessibilityTextScale: CGFloat = 1
+
     public var score: Double
     public var title: String
     public var subtitle: String
@@ -31,20 +33,20 @@ public struct ScoreRing: View {
                 .shadow(color: HRVTheme.scoreColor(score).opacity(0.35), radius: 12)
             VStack(spacing: 4) {
                 Text(HRVFormatting.score(score))
-                    .font(.system(size: size * 0.29, weight: .bold, design: .rounded))
+                    .font(.system(size: size * 0.29 * typeScale, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(HRVTheme.scoreColor(score))
                     .contentTransition(.numericText())
                     .lineLimit(1)
                     .minimumScaleFactor(0.62)
                 Text(title)
-                    .font(.system(size: size * 0.075, weight: .semibold))
+                    .font(.system(size: size * 0.075 * typeScale, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 if !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(.system(size: size * 0.065, weight: .medium))
+                        .font(.system(size: size * 0.065 * typeScale, weight: .medium))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
@@ -55,6 +57,10 @@ public struct ScoreRing: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityDescription)
         .accessibilityHint("100点満点で、高いほど回復している目安です")
+    }
+
+    private var typeScale: CGFloat {
+        min(max(accessibilityTextScale, 0.9), 1.2)
     }
 
     private var accessibilityDescription: String {

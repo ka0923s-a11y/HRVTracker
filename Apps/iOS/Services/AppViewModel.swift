@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 import HRVTrackerCore
 import HRVTrackerHealth
 import WidgetKit
@@ -82,7 +83,7 @@ final class AppViewModel: ObservableObject {
     }
 
     func apply(_ refreshed: HRVSnapshot, isDemoData: Bool = false, propagate: Bool = true) {
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
+        withAnimation(stateAnimation) {
             snapshot = refreshed
             usesDemoData = isDemoData
             UserDefaults.standard.set(isDemoData, forKey: demoModeKey)
@@ -95,7 +96,7 @@ final class AppViewModel: ObservableObject {
     }
 
     func useDemoData() {
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
+        withAnimation(stateAnimation) {
             snapshot = SampleData.snapshot
             usesDemoData = true
             UserDefaults.standard.set(true, forKey: demoModeKey)
@@ -111,6 +112,10 @@ final class AppViewModel: ObservableObject {
     func disableDemoDataAndConnect() async {
         disableDemoData()
         await requestAccessAndRefresh()
+    }
+
+    private var stateAnimation: Animation? {
+        UIAccessibility.isReduceMotionEnabled ? nil : .spring(response: 0.45, dampingFraction: 0.82)
     }
 
     private func presentError(_ message: String) {
