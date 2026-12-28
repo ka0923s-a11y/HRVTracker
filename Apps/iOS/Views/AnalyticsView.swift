@@ -79,7 +79,7 @@ struct AnalyticsView: View {
                 .accessibilityLabel("30日の日別HRV分布グラフ")
                 .accessibilityValue("最新値\(HRVFormatting.milliseconds(model.snapshot.daily.last?.mean))")
             }
-            Text("点はその日の平均、縦の帯は日内の最小〜最大です。帯が長い日は測定時間や体調による差が大きい可能性があります。")
+            Text("点はその日の全日平均、縦の帯は日内の最小〜最大です。トレンド画面の午前帯優先値とは役割が異なり、測定時間や体調によるばらつきを確認するための表示です。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

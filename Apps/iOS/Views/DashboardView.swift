@@ -156,6 +156,9 @@ struct DashboardView: View {
                 baseline: model.snapshot.analysis.baseline28,
                 height: 210
             )
+            Text("単位はms。線は午前帯を優先した日別値、点線は28日のいつもの水準です。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
         .premiumCard()
     }

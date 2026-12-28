@@ -51,6 +51,9 @@ struct TrendsView: View {
                     .background(trendColor.opacity(0.14), in: Capsule())
             }
             HRVTrendChart(daily: filteredDaily, baseline: model.snapshot.analysis.baseline28, height: 245)
+            Text("午前4〜10時の記録を優先しているため、測定時間の差による見誤りを減らせます。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
         .premiumCard()
     }
@@ -103,7 +106,7 @@ struct TrendsView: View {
             .font(.caption2)
             .foregroundStyle(.secondary)
             .accessibilityElement(children: .combine)
-            Text("濃いほどHRVが高い日です。色のない日は記録がありません。")
+            Text("濃いほど午前帯優先のHRVが高い日です。色のない日は記録がありません。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
