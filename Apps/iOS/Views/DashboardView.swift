@@ -115,7 +115,7 @@ struct DashboardView: View {
             )
             MetricCard(
                 title: "ストレス指標",
-                value: HRVFormatting.score(model.snapshot.analysis.stressScore),
+                value: model.snapshot.analysis.hasData ? HRVFormatting.score(model.snapshot.analysis.stressScore) : "—",
                 detail: "低いほど余裕があります",
                 systemImage: "brain.head.profile",
                 tint: HRVTheme.amber
@@ -134,7 +134,7 @@ struct DashboardView: View {
                     .foregroundStyle(.secondary)
             }
             HRVTrendChart(
-                daily: Array(model.snapshot.daily.suffix(30)),
+                daily: AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 30),
                 baseline: model.snapshot.analysis.baseline28,
                 height: 210
             )

@@ -20,11 +20,11 @@ final class AppViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var showingError = false
 
-    private let service: HealthDataServicing
+    private let service: any HealthDataServicing
     private let snapshotStore: SnapshotStore
     private let connectivity = WatchConnectivityBridge.shared
 
-    init(service: HealthDataServicing = HealthKitService(), snapshotStore: SnapshotStore = SnapshotStore()) {
+    init(service: any HealthDataServicing = HealthKitService(), snapshotStore: SnapshotStore = SnapshotStore()) {
         self.service = service
         self.snapshotStore = snapshotStore
         self.snapshot = snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: [])
@@ -74,7 +74,10 @@ final class AppViewModel: ObservableObject {
     }
 
     func useDemoData() {
-        apply(SampleData.snapshot, isDemoData: true)
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
+            snapshot = SampleData.snapshot
+            usesDemoData = true
+        }
     }
 
     private func presentError(_ message: String) {

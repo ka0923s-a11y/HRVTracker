@@ -21,13 +21,14 @@ enum ExportService {
 
     static func analysisMarkdown(snapshot: HRVSnapshot) -> String {
         let analysis = snapshot.analysis
+        let recoveryText = analysis.hasData ? "\(HRVFormatting.score(analysis.recoveryScore)) / 100 (\(analysis.recoveryBand.displayName))" : "—"
         return """
         # HRVTracker 詳細レポート
 
         生成日時: \(HRVFormatting.compactDate(snapshot.generatedAt))
 
         ## 概要
-        - 回復スコア: \(HRVFormatting.score(analysis.recoveryScore)) / 100 (\(analysis.recoveryBand.displayName))
+        - 回復スコア: \(recoveryText)
         - 最新HRV: \(HRVFormatting.milliseconds(analysis.latestMilliseconds))
         - 28日ベースライン: \(HRVFormatting.milliseconds(analysis.baseline28))
         - ベースライン差: \(HRVFormatting.percent(analysis.deltaPercent))

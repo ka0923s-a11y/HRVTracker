@@ -6,4 +6,6 @@ DerivedData/
 build/
 .swiftpm/
 Package.resolved
+__pycache__/
+*.pyc
 HRVTracker.xcodeproj/project.xcworkspace/xcuserdata/

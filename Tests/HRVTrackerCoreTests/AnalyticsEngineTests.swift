@@ -81,6 +81,18 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertNil(analysis.deltaPercent)
     }
 
+    func testBaselinePrefersMorningMeasurements() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let day = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -2, to: reference)!)
+        let daily = [DailyHRV(date: day, mean: 90, minimum: 40, maximum: 120, sampleCount: 3, morningMean: 55)]
+
+        let values = AnalyticsEngine.trailingValues(from: daily, days: 28, endingBefore: calendar.startOfDay(for: reference), calendar: calendar)
+
+        XCTAssertEqual(values, [55])
+    }
+
     func testBaselineDoesNotUseMeasurementsOutsideWindow() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -109,11 +121,48 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertGreaterThan(snapshot.analysis.dataQualityScore ?? 0, 60)
     }
 
+    func testCorrelationsUseAlignedCalendarDays() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let startDay = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -10, to: reference)!)
+
+        var samples: [HRVSample] = []
+        var restingSeries: [MetricPoint] = []
+        var sleepNights: [SleepNight] = []
+        for index in 0..<10 {
+            let day = calendar.date(byAdding: .day, value: index, to: startDay)!
+            let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day)!
+            samples.append(HRVSample(date: noon, milliseconds: 40 + Double(index) * 2))
+            restingSeries.append(MetricPoint(date: noon, value: 70 - Double(index)))
+            sleepNights.append(SleepNight(start: day, end: noon, hours: 5.5 + Double(index) * 0.25))
+        }
+
+        let snapshot = AnalyticsEngine.makeSnapshot(
+            samples: samples,
+            restingHeartRateSeries: restingSeries,
+            sleepNights: sleepNights,
+            referenceDate: reference,
+            calendar: calendar
+        )
+
+        XCTAssertGreaterThan(snapshot.analysis.sleepCorrelation ?? 0, 0.95)
+        XCTAssertLessThan(snapshot.analysis.restingHeartRateCorrelation ?? 0, -0.95)
+    }
+
+    func testSparseSnapshotExplainsLowDataQuality() {
+        let snapshot = AnalyticsEngine.makeSnapshot(samples: [HRVSample(date: Date(), milliseconds: 55)])
+        XCTAssertLessThan(snapshot.analysis.dataQualityScore ?? 100, 75)
+        XCTAssertFalse(snapshot.analysis.dataQualityReasons?.isEmpty ?? true)
+    }
+
     func testSnapshotRoundTripsThroughJSON() throws {
         let original = SampleData.snapshot
         let data = try JSONEncoder.hrvEncoder.encode(original)
         let decoded = try JSONDecoder.hrvDecoder.decode(HRVSnapshot.self, from: data)
         XCTAssertEqual(decoded.analysis.sampleCount, original.analysis.sampleCount)
         XCTAssertEqual(decoded.daily.count, original.daily.count)
+        XCTAssertEqual(decoded.workoutMinutes7, original.workoutMinutes7)
+        XCTAssertEqual(decoded.analysis.dataQualityScore, original.analysis.dataQualityScore)
     }
 }

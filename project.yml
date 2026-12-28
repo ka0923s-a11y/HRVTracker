@@ -8,6 +8,7 @@ options:
   deploymentTarget:
     iOS: "17.0"
     watchOS: "10.0"
+  postGenCommand: scripts/patch-watch-embedding.py HRVTracker.xcodeproj/project.pbxproj
 
 packages:
   HRVTrackerPackage:

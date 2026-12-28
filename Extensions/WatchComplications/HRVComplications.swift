@@ -24,7 +24,7 @@ struct ComplicationProvider: TimelineProvider {
     }
 
     private func entry() -> ComplicationEntry {
-        ComplicationEntry(date: Date(), snapshot: SnapshotStore().load() ?? SampleData.snapshot)
+        ComplicationEntry(date: Date(), snapshot: SnapshotStore().load() ?? AnalyticsEngine.makeSnapshot(samples: []))
     }
 }
 
@@ -96,7 +96,7 @@ struct HRVValueComplicationView: View {
                     .foregroundStyle(.secondary)
             }
         case .accessoryInline:
-            Text("HRV \(HRVFormatting.score(entry.snapshot.analysis.latestMilliseconds)) ms")
+            Text("HRV \(hrvText)")
         case .accessoryCorner:
             Text(HRVFormatting.score(entry.snapshot.analysis.latestMilliseconds))
                 .widgetLabel("HRV ms")
@@ -107,6 +107,10 @@ struct HRVValueComplicationView: View {
 
     private var deltaColor: Color {
         (entry.snapshot.analysis.deltaPercent ?? 0) >= 0 ? HRVTheme.mint : HRVTheme.amber
+    }
+
+    private var hrvText: String {
+        entry.snapshot.analysis.latestMilliseconds.map { $0.formatted(.number.precision(.fractionLength(0))) + " ms" } ?? "—"
     }
 }
 

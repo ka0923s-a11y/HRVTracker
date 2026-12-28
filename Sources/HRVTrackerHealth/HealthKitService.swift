@@ -36,10 +36,8 @@ public actor HealthKitService: HealthDataServicing {
         var readTypes = Set<HKObjectType>()
         for identifier: HKQuantityTypeIdentifier in [
             .heartRateVariabilitySDNN,
-            .heartRate,
             .restingHeartRate,
-            .respiratoryRate,
-            .oxygenSaturation
+            .respiratoryRate
         ] {
             guard let type = HKQuantityType.quantityType(forIdentifier: identifier) else {
                 throw HealthServiceError.missingQuantityType
@@ -60,7 +58,7 @@ public actor HealthKitService: HealthDataServicing {
             shareTypes.insert(mindful)
         }
 
-        try await store.requestAuthorization(toShare: shareTypes, read: readTypes)
+        _ = try await store.requestAuthorization(toShare: shareTypes, read: readTypes)
         return true
     }
 

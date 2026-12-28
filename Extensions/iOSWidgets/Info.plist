@@ -21,7 +21,7 @@
     <key>CFBundleVersion</key>
     <string>$(CURRENT_PROJECT_VERSION)</string>
     <key>NSHealthShareUsageDescription</key>
-    <string>ウィジェットで最新のHRVと回復スコアを表示するために使用します。</string>
+    <string>ウィジェットで最新のHRV、睡眠、運動、安静時心拍、回復スコアを表示するために使用します。</string>
     <key>NSExtension</key>
     <dict>
         <key>NSExtensionPointIdentifier</key>

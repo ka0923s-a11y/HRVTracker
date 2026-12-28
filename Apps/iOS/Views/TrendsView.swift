@@ -134,9 +134,9 @@ private struct HRVHeatmap: View {
     var body: some View {
         let columns = makeColumns()
         HStack(alignment: .top, spacing: 4) {
-            ForEach(Array(columns.enumerated()), id: \.offset) { _, column in
+            ForEach(columns.indices, id: \.self) { columnIndex in
                 VStack(spacing: 4) {
-                    ForEach(column) { cell in
+                    ForEach(columns[columnIndex]) { cell in
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
                             .fill(color(for: cell.value))
                             .frame(width: 15, height: 15)

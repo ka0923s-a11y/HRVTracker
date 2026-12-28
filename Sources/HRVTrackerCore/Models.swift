@@ -55,6 +55,10 @@ public struct DailyHRV: Codable, Hashable, Identifiable, Sendable {
     public var sampleCount: Int
     public var morningMean: Double?
 
+    public var preferredMean: Double {
+        morningMean ?? mean
+    }
+
     public init(id: UUID = UUID(), date: Date, mean: Double, minimum: Double, maximum: Double, sampleCount: Int, morningMean: Double? = nil) {
         self.id = id
         self.date = date

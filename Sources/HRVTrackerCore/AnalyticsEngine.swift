@@ -41,7 +41,7 @@ public enum AnalyticsEngine {
         let baseline7 = meanBaseline(from: baselineSource, days: 7, endingBefore: today, calendar: calendar)
         let baseline28 = meanBaseline(from: baselineSource, days: 28, endingBefore: today, calendar: calendar)
         let baseline90 = meanBaseline(from: baselineSource, days: 90, endingBefore: today, calendar: calendar)
-        let comparisonValue = latestDaily?.mean ?? latestSample?.milliseconds
+        let comparisonValue = latestDaily?.preferredMean ?? latestSample?.milliseconds
         let deltaPercent: Double?
         if let comparisonValue, let baseline28, baseline28 > 0 {
             deltaPercent = ((comparisonValue - baseline28) / baseline28) * 100
@@ -130,7 +130,7 @@ public enum AnalyticsEngine {
 
     public static func trailingValues(from daily: [DailyHRV], days: Int, endingBefore date: Date, calendar: Calendar = .current) -> [Double] {
         guard let start = calendar.date(byAdding: .day, value: -days, to: date) else { return [] }
-        return daily.filter { $0.date >= start && $0.date < date }.map(\.mean)
+        return daily.filter { $0.date >= start && $0.date < date }.map(\.preferredMean)
     }
 
     public static func insights(for analysis: HRVAnalysis, sleepHours: Double? = nil, restingHeartRate: Double? = nil) -> [Insight] {
@@ -287,7 +287,7 @@ public enum AnalyticsEngine {
             analysis.restingHeartRateCorrelation = Statistics.pearson(pairs.map { $0.hrv }, pairs.map { $0.metric })
         }
 
-        let quality = assessDataQuality(daily: daily, samples: samples, referenceDate: referenceDate, calendar: calendar)
+        let quality = assessDataQuality(daily: daily, referenceDate: referenceDate, calendar: calendar)
         analysis.dataQualityScore = quality.score
         analysis.dataQualityReasons = quality.reasons
 
@@ -313,22 +313,24 @@ public enum AnalyticsEngine {
         }
         return daily.compactMap { day in
             guard let metricValues = valuesByDay[day.date], let metric = Statistics.mean(metricValues) else { return nil }
-            return (hrv: day.mean, metric: metric)
+            return (hrv: day.preferredMean, metric: metric)
         }
     }
 
-    private static func assessDataQuality(daily: [DailyHRV], samples: [HRVSample], referenceDate: Date, calendar: Calendar) -> (score: Double, reasons: [String]) {
+    private static func assessDataQuality(daily: [DailyHRV], referenceDate: Date, calendar: Calendar) -> (score: Double, reasons: [String]) {
         guard !daily.isEmpty else {
             return (0, ["HRV記録がありません"])
         }
 
         var reasons: [String] = []
-        let coverageScore = min(Double(daily.count) / 28, 1) * 45
-        if daily.count < 14 {
-            reasons.append("記録日数が14日未満です")
+        let recentDaily = windowedDaily(daily, withinDays: 28, endingAt: referenceDate, calendar: calendar)
+        let coverageScore = min(Double(recentDaily.count) / 28, 1) * 45
+        if recentDaily.count < 14 {
+            reasons.append("直近28日の記録日数が14日未満です")
         }
 
-        let averageSamples = Double(samples.count) / Double(max(1, daily.count))
+        let recentSampleCount = recentDaily.reduce(0) { $0 + $1.sampleCount }
+        let averageSamples = Double(recentSampleCount) / Double(max(1, recentDaily.count))
         let frequencyScore = min(averageSamples / 2, 1) * 25
         if averageSamples < 2 {
             reasons.append("1日あたりのHRV測定回数が少なめです")

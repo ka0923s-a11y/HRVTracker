@@ -75,7 +75,7 @@ struct SettingsView: View {
                 }
 
                 Section("アプリについて") {
-                    LabeledContent("バージョン", value: "1.0")
+                    LabeledContent("バージョン", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
                     LabeledContent("対象", value: "最新iOS / watchOS")
                     Link("HealthKitについて（Apple）", destination: URL(string: "https://www.apple.com/jp/ios/health/")!)
                 }

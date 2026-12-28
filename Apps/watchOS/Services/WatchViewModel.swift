@@ -9,11 +9,11 @@ final class WatchViewModel: ObservableObject {
     @Published var isRefreshing = false
     @Published var errorMessage: String?
 
-    private let service: HealthDataServicing
+    private let service: any HealthDataServicing
     private let snapshotStore: SnapshotStore
     private let receiver = WatchSnapshotReceiver()
 
-    init(service: HealthDataServicing = HealthKitService(), snapshotStore: SnapshotStore = SnapshotStore()) {
+    init(service: any HealthDataServicing = HealthKitService(), snapshotStore: SnapshotStore = SnapshotStore()) {
         self.service = service
         self.snapshotStore = snapshotStore
         self.snapshot = snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: [])

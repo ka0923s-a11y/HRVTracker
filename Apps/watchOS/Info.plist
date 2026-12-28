@@ -25,7 +25,7 @@
     <key>WKApplication</key>
     <true/>
     <key>NSHealthShareUsageDescription</key>
-    <string>Apple Watchで記録されたHRV、睡眠、安静時心拍、呼吸数を読み込み、回復スコアとトレンドを表示するために使用します。</string>
+    <string>Apple Watchで記録されたHRV、睡眠、安静時心拍、呼吸数、運動を読み込み、回復スコアとトレンドを表示するために使用します。</string>
     <key>NSHealthUpdateUsageDescription</key>
     <string>呼吸セッションをマインドフルネス記録として保存するために使用します。</string>
     <key>ITSAppUsesNonExemptEncryption</key>

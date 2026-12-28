@@ -22,6 +22,6 @@ struct HRVWidgetProvider: TimelineProvider {
     }
 
     private func currentEntry() -> HRVWidgetEntry {
-        HRVWidgetEntry(date: Date(), snapshot: SnapshotStore().load() ?? SampleData.snapshot)
+        HRVWidgetEntry(date: Date(), snapshot: SnapshotStore().load() ?? AnalyticsEngine.makeSnapshot(samples: []))
     }
 }

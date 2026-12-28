@@ -35,7 +35,7 @@ struct AnalyticsView: View {
             BaselineRow(title: "7日", value: analysis.baseline7, comparison: model.snapshot.daily.last?.mean, tint: HRVTheme.cyan)
             BaselineRow(title: "28日", value: analysis.baseline28, comparison: model.snapshot.daily.last?.mean, tint: HRVTheme.mint)
             BaselineRow(title: "90日", value: analysis.baseline90, comparison: model.snapshot.daily.last?.mean, tint: HRVTheme.violet)
-            Text("ベースラインは直近の完了した日付から算出します。今日の値と比較することで、一時的な変動と継続的な変化を区別しやすくなります。")
+            Text("ベースラインは直近の完了した日付から算出し、午前4〜10時の記録を優先します。測定条件をそろえることで、一時的な変動と継続的な変化を区別しやすくなります。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

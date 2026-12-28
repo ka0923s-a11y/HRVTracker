@@ -58,7 +58,7 @@ struct RecoveryWidgetView: View {
             }
             Text(entry.snapshot.analysis.hasData ? entry.snapshot.analysis.recoveryBand.displayName : "HRV記録待ち")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(HRVTheme.scoreColor(entry.snapshot.analysis.recoveryScore))
+                .foregroundStyle(entry.snapshot.analysis.hasData ? HRVTheme.scoreColor(entry.snapshot.analysis.recoveryScore) : Color.secondary)
         }
         .widgetURL(URL(string: "hrvtracker://today"))
     }
@@ -237,7 +237,7 @@ struct LockScreenWidgetView: View {
                     .foregroundStyle(.secondary)
             }
         case .accessoryInline:
-            Text("回復 \(recoveryText)・HRV \(HRVFormatting.score(entry.snapshot.analysis.latestMilliseconds))ms")
+            Text("回復 \(recoveryText)・HRV \(hrvText)")
         default:
             Text(recoveryText)
         }
@@ -245,6 +245,10 @@ struct LockScreenWidgetView: View {
 
     private var recoveryText: String {
         entry.snapshot.analysis.hasData ? HRVFormatting.score(entry.snapshot.analysis.recoveryScore) : "—"
+    }
+
+    private var hrvText: String {
+        entry.snapshot.analysis.latestMilliseconds.map { $0.formatted(.number.precision(.fractionLength(0))) + "ms" } ?? "—"
     }
 }
 

@@ -2,7 +2,7 @@ import Foundation
 import HRVTrackerCore
 
 public enum HealthSnapshotBuilder {
-    public static func makeSnapshot(service: HealthDataServicing, days: Int = 180) async throws -> HRVSnapshot {
+    public static func makeSnapshot(service: any HealthDataServicing, days: Int = 180) async throws -> HRVSnapshot {
         let samples = try await service.fetchHRVSamples(days: days)
         let resting = try? await service.latestRestingHeartRate()
         let respiratory = try? await service.latestRespiratoryRate()
