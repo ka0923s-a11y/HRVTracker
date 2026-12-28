@@ -68,7 +68,7 @@ struct SettingsView: View {
                     Button("オンボーディングを再表示") {
                         hasCompletedOnboarding = false
                     }
-                    ShareLink(item: ExportService.csv(snapshot: model.snapshot)) {
+                    ShareLink(item: ExportService.csv(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
                         Label("CSVを共有", systemImage: "square.and.arrow.up")
                     }
                 }

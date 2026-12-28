@@ -10,6 +10,14 @@ struct AnalyticsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
+                    if model.usesDemoData {
+                        Label("デモデータを表示中。共有CSVとレポートにもデモと明記されます。", systemImage: "eye.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(HRVTheme.amber)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(10)
+                            .background(HRVTheme.amber.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
                     baselineSection
                     distributionSection
                     detailGrid
@@ -128,14 +136,14 @@ struct AnalyticsView: View {
 
     private var exportSection: some View {
         HStack(spacing: 10) {
-            ShareLink(item: ExportService.csv(snapshot: model.snapshot)) {
+            ShareLink(item: ExportService.csv(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
                 Label("CSV", systemImage: "tablecells")
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .background(HRVTheme.mint.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
             }
             .buttonStyle(.plain)
-            ShareLink(item: ExportService.analysisMarkdown(snapshot: model.snapshot)) {
+            ShareLink(item: ExportService.analysisMarkdown(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
                 Label("レポート", systemImage: "doc.richtext")
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
