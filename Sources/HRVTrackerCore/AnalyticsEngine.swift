@@ -139,22 +139,22 @@ public enum AnalyticsEngine {
         if let delta = analysis.deltaPercent {
             if delta >= 8 {
                 insights.append(Insight(
-                    title: "回復力が上昇しています",
-                    message: "最新のHRVは28日ベースラインより\(Int(delta.rounded()))%高く、自律神経の回復傾向が見られます。",
+                    title: "いつもより回復しています",
+                    message: "最新のHRVはいつもの28日より\(Int(delta.rounded()))%高めです。通常の活動や質の高いトレーニングを行える可能性がありますが、体調が悪い日は数値より体感を優先してください。",
                     severity: .positive,
                     systemImage: "arrow.up.right.circle.fill"
                 ))
             } else if delta <= -8 {
                 insights.append(Insight(
-                    title: "回復負荷が高めです",
-                    message: "最新のHRVは28日ベースラインより\(Int(abs(delta).rounded()))%低めです。睡眠不足、強い運動、体調不良、精神的負荷が重なっていないか確認しましょう。",
+                    title: "いつもより負荷が高めです",
+                    message: "最新のHRVはいつもの28日より\(Int(abs(delta).rounded()))%低めです。今日は高強度を避け、散歩、ストレッチ、早めの就寝を優先するのがおすすめです。",
                     severity: .warning,
                     systemImage: "exclamationmark.triangle.fill"
                 ))
             } else {
                 insights.append(Insight(
-                    title: "ベースライン付近で安定",
-                    message: "HRVは通常範囲にあります。今日の活動量はコンディションに合わせて調整できます。",
+                    title: "いつも通りの範囲です",
+                    message: "HRVはいつもの範囲にあります。活動は中強度までを目安にし、疲労感が強い日は無理をしないでください。",
                     severity: .neutral,
                     systemImage: "equal.circle.fill"
                 ))
@@ -164,7 +164,7 @@ public enum AnalyticsEngine {
         if analysis.trend == .rising {
             insights.append(Insight(
                 title: "14日トレンドは上向き",
-                message: "継続的な回復習慣が数値に表れています。睡眠時間と起床時間を一定に保つと効果を維持しやすくなります。",
+                message: "継続的な回復習慣が数値に表れています。睡眠時間と起床時間を一定に保ち、急に負荷を上げすぎないようにしましょう。",
                 severity: .positive,
                 systemImage: "chart.line.uptrend.xyaxis"
             ))

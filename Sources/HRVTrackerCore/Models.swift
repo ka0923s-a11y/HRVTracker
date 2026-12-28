@@ -119,11 +119,11 @@ public enum RecoveryBand: String, Codable, Sendable {
 
     public var guidance: String {
         switch self {
-        case .prime: return "高強度のトレーニングや集中作業に適した状態です。"
-        case .ready: return "通常どおり活動できます。質の高い睡眠を維持しましょう。"
+        case .prime: return "高強度のトレーニングや集中作業に取り組める可能性がある目安です。体感も確認しましょう。"
+        case .ready: return "通常どおり活動できる目安です。質の高い睡眠を維持しましょう。"
         case .balanced: return "無理はせず、日中に短い休息を挟むのがおすすめです。"
         case .strained: return "強度を落とし、呼吸・水分・睡眠を優先してください。"
-        case .recover: return "回復日にしましょう。症状がある場合は医療機関に相談してください。"
+        case .recover: return "回復を優先する日にしましょう。症状がある場合は医療機関に相談してください。"
         }
     }
 }
