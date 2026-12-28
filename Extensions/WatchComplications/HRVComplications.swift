@@ -38,7 +38,7 @@ struct RecoveryComplicationView: View {
             Gauge(value: entry.snapshot.analysis.recoveryScore, in: 0...100) {
                 Image(systemName: "heart.fill")
             } currentValueLabel: {
-                Text(HRVFormatting.score(entry.snapshot.analysis.recoveryScore))
+                Text(recoveryText)
                     .font(.system(.title3, design: .rounded, weight: .bold))
             }
             .gaugeStyle(.accessoryCircular)
@@ -47,7 +47,7 @@ struct RecoveryComplicationView: View {
                 Image(systemName: "waveform.path.ecg")
                     .foregroundStyle(HRVTheme.mint)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("回復 \(HRVFormatting.score(entry.snapshot.analysis.recoveryScore))")
+                    Text("回復 \(recoveryText)")
                         .font(.headline)
                     Text("HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
                         .font(.caption)
@@ -55,14 +55,18 @@ struct RecoveryComplicationView: View {
                 }
             }
         case .accessoryInline:
-            Label("回復 \(HRVFormatting.score(entry.snapshot.analysis.recoveryScore))", systemImage: "heart.fill")
+            Label("回復 \(recoveryText)", systemImage: "heart.fill")
         case .accessoryCorner:
-            Text(HRVFormatting.score(entry.snapshot.analysis.recoveryScore))
+            Text(recoveryText)
                 .font(.title3.weight(.bold))
                 .widgetLabel("回復")
         default:
-            Text(HRVFormatting.score(entry.snapshot.analysis.recoveryScore))
+            Text(recoveryText)
         }
+    }
+
+    private var recoveryText: String {
+        entry.snapshot.analysis.hasData ? HRVFormatting.score(entry.snapshot.analysis.recoveryScore) : "—"
     }
 }
 
@@ -181,11 +185,65 @@ struct TrendComplication: Widget {
     }
 }
 
+struct SleepComplicationView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: ComplicationEntry
+
+    var body: some View {
+        switch family {
+        case .accessoryCircular:
+            Gauge(value: min((entry.snapshot.sleepHours ?? 0) / 8, 1), in: 0...1) {
+                Image(systemName: "bed.double.fill")
+            } currentValueLabel: {
+                Text(sleepText)
+                    .font(.system(.caption, design: .rounded, weight: .bold))
+            }
+            .gaugeStyle(.accessoryCircular)
+        case .accessoryInline:
+            Text("睡眠 \(sleepText)")
+        default:
+            HStack(spacing: 8) {
+                Image(systemName: "bed.double.fill")
+                    .foregroundStyle(HRVTheme.violet)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("睡眠 \(sleepText)")
+                        .font(.headline)
+                    Text("回復 \(recoveryText)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private var sleepText: String {
+        entry.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) + "h" } ?? "—"
+    }
+
+    private var recoveryText: String {
+        entry.snapshot.analysis.hasData ? HRVFormatting.score(entry.snapshot.analysis.recoveryScore) : "—"
+    }
+}
+
+struct SleepComplication: Widget {
+    let kind = "HRVSleepComplication"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: ComplicationProvider()) { entry in
+            SleepComplicationView(entry: entry)
+        }
+        .configurationDisplayName("睡眠と回復")
+        .description("昨夜の睡眠時間と回復スコアを表示します")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
+    }
+}
+
 @main
 struct HRVComplicationBundle: WidgetBundle {
     var body: some Widget {
         RecoveryComplication()
         HRVValueComplication()
         TrendComplication()
+        SleepComplication()
     }
 }

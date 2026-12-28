@@ -1,4 +1,5 @@
 import SwiftUI
+import WatchKit
 import Combine
 import HRVTrackerUI
 
@@ -79,6 +80,7 @@ struct BreathSessionView: View {
             elapsed = 0
             sessionStart = Date()
             isRunning = true
+            WKInterfaceDevice.current().play(.start)
         }
     }
 
@@ -89,6 +91,9 @@ struct BreathSessionView: View {
         guard end.timeIntervalSince(start) >= 20 else { return }
         Task {
             saved = await model.recordMindfulSession(start: start, end: end)
+            if saved {
+                WKInterfaceDevice.current().play(.success)
+            }
         }
     }
 }

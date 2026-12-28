@@ -44,6 +44,20 @@ struct DetailWidget: Widget {
     }
 }
 
+struct WellnessWidget: Widget {
+    let kind = "HRVWellnessWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: HRVWidgetProvider()) { entry in
+            WellnessWidgetView(entry: entry)
+                .containerBackground(Color(red: 0.04, green: 0.10, blue: 0.13), for: .widget)
+        }
+        .configurationDisplayName("コンディション")
+        .description("睡眠、安静時心拍、運動時間、データ信頼性を表示")
+        .supportedFamilies([.systemMedium])
+    }
+}
+
 struct LockScreenHRVWidget: Widget {
     let kind = "HRVLockScreenWidget"
 
@@ -64,6 +78,7 @@ struct HRVWidgetBundle: WidgetBundle {
         RecoveryWidget()
         BaselineWidget()
         DetailWidget()
+        WellnessWidget()
         LockScreenHRVWidget()
     }
 }

@@ -99,7 +99,7 @@ struct BaselineWidgetView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Sparkline(values: entry.snapshot.daily.suffix(14).map(\.mean), tint: HRVTheme.cyan)
+            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 14).map(\.mean), tint: HRVTheme.cyan)
                 .frame(height: 42)
         }
         .widgetURL(URL(string: "hrvtracker://analytics"))
@@ -143,7 +143,7 @@ struct DetailWidgetView: View {
                     WidgetMetric(title: "睡眠", value: HRVFormatting.hours(entry.snapshot.sleepHours), tint: HRVTheme.violet)
                 }
             }
-            Sparkline(values: entry.snapshot.daily.suffix(30).map(\.mean), tint: HRVTheme.mint)
+            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30).map(\.mean), tint: HRVTheme.mint)
                 .frame(height: 56)
             if let insight = entry.snapshot.insights.first {
                 Text(insight.title)
@@ -152,6 +152,63 @@ struct DetailWidgetView: View {
             }
         }
         .widgetURL(URL(string: "hrvtracker://analytics"))
+    }
+}
+
+struct WellnessWidgetView: View {
+    let entry: HRVWidgetEntry
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("コンディション", systemImage: "heart.text.square.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(HRVTheme.violet)
+                Spacer()
+                Button(intent: RefreshHRVIntent()) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.caption.weight(.bold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(HRVTheme.cyan)
+            }
+            HStack(spacing: 10) {
+                WellnessMetric(icon: "bed.double.fill", title: "睡眠", value: HRVFormatting.hours(entry.snapshot.sleepHours), tint: HRVTheme.violet)
+                WellnessMetric(icon: "heart.fill", title: "安静時心拍", value: entry.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " bpm" } ?? "—", tint: HRVTheme.rose)
+            }
+            HStack(spacing: 10) {
+                WellnessMetric(icon: "figure.run", title: "運動/7日", value: entry.snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + "分" } ?? "—", tint: HRVTheme.cyan)
+                WellnessMetric(icon: "checkmark.shield.fill", title: "信頼性", value: HRVFormatting.percent(entry.snapshot.analysis.dataQualityScore, signed: false), tint: HRVTheme.mint)
+            }
+        }
+        .widgetURL(URL(string: "hrvtracker://analytics"))
+    }
+}
+
+private struct WellnessMetric: View {
+    let icon: String
+    let title: String
+    let value: String
+    let tint: Color
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: icon)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(tint)
+                .frame(width: 18)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                Text(value)
+                    .font(.caption.monospacedDigit().weight(.bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -165,13 +222,13 @@ struct LockScreenWidgetView: View {
             Gauge(value: entry.snapshot.analysis.recoveryScore, in: 0...100) {
                 Image(systemName: "heart.fill")
             } currentValueLabel: {
-                Text(HRVFormatting.score(entry.snapshot.analysis.recoveryScore))
+                Text(recoveryText)
                     .font(.system(.title3, design: .rounded, weight: .bold))
             }
             .gaugeStyle(.accessoryCircular)
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 3) {
-                Text("回復 \(HRVFormatting.score(entry.snapshot.analysis.recoveryScore))")
+                Text("回復 \(recoveryText)")
                     .font(.headline)
                 Text("HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
                     .font(.caption)
@@ -180,10 +237,14 @@ struct LockScreenWidgetView: View {
                     .foregroundStyle(.secondary)
             }
         case .accessoryInline:
-            Text("回復 \(HRVFormatting.score(entry.snapshot.analysis.recoveryScore))・HRV \(HRVFormatting.score(entry.snapshot.analysis.latestMilliseconds))ms")
+            Text("回復 \(recoveryText)・HRV \(HRVFormatting.score(entry.snapshot.analysis.latestMilliseconds))ms")
         default:
-            Text(HRVFormatting.score(entry.snapshot.analysis.recoveryScore))
+            Text(recoveryText)
         }
+    }
+
+    private var recoveryText: String {
+        entry.snapshot.analysis.hasData ? HRVFormatting.score(entry.snapshot.analysis.recoveryScore) : "—"
     }
 }
 

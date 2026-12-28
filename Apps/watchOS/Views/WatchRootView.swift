@@ -8,6 +8,7 @@ struct WatchRootView: View {
         TabView {
             WatchDashboardView()
             WatchTrendsView()
+            WatchDetailView()
             BreathSessionView()
         }
         .tabViewStyle(.verticalPage)
