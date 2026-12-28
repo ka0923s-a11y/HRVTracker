@@ -88,8 +88,7 @@ struct BreathSessionView: View {
         let end = Date()
         guard end.timeIntervalSince(start) >= 20 else { return }
         Task {
-            await model.recordMindfulSession(start: start, end: end)
-            saved = true
+            saved = await model.recordMindfulSession(start: start, end: end)
         }
     }
 }

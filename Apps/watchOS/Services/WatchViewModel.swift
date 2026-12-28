@@ -60,8 +60,14 @@ final class WatchViewModel: ObservableObject {
         }
     }
 
-    func recordMindfulSession(start: Date, end: Date) async {
-        try? await service.recordMindfulSession(start: start, end: end)
+    func recordMindfulSession(start: Date, end: Date) async -> Bool {
+        do {
+            try await service.recordMindfulSession(start: start, end: end)
+            return true
+        } catch {
+            errorMessage = "呼吸セッションをHealthKitへ保存できませんでした。ヘルスケアの書き込み許可を確認してください。"
+            return false
+        }
     }
 
     private func apply(_ refreshed: HRVSnapshot) {
