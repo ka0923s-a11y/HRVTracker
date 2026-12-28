@@ -70,12 +70,14 @@ public enum TrendDirection: String, Codable, Sendable {
     case rising
     case stable
     case falling
+    case insufficient
 
     public var displayName: String {
         switch self {
         case .rising: return "上向き"
         case .stable: return "安定"
         case .falling: return "下向き"
+        case .insufficient: return "判定中"
         }
     }
 }
@@ -155,7 +157,7 @@ public struct HRVAnalysis: Codable, Hashable, Sendable {
         zScore: Double? = nil,
         volatilityPercent: Double? = nil,
         slopePerDay: Double? = nil,
-        trend: TrendDirection = .stable,
+        trend: TrendDirection = .insufficient,
         recoveryScore: Double = 50,
         stressScore: Double = 50,
         recoveryBand: RecoveryBand? = nil,

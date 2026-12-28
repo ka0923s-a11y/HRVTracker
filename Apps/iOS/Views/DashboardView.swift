@@ -165,6 +165,7 @@ struct DashboardView: View {
         switch model.snapshot.analysis.trend {
         case .rising: return "arrow.up.right"
         case .stable: return "arrow.right"
+        case .insufficient: return "clock"
         case .falling: return "arrow.down.right"
         }
     }

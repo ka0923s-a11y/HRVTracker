@@ -127,6 +127,7 @@ struct TrendComplicationView: View {
         switch entry.snapshot.analysis.trend {
         case .rising: return "arrow.up.right.circle.fill"
         case .stable: return "arrow.right.circle.fill"
+        case .insufficient: return "clock.circle"
         case .falling: return "arrow.down.right.circle.fill"
         }
     }
@@ -135,6 +136,7 @@ struct TrendComplicationView: View {
         switch entry.snapshot.analysis.trend {
         case .rising: return HRVTheme.mint
         case .stable: return HRVTheme.cyan
+        case .insufficient: return HRVTheme.cyan
         case .falling: return HRVTheme.amber
         }
     }

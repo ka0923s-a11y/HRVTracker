@@ -57,6 +57,18 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(duration, 6_300, accuracy: 0.001)
     }
 
+    func testSparseRecentMeasurementsDoNotReportStableTrend() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let oldDate = calendar.date(byAdding: .day, value: -30, to: reference)!
+        let samples = [HRVSample(date: oldDate, milliseconds: 70)]
+
+        let analysis = AnalyticsEngine.analyse(samples: samples, referenceDate: reference, calendar: calendar)
+
+        XCTAssertEqual(analysis.trend, .insufficient)
+    }
+
     func testFirstDayDoesNotBecomeItsOwnBaseline() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

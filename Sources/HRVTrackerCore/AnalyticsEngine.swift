@@ -65,7 +65,9 @@ public enum AnalyticsEngine {
             (x: ($0.date.timeIntervalSince1970 - epoch) / 86_400, y: $0.mean)
         })
         let trend: TrendDirection
-        if let slope, slope > 0.45 {
+        if recentDaily.count < 4 {
+            trend = .insufficient
+        } else if let slope, slope > 0.45 {
             trend = .rising
         } else if let slope, slope < -0.45 {
             trend = .falling

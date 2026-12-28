@@ -97,6 +97,7 @@ struct TrendsView: View {
         switch model.snapshot.analysis.trend {
         case .rising: return HRVTheme.mint
         case .stable: return HRVTheme.cyan
+        case .insufficient: return HRVTheme.cyan
         case .falling: return HRVTheme.amber
         }
     }
