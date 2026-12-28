@@ -36,6 +36,10 @@ struct AnalyticsView: View {
 
     private var analysis: HRVAnalysis { model.snapshot.analysis }
 
+    private var distributionDaily: [DailyHRV] {
+        AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 30)
+    }
+
     private var baselineSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label("いつもとの差", systemImage: "chart.bar.fill")
@@ -54,7 +58,7 @@ struct AnalyticsView: View {
         VStack(alignment: .leading, spacing: 14) {
             Label("1日の中でのばらつき", systemImage: "chart.dots.scatter")
                 .font(.headline)
-            if model.snapshot.daily.isEmpty {
+            if distributionDaily.isEmpty {
                 ContentUnavailableView(
                     "ばらつきデータなし",
                     systemImage: "chart.dots.scatter",
@@ -62,7 +66,7 @@ struct AnalyticsView: View {
                 )
                 .frame(height: 190)
             } else {
-                Chart(AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 30)) { day in
+                Chart(distributionDaily) { day in
                     BarMark(x: .value("日付", day.date), yStart: .value("最小", day.minimum), yEnd: .value("最大", day.maximum), width: 7)
                         .foregroundStyle(HRVTheme.cyan.opacity(0.30))
                         .clipShape(Capsule())
@@ -77,7 +81,7 @@ struct AnalyticsView: View {
                 }
                 .frame(height: 190)
                 .accessibilityLabel("30日の日別HRV分布グラフ")
-                .accessibilityValue("最新値\(HRVFormatting.milliseconds(model.snapshot.daily.last?.mean))")
+                .accessibilityValue("最新値\(HRVFormatting.milliseconds(distributionDaily.last?.mean))")
             }
             Text("点はその日の全日平均、縦の帯は日内の最小〜最大です。トレンド画面の午前帯優先値とは役割が異なり、測定時間や体調によるばらつきを確認するための表示です。")
                 .font(.caption)
