@@ -43,7 +43,7 @@ final class WatchViewModel: ObservableObject {
         isRefreshing = true
         defer { isRefreshing = false }
         do {
-            let refreshed = try await HealthSnapshotBuilder.makeSnapshot(service: service, days: 90)
+            let refreshed = try await HealthSnapshotBuilder.makeSnapshot(service: service)
             apply(refreshed)
         } catch {
             errorMessage = "HRVデータを読み込めませんでした。Apple Watchの記録後にもう一度お試しください。"
