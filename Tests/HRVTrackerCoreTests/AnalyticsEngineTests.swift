@@ -289,6 +289,9 @@ final class AnalyticsEngineTests: XCTestCase {
         let baseline = AnalyticsEngine.dailyMeanMetricBaseline(from: series, endingAt: reference, calendar: calendar)
 
         XCTAssertEqual(baseline ?? 0, 55.5, accuracy: 0.001)
+
+        let baselineBeforeLatestDay = AnalyticsEngine.dailyMeanMetricBaseline(from: series, endingAt: yesterday, calendar: calendar)
+        XCTAssertEqual(baselineBeforeLatestDay ?? 0, 50, accuracy: 0.001)
     }
 
     func testPreviousSleepBaselineExcludesLatestNight() {

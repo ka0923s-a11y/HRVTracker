@@ -343,7 +343,9 @@ struct DashboardView: View {
             return model.snapshot.restingHeartRate == nil ? "直前の更新で取得失敗" : "取得失敗・前回値を表示"
         }
         guard let restingHeartRate = model.snapshot.restingHeartRate else { return "直近14日の記録なし" }
-        guard let baseline = AnalyticsEngine.dailyMeanMetricBaseline(from: model.snapshot.restingHeartRateSeries ?? [], endingAt: model.snapshot.generatedAt) else {
+        let series = model.snapshot.restingHeartRateSeries ?? []
+        guard let latestMetricDate = series.map(\.date).max(),
+              let baseline = AnalyticsEngine.dailyMeanMetricBaseline(from: series, endingAt: latestMetricDate) else {
             return "直近14日の最新値"
         }
         let delta = restingHeartRate - baseline
