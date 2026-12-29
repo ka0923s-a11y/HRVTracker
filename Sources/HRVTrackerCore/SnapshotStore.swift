@@ -36,15 +36,31 @@ public struct SnapshotStore: Sendable {
     }
 
     public func load() -> HRVSnapshot? {
+        var fileSnapshot: HRVSnapshot?
         if let snapshotURL,
-           let data = try? Data(contentsOf: snapshotURL),
-           let snapshot = try? JSONDecoder.hrvDecoder.decode(HRVSnapshot.self, from: data) {
-            return snapshot
+           let data = try? Data(contentsOf: snapshotURL) {
+            fileSnapshot = try? JSONDecoder.hrvDecoder.decode(HRVSnapshot.self, from: data)
         }
-        guard let data = defaults.data(forKey: legacyDefaultsKey),
-              let snapshot = try? JSONDecoder.hrvDecoder.decode(HRVSnapshot.self, from: data) else { return nil }
-        save(snapshot)
-        return snapshot
+
+        var defaultsSnapshot: HRVSnapshot?
+        if let data = defaults.data(forKey: legacyDefaultsKey) {
+            defaultsSnapshot = try? JSONDecoder.hrvDecoder.decode(HRVSnapshot.self, from: data)
+        }
+
+        if let fileSnapshot {
+            if let defaultsSnapshot, defaultsSnapshot.generatedAt > fileSnapshot.generatedAt {
+                save(defaultsSnapshot)
+                return defaultsSnapshot
+            }
+            if defaultsSnapshot != nil {
+                defaults.removeObject(forKey: legacyDefaultsKey)
+            }
+            return fileSnapshot
+        }
+
+        guard let defaultsSnapshot else { return nil }
+        save(defaultsSnapshot)
+        return defaultsSnapshot
     }
 
     public func clear() {
