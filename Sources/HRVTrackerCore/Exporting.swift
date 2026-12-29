@@ -95,7 +95,7 @@ public enum HRVExport {
         ## ベースライン成熟度
         - 段階: \(baselineMaturity.stage.displayName)
         - 記録済みの比較日数: \(baselineMaturity.countText)
-        - 残り: \(baselineRemainingText)
+        - 最短残り: \(baselineRemainingText)（毎日記録できた場合）
         - 解釈: \(baselineMaturity.detail)
         - 次にすること: \(baselineMaturity.nextAction)
 

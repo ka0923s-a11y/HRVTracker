@@ -151,10 +151,34 @@ public enum AnalyticsEngine {
         return trailingValues(from: daily, days: days, endingBefore: endDay, calendar: calendar).count
     }
 
+    private static func projectedBaselineCompletionDays(daily: [DailyHRV], targetDays: Int, endingAt referenceDate: Date, calendar: Calendar) -> Int {
+        let today = calendar.startOfDay(for: referenceDate)
+        let recordedDays = Set(daily.map { calendar.startOfDay(for: $0.date) })
+        for offset in 1...targetDays {
+            guard let futureReference = calendar.date(byAdding: .day, value: offset, to: today),
+                  let unnormalizedWindowStart = calendar.date(byAdding: .day, value: -targetDays, to: futureReference) else { continue }
+            let endDay = calendar.startOfDay(for: futureReference)
+            var day = calendar.startOfDay(for: unnormalizedWindowStart)
+            var projectedCount = 0
+            while day < endDay {
+                let assumedFutureRecord = day >= today && day < endDay
+                if recordedDays.contains(day) || assumedFutureRecord {
+                    projectedCount += 1
+                }
+                guard let nextDay = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+                day = calendar.startOfDay(for: nextDay)
+            }
+            if projectedCount >= targetDays {
+                return offset
+            }
+        }
+        return targetDays
+    }
+
     public static func baselineMaturity(daily: [DailyHRV], targetDays: Int = 28, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> BaselineMaturity {
         let target = max(1, targetDays)
         let count = min(baselineRecordCount(daily: daily, days: target, endingAt: referenceDate, calendar: calendar), target)
-        let remaining = max(0, target - count)
+        let remaining = count >= target ? 0 : projectedBaselineCompletionDays(daily: daily, targetDays: target, endingAt: referenceDate, calendar: calendar)
         let stage: BaselineMaturityStage
         let detail: String
         let nextAction: String
@@ -175,7 +199,7 @@ public enum AnalyticsEngine {
             nextAction = "現在の記録習慣を続け、午前帯の記録を優先してください。"
         } else if count < target {
             stage = .strengthening
-            detail = "ベースラインの精度が高まっています。残り\(remaining)日で28日分の個人比較がそろいます。"
+            detail = "ベースラインの精度が高まっています。今日以降も毎日記録できれば、最短残り\(remaining)日で28日分の個人比較がそろいます。"
             nextAction = "欠測日を減らし、測定時間帯をそろえて残りの記録を集めてください。"
         } else {
             stage = .established

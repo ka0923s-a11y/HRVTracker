@@ -23,6 +23,7 @@ public struct BaselineMaturity: Codable, Hashable, Sendable {
     public var targetDayCount: Int
     public var progress: Double
     public var stage: BaselineMaturityStage
+    /// Minimum calendar days until completion, assuming every day from today onward is recorded.
     public var daysRemaining: Int
     public var detail: String
     public var nextAction: String

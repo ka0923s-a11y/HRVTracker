@@ -510,6 +510,22 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertFalse(maturity.nextAction.isEmpty)
     }
 
+    func testBaselineMaturityAccountsForRollingWindowWhenRecentGapPreventsCompletion() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        let daily = (-28...(-2)).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }.map {
+            DailyHRV(date: calendar.startOfDay(for: $0), mean: 50, minimum: 48, maximum: 52, sampleCount: 1)
+        }
+
+        let maturity = AnalyticsEngine.baselineMaturity(daily: daily, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(maturity.completedDayCount, 27)
+        XCTAssertEqual(maturity.daysRemaining, 28)
+        XCTAssertTrue(maturity.detail.contains("最短残り28日"))
+    }
+
     func testBaselineMaturityExplainsWhyTodayDoesNotCountUntilComplete() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
