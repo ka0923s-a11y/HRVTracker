@@ -120,6 +120,10 @@ if not watch_info.get("NSHealthShareUsageDescription"):
 if not watch_info.get("NSHealthUpdateUsageDescription"):
     fail("watchOS Info.plist missing health update usage description")
 
+for path, info in [("Apps/iOS/Info.plist", ios_info), ("Apps/watchOS/Info.plist", watch_info)]:
+    if info.get("ITSAppUsesNonExemptEncryption") is not False:
+        fail(f"{path} must explicitly declare ITSAppUsesNonExemptEncryption as false")
+
 for path in ["Extensions/iOSWidgets/Info.plist", "Extensions/WatchComplications/Info.plist"]:
     extension_info = read_plist(path)
     extension_point = extension_info.get("NSExtension", {}).get("NSExtensionPointIdentifier")
