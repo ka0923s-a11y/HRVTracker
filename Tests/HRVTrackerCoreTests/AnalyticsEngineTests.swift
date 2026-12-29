@@ -449,6 +449,18 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(nights[midnight]?.first?.end, night.end)
     }
 
+    func testSleepNightsExcludeMorningAndEveningNaps() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let midnight = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
+        let morningNap = SleepInterval(start: midnight.addingTimeInterval(8 * 3_600), end: midnight.addingTimeInterval(10 * 3_600))
+        let eveningNap = SleepInterval(start: midnight.addingTimeInterval(18 * 3_600), end: midnight.addingTimeInterval(19.5 * 3_600))
+
+        let nights = SleepEpisodeBuilder.nightsByWakeDay(from: [morningNap, eveningNap], calendar: calendar)
+
+        XCTAssertTrue(nights.isEmpty)
+    }
+
     func testSleepEpisodesSeparateIndependentNapFromNightSleep() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -700,6 +712,7 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("ベースライン差: +2.5点"))
         XCTAssertTrue(report.contains("## 測定条件"))
         XCTAssertTrue(report.contains("## 週次比較"))
+        XCTAssertTrue(report.contains("## 平日/週末リズム"))
         XCTAssertTrue(report.contains("## データ信頼性の内訳"))
         XCTAssertTrue(report.contains("## 睡眠履歴"))
         XCTAssertTrue(report.contains("## エクスポート情報"))
