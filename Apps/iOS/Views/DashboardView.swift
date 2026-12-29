@@ -38,7 +38,7 @@ struct DashboardView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        Task { await refreshFromDashboard() }
+                        Task { await model.refresh() }
                     } label: {
                         if model.isRefreshing {
                             ProgressView()
@@ -46,19 +46,11 @@ struct DashboardView: View {
                             Image(systemName: "arrow.clockwise")
                         }
                     }
-                    .accessibilityLabel(model.usesDemoData ? "デモを終了してHealthKitに接続" : "最新データに更新")
+                    .accessibilityLabel("最新データに更新")
                     .accessibilityValue(model.isRefreshing ? "更新中" : "待機中")
                 }
             }
-            .refreshable { await refreshFromDashboard() }
-        }
-    }
-
-    private func refreshFromDashboard() async {
-        if model.usesDemoData {
-            await model.disableDemoDataAndConnect()
-        } else {
-            await model.refresh()
+            .refreshable { await model.refresh() }
         }
     }
 
