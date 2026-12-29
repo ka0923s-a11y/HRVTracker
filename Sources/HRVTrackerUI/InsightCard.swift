@@ -18,8 +18,16 @@ public struct InsightCard: View {
                 .frame(width: compact ? 24 : 32, height: compact ? 24 : 32)
                 .background(HRVTheme.severityColor(insight.severity).opacity(0.14), in: Circle())
             VStack(alignment: .leading, spacing: 5) {
-                Text(insight.title)
-                    .font(compact ? .subheadline.weight(.semibold) : .headline)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(insight.title)
+                        .font(compact ? .subheadline.weight(.semibold) : .headline)
+                    Text(severityText)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(HRVTheme.severityColor(insight.severity))
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(HRVTheme.severityColor(insight.severity).opacity(0.13), in: Capsule())
+                }
                 Text(insight.message)
                     .font(compact ? .caption : .subheadline)
                     .foregroundStyle(.secondary)
