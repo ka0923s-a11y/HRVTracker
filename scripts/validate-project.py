@@ -180,6 +180,17 @@ for source_dir in ["Apps", "Extensions"]:
             if re.search(r"\.background\(Color\.(white|primary)\.opacity", line):
                 fail(f"{swift_file.relative_to(ROOT)}:{line_number} uses a one-off translucent card background")
 
+# SwiftUI bodies are ViewBuilder closures. Local constants are valid, but an explicit
+# leading return is a common Xcode-only compile failure that Linux swiftc -parse misses.
+for source_dir in ["Apps", "Extensions"]:
+    for swift_file in (ROOT / source_dir).rglob("*.swift"):
+        lines = swift_file.read_text().splitlines()
+        for index, line in enumerate(lines):
+            if re.search(r"\bvar\s+body:\s*some\s+View\s*\{", line):
+                for lookahead in range(index + 1, min(index + 9, len(lines))):
+                    if re.match(r"\s*return\s+", lines[lookahead]):
+                        fail(f"{swift_file.relative_to(ROOT)}:{lookahead + 1} uses explicit return in a SwiftUI body")
+
 if (ROOT / ".github/workflows").exists():
     fail("GitHub Actions workflows are explicitly prohibited for this project")
 

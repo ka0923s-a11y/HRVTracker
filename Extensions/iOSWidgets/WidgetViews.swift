@@ -210,7 +210,7 @@ struct DetailWidgetView: View {
     var body: some View {
         let trendDaily = AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30)
         let trendDirection = AnalyticsEngine.assessTrend(daily: trendDaily).direction
-        return VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("HRVTracker")
