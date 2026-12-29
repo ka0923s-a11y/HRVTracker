@@ -19,7 +19,8 @@ struct ComplicationProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<ComplicationEntry>) -> Void) {
         let current = entry()
-        let next = Date().addingTimeInterval(30 * 60)
+        let refreshInterval: TimeInterval = current.snapshot.analysis.hasData ? 30 * 60 : 15 * 60
+        let next = Date().addingTimeInterval(refreshInterval)
         completion(Timeline(entries: [current], policy: .after(next)))
     }
 
