@@ -184,6 +184,21 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
 
+
+    func testDataQualityBreakdownExplainsCoverageFrequencyAndRecency() {
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let samples = (1...14).map { dayOffset in
+            HRVSample(date: reference.addingTimeInterval(-Double(dayOffset) * 86_400), milliseconds: 55)
+        }
+
+        let snapshot = AnalyticsEngine.makeSnapshot(samples: samples, referenceDate: reference)
+
+        XCTAssertEqual(snapshot.analysis.dataCoveragePoints ?? 0, 22.5, accuracy: 0.001)
+        XCTAssertEqual(snapshot.analysis.dataFrequencyPoints ?? 0, 12.5, accuracy: 0.001)
+        XCTAssertEqual(snapshot.analysis.dataRecencyPoints ?? 0, 22, accuracy: 0.001)
+        XCTAssertEqual(snapshot.analysis.dataQualityScore ?? 0, 57, accuracy: 0.001)
+    }
+
     func testWeeklyComparisonComparesCurrentAndPreviousSevenDayMeans() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -613,6 +628,7 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("ベースライン差: +2.5点"))
         XCTAssertTrue(report.contains("## 測定条件"))
         XCTAssertTrue(report.contains("## 週次比較"))
+        XCTAssertTrue(report.contains("## データ信頼性の内訳"))
         XCTAssertTrue(report.contains("午前帯で比較できる日: 1/2日"))
         XCTAssertTrue(report.contains("午前優先と全日平均の混在: あり"))
         XCTAssertTrue(report.contains("相関係数は因果関係を示しません"))

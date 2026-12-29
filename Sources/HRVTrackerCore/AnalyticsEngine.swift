@@ -393,6 +393,9 @@ public enum AnalyticsEngine {
         let quality = assessDataQuality(daily: daily, referenceDate: referenceDate, calendar: calendar)
         analysis.dataQualityScore = quality.score
         analysis.dataQualityReasons = quality.reasons
+        analysis.dataCoveragePoints = quality.coverage
+        analysis.dataFrequencyPoints = quality.frequency
+        analysis.dataRecencyPoints = quality.recency
 
         return HRVSnapshot(
             generatedAt: referenceDate,
@@ -438,9 +441,9 @@ public enum AnalyticsEngine {
         }
     }
 
-    private static func assessDataQuality(daily: [DailyHRV], referenceDate: Date, calendar: Calendar) -> (score: Double, reasons: [String]) {
+    private static func assessDataQuality(daily: [DailyHRV], referenceDate: Date, calendar: Calendar) -> (score: Double, reasons: [String], coverage: Double, frequency: Double, recency: Double) {
         guard !daily.isEmpty else {
-            return (0, ["HRV記録がありません"])
+            return (0, ["HRV記録がありません"], 0, 0, 0)
         }
 
         var reasons: [String] = []
@@ -470,6 +473,6 @@ public enum AnalyticsEngine {
             reasons.append("最新記録が\(daysSinceLatest)日前です")
         }
 
-        return (Statistics.clamped(coverageScore + frequencyScore + recencyScore), reasons)
+        return (Statistics.clamped(coverageScore + frequencyScore + recencyScore), reasons, coverageScore, frequencyScore, recencyScore)
     }
 }

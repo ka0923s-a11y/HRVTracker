@@ -56,6 +56,11 @@ public enum HRVExport {
         - 一貫性: \(HRVFormatting.percent(analysis.consistencyPercent, signed: false))
         - データ信頼性: \(HRVFormatting.percent(analysis.dataQualityScore, signed: false))
 
+        ## データ信頼性の内訳
+        - 記録カバー率: \(qualityPointsText(analysis.dataCoveragePoints, maximum: 45))
+        - 測定頻度: \(qualityPointsText(analysis.dataFrequencyPoints, maximum: 25))
+        - 新しさ: \(qualityPointsText(analysis.dataRecencyPoints, maximum: 30))
+
         ## 回復スコアの内訳
         - 基準値: 52点
         - ベースライン差: \(pointsText(analysis.baselineDeltaPoints))
@@ -94,6 +99,11 @@ public enum HRVExport {
 
         > 本レポートは医療診断ではありません。体調不良や症状がある場合は医療専門家に相談してください。
         """
+    }
+
+    private static func qualityPointsText(_ points: Double?, maximum: Double) -> String {
+        guard let points else { return "不足/\(Int(maximum))点" }
+        return points.formatted(.number.precision(.fractionLength(0...1))) + "/\(Int(maximum))点"
     }
 
     private static func pointsText(_ points: Double?) -> String {

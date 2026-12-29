@@ -222,6 +222,14 @@ struct AnalyticsView: View {
             }
             ProgressView(value: (analysis.dataQualityScore ?? 0) / 100)
                 .tint(dataQualityColor)
+            VStack(spacing: 8) {
+                DataQualityContributionRow(title: "記録カバー率", detail: "直近28日に記録がある日数", points: analysis.dataCoveragePoints, maximum: 45, tint: HRVTheme.cyan)
+                DataQualityContributionRow(title: "測定頻度", detail: "記録日あたりのHRV測定回数", points: analysis.dataFrequencyPoints, maximum: 25, tint: HRVTheme.violet)
+                DataQualityContributionRow(title: "新しさ", detail: "最新記録からの経過日数", points: analysis.dataRecencyPoints, maximum: 30, tint: HRVTheme.mint)
+            }
+            Text("信頼性は診断精度ではなく、比較に使える記録のそろい方です。最大100点の内訳は、記録カバー率45点・測定頻度25点・新しさ30点です。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
             if let reasons = analysis.dataQualityReasons, !reasons.isEmpty {
                 ForEach(reasons, id: \.self) { reason in
                     Label(reason, systemImage: "exclamationmark.circle")
@@ -375,6 +383,40 @@ private struct ScoreContributionRow: View {
     }
 }
 
+
+
+private struct DataQualityContributionRow: View {
+    let title: String
+    let detail: String
+    let points: Double?
+    let maximum: Double
+    let tint: Color
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.caption.weight(.semibold))
+                Text(detail)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            ProgressView(value: min((points ?? 0) / maximum, 1))
+                .tint(tint)
+                .frame(width: 58)
+            Text(pointsText)
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .frame(width: 58, alignment: .trailing)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var pointsText: String {
+        guard let points else { return "—/\(Int(maximum))点" }
+        return "\(points.formatted(.number.precision(.fractionLength(0...1))))/\(Int(maximum))点"
+    }
+}
 
 private struct MeasurementContextRow: View {
     let title: String

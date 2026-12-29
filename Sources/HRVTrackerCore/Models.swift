@@ -207,6 +207,9 @@ public struct HRVAnalysis: Codable, Hashable, Sendable {
     public var restingHeartRateCorrelation: Double?
     public var dataQualityScore: Double?
     public var dataQualityReasons: [String]?
+    public var dataCoveragePoints: Double?
+    public var dataFrequencyPoints: Double?
+    public var dataRecencyPoints: Double?
     public var baselineDeltaPoints: Double?
     public var zScorePoints: Double?
     public var trendSlopePoints: Double?
@@ -237,6 +240,9 @@ public struct HRVAnalysis: Codable, Hashable, Sendable {
         restingHeartRateCorrelation: Double? = nil,
         dataQualityScore: Double? = nil,
         dataQualityReasons: [String]? = nil,
+        dataCoveragePoints: Double? = nil,
+        dataFrequencyPoints: Double? = nil,
+        dataRecencyPoints: Double? = nil,
         baselineDeltaPoints: Double? = nil,
         zScorePoints: Double? = nil,
         trendSlopePoints: Double? = nil,
@@ -266,6 +272,9 @@ public struct HRVAnalysis: Codable, Hashable, Sendable {
         self.restingHeartRateCorrelation = restingHeartRateCorrelation
         self.dataQualityScore = dataQualityScore
         self.dataQualityReasons = dataQualityReasons
+        self.dataCoveragePoints = dataCoveragePoints
+        self.dataFrequencyPoints = dataFrequencyPoints
+        self.dataRecencyPoints = dataRecencyPoints
         self.baselineDeltaPoints = baselineDeltaPoints
         self.zScorePoints = zScorePoints
         self.trendSlopePoints = trendSlopePoints
