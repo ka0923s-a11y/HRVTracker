@@ -346,7 +346,7 @@ struct LockScreenWidgetView: View {
         switch family {
         case .accessoryCircular:
             Gauge(value: entry.snapshot.analysis.recoveryScore, in: 0...100) {
-                Image(systemName: "heart.fill")
+                Image(systemName: entry.latestMeasurementIsStale ? "exclamationmark" : "heart.fill")
             } currentValueLabel: {
                 Text(recoveryText)
                     .font(.system(.title3, design: .rounded, weight: .bold))

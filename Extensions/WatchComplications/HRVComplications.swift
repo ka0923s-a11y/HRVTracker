@@ -44,7 +44,7 @@ struct RecoveryComplicationView: View {
         switch family {
         case .accessoryCircular:
             Gauge(value: entry.snapshot.analysis.recoveryScore, in: 0...100) {
-                Image(systemName: "heart.fill")
+                Image(systemName: entry.latestMeasurementIsStale ? "exclamationmark" : "heart.fill")
             } currentValueLabel: {
                 Text(recoveryText)
                     .font(.system(.title3, design: .rounded, weight: .bold))
@@ -72,7 +72,7 @@ struct RecoveryComplicationView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .accessoryInline:
-            Label("回復 \(recoveryText)", systemImage: "heart.fill")
+            Label("回復 \(recoveryText)", systemImage: entry.latestMeasurementIsStale ? "exclamationmark" : "heart.fill")
         case .accessoryCorner:
             Text(recoveryText)
                 .font(.title3.weight(.bold))
