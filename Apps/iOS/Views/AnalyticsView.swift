@@ -1,4 +1,5 @@
 import SwiftUI
+import Foundation
 import Charts
 import HRVTrackerCore
 import HRVTrackerUI
@@ -26,6 +27,9 @@ struct AnalyticsView: View {
                     if analysis.hasData {
                         scoreBreakdownSection
                         measurementConsistencySection
+                        if !latestMeasurements.isEmpty {
+                            measurementTimelineSection
+                        }
                     }
                     dataQualitySection
                     sleepHistorySection
@@ -51,6 +55,14 @@ struct AnalyticsView: View {
 
     private var measurementConsistency: MeasurementConsistency {
         AnalyticsEngine.measurementConsistency(daily: model.snapshot.daily, withinDays: 14)
+    }
+
+    private var latestMeasurements: [HRVSample] {
+        Array((model.snapshot.samples ?? []).sorted { $0.date > $1.date }.prefix(8))
+    }
+
+    private var aggregationTimeZone: TimeZone {
+        model.snapshot.aggregationTimeZoneIdentifier.flatMap(TimeZone.init(identifier:)) ?? .current
     }
 
     private var baselineMaturity: BaselineMaturity {
@@ -177,6 +189,32 @@ struct AnalyticsView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .premiumCard(accent: HRVTheme.amber)
+    }
+
+    private var measurementTimelineSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("最近の個別測定", systemImage: "list.bullet.rectangle")
+                .font(.headline)
+                .foregroundStyle(HRVTheme.violet)
+            Text("新しい順に最大8件です。午前4〜10時の測定は日ごとの比較で優先され、それ以外の時刻は測定条件の違いとして解釈してください。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 0) {
+                ForEach(latestMeasurements.indices, id: \.self) { index in
+                    MeasurementSampleRow(sample: latestMeasurements[index], timeZone: aggregationTimeZone)
+                    if index < latestMeasurements.count - 1 {
+                        Divider()
+                            .padding(.leading, 42)
+                    }
+                }
+            }
+            Text("すべての個別測定は測定CSVで確認できます。CSVには正確な記録時刻と提供元が含まれます。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .premiumCard(accent: HRVTheme.violet)
     }
 
     private var coverageText: String {
@@ -511,6 +549,100 @@ struct AnalyticsView: View {
     }
 }
 
+
+private struct MeasurementSampleRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let sample: HRVSample
+    let timeZone: TimeZone
+
+    var body: some View {
+        if dynamicTypeSize >= .xLarge {
+            verticalLayout
+        } else {
+            horizontalLayout
+        }
+    }
+
+    private var horizontalLayout: some View {
+        HStack(alignment: .center, spacing: 10) {
+            icon
+            VStack(alignment: .leading, spacing: 2) {
+                Text(sample.date.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                Text(sourceText)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            Spacer(minLength: 6)
+            if isMorningMeasurement {
+                morningBadge
+            }
+            Text(HRVFormatting.milliseconds(sample.milliseconds))
+                .font(.subheadline.monospacedDigit().weight(.bold))
+                .foregroundStyle(HRVTheme.violet)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var verticalLayout: some View {
+        HStack(alignment: .top, spacing: 10) {
+            icon
+            VStack(alignment: .leading, spacing: 5) {
+                Text(sample.date.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(sourceText)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 8) {
+                    if isMorningMeasurement {
+                        morningBadge
+                    }
+                    Text(HRVFormatting.milliseconds(sample.milliseconds))
+                        .font(.subheadline.monospacedDigit().weight(.bold))
+                        .foregroundStyle(HRVTheme.violet)
+                }
+            }
+        }
+        .padding(.vertical, 9)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var icon: some View {
+        Image(systemName: isMorningMeasurement ? "sunrise.fill" : "clock.fill")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(isMorningMeasurement ? HRVTheme.amber : HRVTheme.violet)
+            .frame(width: 28, height: 28)
+            .background((isMorningMeasurement ? HRVTheme.amber : HRVTheme.violet).opacity(0.13), in: Circle())
+    }
+
+    private var morningBadge: some View {
+        Text("午前")
+            .font(.caption2.weight(.bold))
+            .foregroundStyle(HRVTheme.amber)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(HRVTheme.amber.opacity(0.13), in: Capsule())
+    }
+
+    private var isMorningMeasurement: Bool {
+        var calendar = Calendar.current
+        calendar.timeZone = timeZone
+        return (4...10).contains(calendar.component(.hour, from: sample.date))
+    }
+
+    private var sourceText: String {
+        sample.sourceName.isEmpty ? "提供元不明" : sample.sourceName
+    }
+}
 
 private struct ExportButtonLabel: View {
     let title: String
