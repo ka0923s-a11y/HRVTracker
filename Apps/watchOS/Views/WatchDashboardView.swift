@@ -46,7 +46,7 @@ struct WatchDashboardView: View {
                 }
                 HStack(spacing: 7) {
                     WatchPill(title: "睡眠", value: model.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) + "h" } ?? "—")
-                    WatchPill(title: "安静時", value: model.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "—")
+                    WatchPill(title: "安静時", value: model.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " bpm" } ?? "—")
                 }
                 Button {
                     Task { await model.requestAccessAndRefresh() }

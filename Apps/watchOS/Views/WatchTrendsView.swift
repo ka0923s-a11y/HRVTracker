@@ -16,6 +16,10 @@ struct WatchTrendsView: View {
                     height: 116,
                     showsLegend: false
                 )
+                Text("午前4〜10時の記録を優先して比較します。測定時間がそろうほど精度が上がります。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 VStack(spacing: 7) {
                     WatchMetricLine(title: "傾向", value: model.snapshot.analysis.trend.displayName)
                     WatchMetricLine(title: "7日", value: HRVFormatting.milliseconds(model.snapshot.analysis.baseline7))

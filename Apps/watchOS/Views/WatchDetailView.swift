@@ -55,6 +55,10 @@ struct WatchDetailView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                Text("睡眠や心拍との関係は相関であり、因果関係ではありません。数日分そろうまでは参考程度にしてください。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 4)
         }

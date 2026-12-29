@@ -36,11 +36,18 @@ struct BreathSessionView: View {
                 }
             }
             .frame(width: 118, height: 118)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("1分呼吸セッション")
+            .accessibilityValue("\(breathPhase)、残り\(max(0, duration - elapsed))秒")
 
-            Text(isRunning ? "画面に合わせてゆっくり呼吸してください" : "終了後にマインドフルネスとして記録できます")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+            VStack(spacing: 3) {
+                Text(isRunning ? "画面に合わせて無理なく呼吸してください" : "終了後にマインドフルネスとして記録できます")
+                Text("めまいや息苦しさがあるときは中止してください")
+                    .foregroundStyle(HRVTheme.amber)
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
 
             Button(isRunning ? "停止" : "開始") {
                 toggleSession()
@@ -60,8 +67,12 @@ struct BreathSessionView: View {
         }
         .padding(.horizontal, 5)
         .onReceive(timer) { _ in
-            guard isRunning else { return }
-            elapsed += 1
+            guard isRunning, let start = sessionStart else { return }
+            let previousPhase = breathPhase
+            elapsed = min(duration, max(0, Int(Date().timeIntervalSince(start))))
+            if elapsed < duration, breathPhase != previousPhase {
+                WKInterfaceDevice.current().play(breathPhase == "吸う" ? .directionUp : .directionDown)
+            }
             if elapsed >= duration {
                 finishSession()
             }
