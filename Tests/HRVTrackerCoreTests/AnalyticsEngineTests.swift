@@ -1117,6 +1117,8 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("タイムゾーンに基づきます"))
         XCTAssertTrue(report.contains("睡眠の最新記録:"))
         XCTAssertTrue(report.contains("安静時心拍の最新記録:"))
+        XCTAssertTrue(report.contains("途中覚醒やベッドにいた区間は分割睡眠を同じ夜へ結ぶ判断に使い"))
+        XCTAssertTrue(report.contains("日中の仮眠は夜間睡眠に含めません"))
     }
 
 

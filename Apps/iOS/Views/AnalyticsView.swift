@@ -302,6 +302,7 @@ struct AnalyticsView: View {
                     SleepSummaryValue(title: "睡眠時間ばらつき", value: sleepDurationVariabilityText)
                     if let latest = recentSleepNights.last {
                         SleepSummaryValue(title: "最新", value: HRVFormatting.hours(latest.hours))
+                        SleepSummaryValue(title: "最新記録", value: latest.end.formatted(.dateTime.month(.abbreviated).day()))
                     }
                 }
                 if let latest = recentSleepNights.last {
@@ -317,9 +318,10 @@ struct AnalyticsView: View {
             Text("就寝ばらつきは90分未満、睡眠時間ばらつきは1.5時間未満なら比較的安定した目安です。これは健康目標ではなく、HRVとあわせて生活リズムを見る参考値です。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Text("睡眠時間は夜またぎの記録を重複なく結合した合計です。睡眠ステージではないため、浅い睡眠・深い睡眠の内訳ではなく、HRV低下時の生活要因を探る補助として使います。")
+            Text("睡眠時間は夜またぎの睡眠区間だけを重複なく合計し、途中で目覚めていた時間は含めません。目覚めやベッドにいた記録でつながる中断は同じ夜として扱い、日中の仮眠は除きます。浅い睡眠・深い睡眠の内訳ではなく、HRV低下時の生活要因を探る補助です。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .premiumCard(accent: HRVTheme.violet)
     }
