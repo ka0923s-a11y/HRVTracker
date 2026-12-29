@@ -109,6 +109,28 @@ for swift_file in (ROOT / "Extensions/iOSWidgets").rglob("*.swift"):
             if scheme not in registered_schemes:
                 fail(f"{swift_file.relative_to(ROOT)}:{line_number} uses unregistered URL scheme {scheme}")
 
+widget_views_path = ROOT / "Extensions/iOSWidgets/WidgetViews.swift"
+widget_views = widget_views_path.read_text() if widget_views_path.exists() else ""
+widget_view_names = [
+    "RecoveryWidgetView",
+    "BaselineWidgetView",
+    "DetailWidgetView",
+    "WellnessWidgetView",
+    "LockScreenWidgetView",
+]
+widget_positions = []
+for view_name in widget_view_names:
+    position = widget_views.find(f"struct {view_name}: View")
+    if position < 0:
+        fail(f"WidgetViews.swift missing {view_name}")
+    else:
+        widget_positions.append((position, view_name))
+sorted_widget_positions = sorted(widget_positions)
+for index, (position, view_name) in enumerate(sorted_widget_positions):
+    end = sorted_widget_positions[index + 1][0] if index + 1 < len(sorted_widget_positions) else len(widget_views)
+    if ".widgetURL(" not in widget_views[position:end]:
+        fail(f"WidgetViews.swift {view_name} does not define a widgetURL deep link")
+
 watch_info = read_plist("Apps/watchOS/Info.plist")
 ios_bundle_id = target_setting("HRVTracker", "PRODUCT_BUNDLE_IDENTIFIER")
 if not ios_bundle_id:

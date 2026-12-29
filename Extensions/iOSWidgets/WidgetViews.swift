@@ -342,38 +342,41 @@ struct LockScreenWidgetView: View {
     let entry: HRVWidgetEntry
 
     var body: some View {
-        switch family {
-        case .accessoryCircular:
-            Gauge(value: entry.snapshot.analysis.hasData ? entry.snapshot.analysis.recoveryScore : 0, in: 0...100) {
-                Image(systemName: entry.latestMeasurementIsStale ? "exclamationmark" : "heart.fill")
-            } currentValueLabel: {
+        Group {
+            switch family {
+            case .accessoryCircular:
+                Gauge(value: entry.snapshot.analysis.hasData ? entry.snapshot.analysis.recoveryScore : 0, in: 0...100) {
+                    Image(systemName: entry.latestMeasurementIsStale ? "exclamationmark" : "heart.fill")
+                } currentValueLabel: {
+                    Text(recoveryText)
+                        .font(.system(.title3, design: .rounded, weight: .bold))
+                }
+                .gaugeStyle(.accessoryCircular)
+                .accessibilityLabel("回復スコア")
+                .accessibilityValue(entry.snapshot.analysis.hasData ? "\(recoveryText)点\(entry.latestMeasurementIsStale ? "、記録が古い可能性" : "")" : "記録なし")
+            case .accessoryRectangular:
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("回復 \(recoveryText)")
+                        .font(.headline)
+                    Text("HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
+                        .font(.caption)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    Text((entry.latestMeasurementIsStale ? "古い可能性・" : "") + "28日差 \(HRVFormatting.percent(entry.snapshot.analysis.deltaPercent))")
+                        .font(.caption2)
+                        .foregroundStyle(entry.latestMeasurementIsStale ? HRVTheme.amber : Color.secondary)
+                }
+            case .accessoryInline:
+                if entry.latestMeasurementIsStale {
+                    Text("古い可能性・HRV \(hrvText)・回復 \(recoveryText)")
+                } else {
+                    Text("回復 \(recoveryText)・HRV \(hrvText)")
+                }
+            default:
                 Text(recoveryText)
-                    .font(.system(.title3, design: .rounded, weight: .bold))
             }
-            .gaugeStyle(.accessoryCircular)
-            .accessibilityLabel("回復スコア")
-            .accessibilityValue(entry.snapshot.analysis.hasData ? "\(recoveryText)点\(entry.latestMeasurementIsStale ? "、記録が古い可能性" : "")" : "記録なし")
-        case .accessoryRectangular:
-            VStack(alignment: .leading, spacing: 3) {
-                Text("回復 \(recoveryText)")
-                    .font(.headline)
-                Text("HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
-                    .font(.caption)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                Text((entry.latestMeasurementIsStale ? "古い可能性・" : "") + "28日差 \(HRVFormatting.percent(entry.snapshot.analysis.deltaPercent))")
-                    .font(.caption2)
-                    .foregroundStyle(entry.latestMeasurementIsStale ? HRVTheme.amber : Color.secondary)
-            }
-        case .accessoryInline:
-            if entry.latestMeasurementIsStale {
-                Text("古い可能性・HRV \(hrvText)・回復 \(recoveryText)")
-            } else {
-                Text("回復 \(recoveryText)・HRV \(hrvText)")
-            }
-        default:
-            Text(recoveryText)
         }
+        .widgetURL(URL(string: "hrvtracker://today"))
     }
 
     private var recoveryText: String {
