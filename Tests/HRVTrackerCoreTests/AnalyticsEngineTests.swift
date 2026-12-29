@@ -219,18 +219,18 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(snapshot.analysis.dataQualityScore ?? 0, 57, accuracy: 0.001)
     }
 
-    func testMorningNotificationOmitsPersonalMetricsWhenRecordingIsStale() {
+    func testMorningNotificationKeepsMetricsWithRecordingDateAndStalenessCaution() {
         var analysis = HRVAnalysis(sampleCount: 4, dayCount: 4)
         analysis.recoveryScore = 74
         analysis.latestMilliseconds = 62
         analysis.latestDate = Date(timeIntervalSince1970: 1_700_000_000)
         let snapshot = HRVSnapshot(generatedAt: analysis.latestDate!, analysis: analysis, daily: [])
-        let now = analysis.latestDate!.addingTimeInterval(40 * 3_600)
 
-        let body = NotificationCopy.morningBody(snapshot: snapshot, isDemoData: false, now: now)
+        let body = NotificationCopy.morningBody(snapshot: snapshot, isDemoData: false)
 
-        XCTAssertFalse(body.contains("回復74"))
-        XCTAssertTrue(body.contains("古い数値を今日の状態と判断せず"))
+        XCTAssertTrue(body.contains("回復74"))
+        XCTAssertTrue(body.contains("記録"))
+        XCTAssertTrue(body.contains("古い場合は参考扱い"))
     }
 
     func testDeepLinkRouterMapsWidgetHostsToStableTabs() {

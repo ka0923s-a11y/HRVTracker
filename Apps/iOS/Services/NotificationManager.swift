@@ -56,21 +56,19 @@ enum NotificationManager {
         var components = DateComponents()
         components.hour = hour
         components.minute = minute
-        let nextFireDate = Calendar.current.nextDate(after: Date(), matching: components, matchingPolicy: .nextTime, repeatedTimePolicy: .first, direction: .forward)
-
         let content = UNMutableNotificationContent()
         content.title = "今日のコンディションを確認"
-        content.body = notificationBody(snapshot: includeMetrics ? snapshot : nil, isDemoData: isDemoData, now: nextFireDate ?? Date())
+        content.body = notificationBody(snapshot: includeMetrics ? snapshot : nil, isDemoData: isDemoData)
         content.sound = .default
 
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: !includeMetrics)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
         let request = UNNotificationRequest(identifier: "hrv.morning-insight", content: content, trigger: trigger)
         try? await center.add(request)
     }
 
 
-    private static func notificationBody(snapshot: HRVSnapshot?, isDemoData: Bool, now: Date) -> String {
-        NotificationCopy.morningBody(snapshot: snapshot, isDemoData: isDemoData, now: now)
+    private static func notificationBody(snapshot: HRVSnapshot?, isDemoData: Bool) -> String {
+        NotificationCopy.morningBody(snapshot: snapshot, isDemoData: isDemoData)
     }
 
 
