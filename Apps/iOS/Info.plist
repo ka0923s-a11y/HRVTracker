@@ -39,8 +39,6 @@
     </array>
     <key>NSHealthShareUsageDescription</key>
     <string>HRV、睡眠、安静時心拍、呼吸数、運動、マインドフルネスを読み込み、回復スコアと詳細なトレンド解析を表示するために使用します。</string>
-    <key>NSHealthUpdateUsageDescription</key>
-    <string>呼吸セッションをマインドフルネス記録として保存するために使用します。</string>
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array>
         <string>com.ka0923s.hrvtracker.refresh</string>

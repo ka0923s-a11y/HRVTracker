@@ -5,6 +5,7 @@ public enum HealthServiceError: Error, Sendable {
     case healthDataUnavailable
     case missingQuantityType
     case missingCategoryType
+    case mindfulWritingUnsupported
 }
 
 public protocol HealthDataServicing: Sendable {
@@ -164,11 +165,15 @@ public actor HealthKitService: HealthDataServicing {
     }
 
     public func recordMindfulSession(start: Date, end: Date) async throws {
+        #if os(watchOS)
         guard let type = HKCategoryType.categoryType(forIdentifier: .mindfulSession) else {
             throw HealthServiceError.missingCategoryType
         }
         let sample = HKCategorySample(type: type, value: HKCategoryValue.notApplicable.rawValue, start: start, end: end)
         try await store.save(sample)
+        #else
+        throw HealthServiceError.mindfulWritingUnsupported
+        #endif
     }
 
     private func quantitySeries(identifier: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async throws -> [MetricPoint] {

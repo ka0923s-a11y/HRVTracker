@@ -94,8 +94,8 @@ if "fetch" not in ios_info.get("UIBackgroundModes", []):
     fail("iOS Info.plist missing fetch background mode")
 if not ios_info.get("NSHealthShareUsageDescription"):
     fail("iOS Info.plist missing health share usage description")
-if not ios_info.get("NSHealthUpdateUsageDescription"):
-    fail("iOS Info.plist missing health update usage description")
+if ios_info.get("NSHealthUpdateUsageDescription"):
+    fail("iOS Info.plist declares health update usage even though iOS authorization is read-only")
 registered_schemes = {
     scheme
     for url_type in ios_info.get("CFBundleURLTypes", [])
