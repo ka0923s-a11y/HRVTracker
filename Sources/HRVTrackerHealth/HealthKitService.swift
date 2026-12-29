@@ -21,7 +21,7 @@ public protocol HealthDataServicing: Sendable {
 }
 
 #if canImport(HealthKit)
-import HealthKit
+@preconcurrency import HealthKit
 
 public actor HealthKitService: HealthDataServicing {
     private let store = HKHealthStore()

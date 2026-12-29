@@ -1,5 +1,5 @@
 import Foundation
-import BackgroundTasks
+@preconcurrency import BackgroundTasks
 import HRVTrackerCore
 import HRVTrackerHealth
 import WidgetKit

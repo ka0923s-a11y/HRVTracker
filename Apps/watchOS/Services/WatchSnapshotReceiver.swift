@@ -1,9 +1,10 @@
 import Foundation
-import WatchConnectivity
+@preconcurrency import WatchConnectivity
 import HRVTrackerCore
 
+@MainActor
 final class WatchSnapshotReceiver: NSObject, WCSessionDelegate {
-    var onSnapshot: (@MainActor (HRVSnapshot) -> Void)?
+    var onSnapshot: ((HRVSnapshot) -> Void)?
 
     override init() {
         super.init()
@@ -19,19 +20,18 @@ final class WatchSnapshotReceiver: NSObject, WCSessionDelegate {
         try? WCSession.default.updateApplicationContext(["snapshot": data])
     }
 
-    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        if activationState == .activated, let snapshot = SnapshotStore().load() {
-            send(snapshot: snapshot)
+    nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        guard activationState == .activated, let snapshot = SnapshotStore().load() else { return }
+        Task { @MainActor in
+            self.send(snapshot: snapshot)
         }
     }
 
-    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         guard let data = applicationContext["snapshot"] as? Data,
               let snapshot = try? JSONDecoder.hrvDecoder.decode(HRVSnapshot.self, from: data) else { return }
-        DispatchQueue.main.async { [weak self] in
-            MainActor.assumeIsolated {
-                self?.onSnapshot?(snapshot)
-            }
+        Task { @MainActor in
+            self.onSnapshot?(snapshot)
         }
     }
 }
