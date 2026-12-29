@@ -88,7 +88,7 @@ struct SettingsView: View {
                     Button("オンボーディングを再表示") {
                         hasCompletedOnboarding = false
                     }
-                    ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData, includeMetrics: morningNotificationIncludesMetrics)) {
+                    ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
                         Label("CSVファイルを共有", systemImage: "square.and.arrow.up")
                     }
                     Button("アプリ内キャッシュを削除", role: .destructive) {
@@ -103,6 +103,11 @@ struct SettingsView: View {
                     Label("解析はデバイス上で完結", systemImage: "lock.shield.fill")
                     Label("外部サーバーへ健康データを送信しない設計", systemImage: "network.slash")
                     Label("HealthKitの生データはCSV共有時のみ日別集計として出力", systemImage: "doc.plaintext")
+                    Label("通知の数値表示は標準オフ", systemImage: "bell.badge")
+                    Label("ウィジェットは追加した画面にHRV等を表示", systemImage: "rectangle.on.rectangle")
+                    Text("データが外に見える主な場所は、自分で有効にした通知・追加したウィジェット/コンプリケーション・共有したCSV/レポートです。共有ファイルには健康関連の集計値が含まれるため、共有先での保管に注意してください。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
 
                 Section("アプリについて") {
