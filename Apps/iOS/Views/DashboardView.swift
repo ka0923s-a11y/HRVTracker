@@ -142,8 +142,7 @@ struct DashboardView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(10)
-                .background(Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .compactCard(padding: 10, accent: HRVTheme.cyan)
                 VStack(spacing: 8) {
                     Button {
                         Task { await model.requestAccessAndRefresh() }

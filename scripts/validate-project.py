@@ -172,6 +172,14 @@ for swift_file in (ROOT / "Apps/iOS").rglob("*.swift"):
         if "ExportService.markdownReportFile" in line and "includeMetrics:" in line:
             fail(f"{swift_file.relative_to(ROOT)}:{line_number} passes includeMetrics to markdownReportFile")
 
+# Regression guard for the premium design system: app/extension card surfaces should
+# use premiumCard/compactCard rather than one-off translucent white or primary fills.
+for source_dir in ["Apps", "Extensions"]:
+    for swift_file in (ROOT / source_dir).rglob("*.swift"):
+        for line_number, line in enumerate(swift_file.read_text().splitlines(), start=1):
+            if re.search(r"\.background\(Color\.(white|primary)\.opacity", line):
+                fail(f"{swift_file.relative_to(ROOT)}:{line_number} uses a one-off translucent card background")
+
 if (ROOT / ".github/workflows").exists():
     fail("GitHub Actions workflows are explicitly prohibited for this project")
 
