@@ -26,6 +26,20 @@ struct WatchDetailView: View {
                 .padding(10)
                 .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
 
+                if !unavailableMetricNames.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label("一部の指標は前回値", systemImage: "arrow.triangle.2.circlepath.circle.fill")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(HRVTheme.amber)
+                        Text(unavailableMetricNames.joined(separator: "・"))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
+                }
+
                 VStack(spacing: 7) {
                     DetailLine(title: "睡眠との関係", value: correlation(model.snapshot.analysis.sleepCorrelation))
                     DetailLine(title: "心拍との関係", value: correlation(model.snapshot.analysis.restingHeartRateCorrelation))
@@ -44,6 +58,10 @@ struct WatchDetailView: View {
             }
             .padding(.horizontal, 4)
         }
+    }
+
+    private var unavailableMetricNames: [String] {
+        (model.snapshot.unavailableMetrics ?? []).map(\.displayName)
     }
 
     private var qualityColor: Color {
