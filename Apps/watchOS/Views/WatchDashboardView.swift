@@ -33,6 +33,8 @@ struct WatchDashboardView: View {
                         Text(HRVFormatting.milliseconds(model.snapshot.analysis.latestMilliseconds))
                             .font(.system(.title2, design: .rounded, weight: .bold))
                             .foregroundStyle(HRVTheme.mint)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
                         Text("最新HRV・28日差 \(HRVFormatting.percent(model.snapshot.analysis.deltaPercent))")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
@@ -53,7 +55,7 @@ struct WatchDashboardView: View {
                         .foregroundStyle(latestMeasurementIsStale ? HRVTheme.amber : Color.secondary)
                 }
                 HStack(spacing: 7) {
-                    WatchPill(title: "睡眠", value: model.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) + "h" } ?? "—")
+                    WatchPill(title: "睡眠", value: model.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) + "時間" } ?? "—")
                     WatchPill(title: "安静時", value: model.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " 拍/分" } ?? "—")
                 }
                 Button {
@@ -88,6 +90,8 @@ private struct WatchPill: View {
         VStack(spacing: 2) {
             Text(value)
                 .font(.caption.monospacedDigit().weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Text(title)
                 .font(.system(size: 9))
                 .foregroundStyle(.secondary)
