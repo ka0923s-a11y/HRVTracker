@@ -107,10 +107,13 @@ final class WatchViewModel: ObservableObject {
     }
 
     private func apply(_ refreshed: HRVSnapshot) {
+        let shouldReloadComplications = !refreshed.hasSameWidgetContent(as: snapshot)
         withAnimation(reduceMotionEnabled ? nil : .easeInOut(duration: 0.25)) {
             snapshot = refreshed
         }
         snapshotStore.save(refreshed)
-        WidgetCenter.shared.reloadAllTimelines()
+        if shouldReloadComplications {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
     }
 }
