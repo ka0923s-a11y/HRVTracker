@@ -675,6 +675,32 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
 
+    func testMergedSnapshotRegeneratesInsightsWithMetricHistoryContext() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        let series = (1...5).map { offset in
+            MetricPoint(date: calendar.date(byAdding: .day, value: -offset, to: today)!, value: 50)
+        } + [MetricPoint(date: today, value: 56)]
+        var analysis = HRVAnalysis(sampleCount: 4, dayCount: 4)
+        analysis.latestMilliseconds = 40
+        analysis.deltaPercent = -10
+        analysis.recoveryScore = 40
+        let day = DailyHRV(date: today, mean: 40, minimum: 38, maximum: 42, sampleCount: 2)
+        let refreshed = HRVSnapshot(
+            generatedAt: reference,
+            analysis: analysis,
+            daily: [day],
+            restingHeartRate: 56,
+            restingHeartRateSeries: series
+        )
+
+        let merged = refreshed.fillingUnavailableMetrics(from: refreshed, unavailableMetrics: [])
+
+        XCTAssertTrue(merged.insights.contains { $0.title == "安静時心拍も高め" })
+    }
+
     func testSuccessfulEmptyRefreshClearsCachedHRVAndMetrics() {
         let cached = SampleData.snapshot
         let emptyRefresh = AnalyticsEngine.makeSnapshot(samples: [], restingHeartRateSeries: [], sleepNights: [])

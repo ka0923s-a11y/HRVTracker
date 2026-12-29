@@ -442,7 +442,15 @@ public extension HRVSnapshot {
         } else {
             merged.analysis.restingHeartRateCorrelation = nil
         }
-        merged.insights = AnalyticsEngine.insights(for: merged.analysis, sleepHours: merged.sleepHours, restingHeartRate: merged.restingHeartRate, daily: daily, referenceDate: generatedAt)
+        merged.insights = AnalyticsEngine.insights(
+            for: merged.analysis,
+            sleepHours: merged.sleepHours,
+            restingHeartRate: merged.restingHeartRate,
+            daily: merged.daily,
+            restingHeartRateSeries: merged.restingHeartRateSeries,
+            sleepNights: merged.sleepNights,
+            referenceDate: generatedAt
+        )
         return merged
     }
 
