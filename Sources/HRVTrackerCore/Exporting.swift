@@ -2,13 +2,14 @@ import Foundation
 
 public enum HRVExport {
     public static func csv(snapshot: HRVSnapshot, isDemoData: Bool = false, timeZone: TimeZone = .current) -> String {
+        let aggregationTimeZone = snapshot.aggregationTimeZoneIdentifier.flatMap(TimeZone.init(identifier:)) ?? timeZone
         var rows = ["date,mean_ms,min_ms,max_ms,sample_count,morning_mean_ms,measurement_mode,data_mode,timezone,generated_at_utc"]
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
+        calendar.timeZone = aggregationTimeZone
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = timeZone
+        formatter.timeZone = aggregationTimeZone
         formatter.dateFormat = "yyyy-MM-dd"
         let posix = Locale(identifier: "en_US_POSIX")
         let isoFormatter = ISO8601DateFormatter()
@@ -26,7 +27,7 @@ public enum HRVExport {
                 morning,
                 day.morningMean == nil ? "all_day" : "morning",
                 isDemoData ? "demo" : "measured",
-                timeZone.identifier,
+                aggregationTimeZone.identifier,
                 generatedAtUTC
             ].joined(separator: ","))
         }
@@ -60,7 +61,7 @@ public enum HRVExport {
 
         ## エクスポート情報
         - 生成日時（UTC）: \(isoFormatter.string(from: snapshot.generatedAt))
-        - タイムゾーン: \(TimeZone.current.identifier)
+        - タイムゾーン: \(snapshot.aggregationTimeZoneIdentifier ?? TimeZone.current.identifier)
         - 集計期間: \(firstRecordDate.map { HRVFormatting.dayDate($0) } ?? "—") 〜 \(lastRecordDate.map { HRVFormatting.dayDate($0) } ?? "—")
         - CSVの空欄: 午前帯の記録がない日の `morning_mean_ms` は空欄です
         - 注意: 共有ファイルには健康関連の集計値が含まれます。共有先での保管・転送に注意してください

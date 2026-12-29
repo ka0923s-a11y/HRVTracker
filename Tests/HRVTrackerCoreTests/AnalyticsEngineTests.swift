@@ -898,6 +898,35 @@ final class AnalyticsEngineTests: XCTestCase {
 
 
 
+
+    func testSnapshotStoresAggregationTimeZone() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+
+        let snapshot = AnalyticsEngine.makeSnapshot(samples: [], calendar: calendar)
+
+        XCTAssertEqual(snapshot.aggregationTimeZoneIdentifier, "Asia/Tokyo")
+    }
+
+    func testCSVAndReportUseSnapshotAggregationTimeZoneAfterTravel() {
+        var tokyo = Calendar(identifier: .gregorian)
+        tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        let dayStart = tokyo.date(from: DateComponents(year: 2024, month: 3, day: 2))!
+        let snapshot = HRVSnapshot(
+            analysis: HRVAnalysis(),
+            daily: [DailyHRV(date: dayStart, mean: 55, minimum: 48, maximum: 62, sampleCount: 3)],
+            aggregationTimeZoneIdentifier: "Asia/Tokyo"
+        )
+
+        let csv = HRVExport.csv(snapshot: snapshot, timeZone: TimeZone(identifier: "America/Los_Angeles")!)
+        let report = HRVExport.analysisMarkdown(snapshot: snapshot)
+
+        XCTAssertTrue(csv.contains("2024-03-02,"))
+        XCTAssertTrue(csv.contains("Asia/Tokyo"))
+        XCTAssertFalse(csv.contains("America/Los_Angeles"))
+        XCTAssertTrue(report.contains("タイムゾーン: Asia/Tokyo"))
+    }
+
     func testCSVExportPreservesAggregationDayAcrossTimeZoneChange() {
         var tokyo = Calendar(identifier: .gregorian)
         tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo")!
@@ -1074,6 +1103,7 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(decoded.daily.count, original.daily.count)
         XCTAssertEqual(decoded.workoutMinutes7, original.workoutMinutes7)
         XCTAssertEqual(decoded.analysis.dataQualityScore, original.analysis.dataQualityScore)
+        XCTAssertEqual(decoded.aggregationTimeZoneIdentifier, original.aggregationTimeZoneIdentifier)
     }
 
     func testUserFacingFormattingUsesJapaneseUnits() {

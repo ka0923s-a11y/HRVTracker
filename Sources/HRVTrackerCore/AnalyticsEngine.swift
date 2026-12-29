@@ -572,6 +572,7 @@ public enum AnalyticsEngine {
             workoutMinutes7: workoutMinutes7,
             restingHeartRateSeries: restingHeartRateSeries,
             sleepNights: sleepNights,
+            aggregationTimeZoneIdentifier: calendar.timeZone.identifier,
             insights: insights(for: analysis, sleepHours: sleepHours, restingHeartRate: restingHeartRate, daily: daily, restingHeartRateSeries: restingHeartRateSeries, sleepNights: sleepNights, referenceDate: referenceDate, calendar: calendar)
         )
     }

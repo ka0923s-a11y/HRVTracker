@@ -1,6 +1,11 @@
 import Foundation
 import HRVTrackerCore
 
+private enum MetricOutcome<T: Sendable>: Sendable {
+    case success(T)
+    case failure
+}
+
 public enum HealthSnapshotBuilder {
     public static func makeSnapshot(service: any HealthDataServicing, days: Int = 180) async throws -> HRVSnapshotFetchResult {
         async let samplesFetch = service.fetchHRVSamples(days: days)
@@ -70,11 +75,11 @@ public enum HealthSnapshotBuilder {
         return HRVSnapshotFetchResult(snapshot: snapshot, unavailableMetrics: unavailableMetrics)
     }
 
-    private static func outcome<T>(_ operation: @Sendable () async throws -> T) async -> Result<T, Error> {
+    private static func outcome<T: Sendable>(_ operation: @Sendable () async throws -> T) async -> MetricOutcome<T> {
         do {
             return .success(try await operation())
         } catch {
-            return .failure(error)
+            return .failure
         }
     }
 }

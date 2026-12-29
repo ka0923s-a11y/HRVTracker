@@ -387,6 +387,8 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
     public var sleepNights: [SleepNight]?
     /// Metrics whose latest HealthKit fetch failed. Values shown for them may be cached fallback values.
     public var unavailableMetrics: [SnapshotMetricKind]?
+    /// Time zone used when the HRV samples were grouped into calendar days.
+    public var aggregationTimeZoneIdentifier: String?
     public var insights: [Insight]
 
     public init(
@@ -401,6 +403,7 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
         restingHeartRateSeries: [MetricPoint]? = nil,
         sleepNights: [SleepNight]? = nil,
         unavailableMetrics: [SnapshotMetricKind]? = nil,
+        aggregationTimeZoneIdentifier: String? = nil,
         insights: [Insight] = []
     ) {
         self.generatedAt = generatedAt
@@ -414,6 +417,7 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
         self.restingHeartRateSeries = restingHeartRateSeries
         self.sleepNights = sleepNights
         self.unavailableMetrics = unavailableMetrics
+        self.aggregationTimeZoneIdentifier = aggregationTimeZoneIdentifier
         self.insights = insights
     }
 }

@@ -67,7 +67,8 @@ final class AppViewModel: ObservableObject {
             loadCachedSnapshot()
         }
         let refreshThreshold = snapshot.analysis.hasData ? maximumAge : min(maximumAge, 5 * 60)
-        guard Date().timeIntervalSince(snapshot.generatedAt) >= refreshThreshold else { return }
+        let timeZoneChanged = (snapshot.aggregationTimeZoneIdentifier ?? "") != TimeZone.current.identifier
+        guard timeZoneChanged || Date().timeIntervalSince(snapshot.generatedAt) >= refreshThreshold else { return }
         await refresh()
     }
 
