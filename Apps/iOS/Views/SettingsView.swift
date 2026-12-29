@@ -21,6 +21,7 @@ struct SettingsView: View {
                 VStack(spacing: 18) {
                     healthKitCard
                     notificationCard
+                    widgetGuideCard
                     appearanceCard
                     dataCard
                     privacyCard
@@ -111,6 +112,22 @@ struct SettingsView: View {
             Text("選んだ時刻に最新データの確認を促します。数値表示を有効にすると直近の更新時点の回復スコアとHRVが通知本文に含まれ、ロック画面では見られる可能性があります。通知が許可されない場合は「アプリ設定を開く」から有効にしてください。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var widgetGuideCard: some View {
+        SettingsCard(title: "ウィジェット", systemImage: "rectangle.on.rectangle.angled", tint: HRVTheme.cyan) {
+            Text("ホーム画面4種類・ロック画面1種類・Apple Watchコンプリケーション4種類を用意しています。追加後はアプリやウィジェットの更新ボタンで最新化できます。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            WidgetGuideRow(number: 1, title: "ホーム画面", detail: "ホーム画面を長押し → 左上の「+」→ HRVTrackerを検索 → 回復・ベースライン・詳細・ウェルネスから選ぶ")
+            WidgetGuideRow(number: 2, title: "ロック画面", detail: "ロック画面を長押し →「カスタマイズ」→ ウィジェット領域 → HRVTrackerを選ぶ")
+            WidgetGuideRow(number: 3, title: "Apple Watch", detail: "文字盤を長押し →「編集」→ コンプリケーション → HRVTrackerを選ぶ")
+            Text("ウィジェットはデバイス上の共有キャッシュを使います。通知と同様、ロック画面では最新の健康指標が見られる場合があります。")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -234,6 +251,32 @@ struct SettingsView: View {
                 }
             }
         )
+    }
+}
+
+
+private struct WidgetGuideRow: View {
+    let number: Int
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Text("\(number)")
+                .font(.caption.monospacedDigit().weight(.bold))
+                .foregroundStyle(HRVTheme.onAccent)
+                .frame(width: 22, height: 22)
+                .background(HRVTheme.cyan, in: Circle())
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
