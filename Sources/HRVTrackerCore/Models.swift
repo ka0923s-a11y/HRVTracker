@@ -49,6 +49,7 @@ public struct SleepNight: Codable, Hashable, Identifiable, Sendable {
 public struct DailyHRV: Codable, Hashable, Identifiable, Sendable {
     public var id: UUID
     public var date: Date
+    public var dayKey: String?
     public var mean: Double
     public var minimum: Double
     public var maximum: Double
@@ -59,9 +60,10 @@ public struct DailyHRV: Codable, Hashable, Identifiable, Sendable {
         morningMean ?? mean
     }
 
-    public init(id: UUID = UUID(), date: Date, mean: Double, minimum: Double, maximum: Double, sampleCount: Int, morningMean: Double? = nil) {
+    public init(id: UUID = UUID(), date: Date, dayKey: String? = nil, mean: Double, minimum: Double, maximum: Double, sampleCount: Int, morningMean: Double? = nil) {
         self.id = id
         self.date = date
+        self.dayKey = dayKey
         self.mean = mean
         self.minimum = minimum
         self.maximum = maximum

@@ -1,6 +1,13 @@
 import Foundation
 
 public enum AnalyticsEngine {
+    public static func isoDayKey(for date: Date, calendar: Calendar = .current) -> String {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        let components = gregorian.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
+    }
+
     public static func dailyAggregates(from samples: [HRVSample], calendar: Calendar = .current) -> [DailyHRV] {
         let grouped = Dictionary(grouping: samples) { calendar.startOfDay(for: $0.date) }
         return grouped.map { date, daySamples in
@@ -11,6 +18,7 @@ public enum AnalyticsEngine {
             }.map(\.milliseconds)
             return DailyHRV(
                 date: date,
+                dayKey: isoDayKey(for: date, calendar: calendar),
                 mean: Statistics.mean(values) ?? 0,
                 minimum: values.min() ?? 0,
                 maximum: values.max() ?? 0,

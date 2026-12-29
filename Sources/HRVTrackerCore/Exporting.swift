@@ -15,7 +15,7 @@ public enum HRVExport {
         for day in snapshot.daily {
             let morning = day.morningMean.map { String(format: "%.2f", locale: posix, $0) } ?? ""
             rows.append([
-                formatter.string(from: day.date),
+                day.dayKey ?? formatter.string(from: day.date),
                 String(format: "%.2f", locale: posix, day.mean),
                 String(format: "%.2f", locale: posix, day.minimum),
                 String(format: "%.2f", locale: posix, day.maximum),

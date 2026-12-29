@@ -356,6 +356,23 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
 
+
+    func testCSVExportPreservesAggregationDayAcrossTimeZoneChange() {
+        var tokyo = Calendar(identifier: .gregorian)
+        tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        let tokyoDayStart = tokyo.date(from: DateComponents(year: 2024, month: 3, day: 2))!
+        let sample = HRVSample(date: tokyoDayStart.addingTimeInterval(12 * 3_600), milliseconds: 55)
+        guard let aggregate = AnalyticsEngine.dailyAggregates(from: [sample], calendar: tokyo).first else {
+            XCTFail("Expected aggregate")
+            return
+        }
+        let snapshot = HRVSnapshot(analysis: HRVAnalysis(), daily: [aggregate])
+
+        let csv = HRVExport.csv(snapshot: snapshot, timeZone: TimeZone(identifier: "America/Los_Angeles")!)
+
+        XCTAssertTrue(csv.contains("2024-03-02,"))
+    }
+
     func testCSVExportUsesCalendarDateAndMachineStableDecimals() {
         var calendar = Calendar(identifier: .gregorian)
         let timeZone = TimeZone(identifier: "Asia/Tokyo")!
