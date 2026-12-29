@@ -755,6 +755,20 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(distribution[0].mean, 60)
     }
 
+    func testMeasurementSourceDistributionUsesDeterministicNameForSameTimestamp() {
+        let recordedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let samples = [
+            HRVSample(date: recordedAt, milliseconds: 50, sourceName: "Watch B", sourceIdentifier: "device.one"),
+            HRVSample(date: recordedAt, milliseconds: 60, sourceName: "Watch A", sourceIdentifier: "device.one")
+        ]
+
+        let forward = AnalyticsEngine.measurementSourceDistribution(samples: samples)
+        let reversed = AnalyticsEngine.measurementSourceDistribution(samples: Array(samples.reversed()))
+
+        XCTAssertEqual(forward.first?.sourceName, "Watch A")
+        XCTAssertEqual(reversed.first?.sourceName, "Watch A")
+    }
+
     func testMeasurementConsistencyDetectsMixedMorningAndAllDayComparisons() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

@@ -330,7 +330,7 @@ public enum AnalyticsEngine {
             }
             group.count += 1
             group.total += sample.milliseconds
-            if sample.date >= group.latestAt {
+            if sample.date > group.latestAt || (sample.date == group.latestAt && sourceName < group.latestName) {
                 group.latestAt = sample.date
                 group.latestName = sourceName
             }
