@@ -23,6 +23,10 @@ public enum HRVTheme {
         )
     }
 
+    public static var widgetBackground: Color {
+        adaptiveColor(light: (0.93, 0.98, 0.97), dark: (0.04, 0.10, 0.13))
+    }
+
     public static var cardBackground: Color {
         #if os(watchOS)
         Color.white.opacity(0.10)

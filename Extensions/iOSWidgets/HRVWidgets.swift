@@ -1,6 +1,7 @@
 import WidgetKit
 import SwiftUI
 import HRVTrackerCore
+import HRVTrackerUI
 
 struct RecoveryWidget: Widget {
     let kind = "HRVRecoveryWidget"
@@ -8,7 +9,7 @@ struct RecoveryWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: HRVWidgetProvider()) { entry in
             RecoveryWidgetView(entry: entry)
-                .containerBackground(Color(red: 0.04, green: 0.10, blue: 0.13), for: .widget)
+                .containerBackground(HRVTheme.widgetBackground, for: .widget)
         }
         .configurationDisplayName("回復スコア")
         .description("今日の回復状態をひと目で確認")
@@ -22,7 +23,7 @@ struct BaselineWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: HRVWidgetProvider()) { entry in
             BaselineWidgetView(entry: entry)
-                .containerBackground(Color(red: 0.04, green: 0.10, blue: 0.13), for: .widget)
+                .containerBackground(HRVTheme.widgetBackground, for: .widget)
         }
         .configurationDisplayName("HRVベースライン")
         .description("最新HRV、28日差、14日スパークライン")
@@ -36,7 +37,7 @@ struct DetailWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: HRVWidgetProvider()) { entry in
             DetailWidgetView(entry: entry)
-                .containerBackground(Color(red: 0.04, green: 0.10, blue: 0.13), for: .widget)
+                .containerBackground(HRVTheme.widgetBackground, for: .widget)
         }
         .configurationDisplayName("HRV詳細")
         .description("回復スコア、HRV、睡眠、30日推移を表示")
@@ -50,7 +51,7 @@ struct WellnessWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: HRVWidgetProvider()) { entry in
             WellnessWidgetView(entry: entry)
-                .containerBackground(Color(red: 0.04, green: 0.10, blue: 0.13), for: .widget)
+                .containerBackground(HRVTheme.widgetBackground, for: .widget)
         }
         .configurationDisplayName("コンディション")
         .description("睡眠、安静時心拍、運動時間、データ信頼性を表示")
