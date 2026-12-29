@@ -48,6 +48,11 @@ public enum HRVExport {
         let bedtimeVariability = AnalyticsEngine.bedtimeVariabilityMinutes(sleepNights: recentSleep)
         let sleepDurationVariability = AnalyticsEngine.sleepDurationVariabilityHours(sleepNights: recentSleep)
         let latestSleep = recentSleep.last
+        let latestSleepRecordDate = snapshot.sleepNights?
+            .filter { $0.hours.isFinite && $0.hours > 0 && $0.end > $0.start }
+            .map(\.end)
+            .max()
+        let latestRestingHeartRateDate = AnalyticsEngine.latestMetricPoint(snapshot.restingHeartRateSeries ?? [])?.date
         let orderedDaily = snapshot.daily.sorted { $0.date < $1.date }
         let firstRecordDate = orderedDaily.first?.date
         let lastRecordDate = orderedDaily.last?.date
@@ -123,7 +128,9 @@ public enum HRVExport {
         - 睡眠相関: \(analysis.sleepCorrelation.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—")
         - 安静時心拍相関: \(analysis.restingHeartRateCorrelation.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—")
         - 昨夜の睡眠: \(metricText(HRVFormatting.hours(snapshot.sleepHours), hasValue: snapshot.sleepHours != nil, unavailable: snapshot.isMetricUnavailable(.sleepHours)))
+        - 睡眠の最新記録: \(HRVFormatting.compactDate(latestSleepRecordDate))
         - 安静時心拍: \(metricText(snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " 拍/分" }, hasValue: snapshot.restingHeartRate != nil, unavailable: snapshot.isMetricUnavailable(.restingHeartRate)))
+        - 安静時心拍の最新記録: \(HRVFormatting.compactDate(latestRestingHeartRateDate))
         - 呼吸数: \(metricText(snapshot.respiratoryRate.map { $0.formatted(.number.precision(.fractionLength(1))) + " 回/分" }, hasValue: snapshot.respiratoryRate != nil, unavailable: snapshot.isMetricUnavailable(.respiratoryRate)))
         - 7日運動時間: \(metricText(snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分" }, hasValue: snapshot.workoutMinutes7 != nil, unavailable: snapshot.isMetricUnavailable(.workoutMinutes)))
         - 7日マインドフルネス: \(metricText(snapshot.mindfulMinutes.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分" }, hasValue: snapshot.mindfulMinutes != nil, unavailable: snapshot.isMetricUnavailable(.mindfulMinutes)))

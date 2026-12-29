@@ -191,11 +191,14 @@ public enum AnalyticsEngine {
         return Statistics.standardDeviation(recent.map(\.hours))
     }
 
-    public static func latestMetricValue(_ series: [MetricPoint]) -> Double? {
+    public static func latestMetricPoint(_ series: [MetricPoint]) -> MetricPoint? {
         series
             .filter { $0.value.isFinite && $0.value > 0 }
-            .max { $0.date < $1.date }?
-            .value
+            .max { $0.date < $1.date }
+    }
+
+    public static func latestMetricValue(_ series: [MetricPoint]) -> Double? {
+        latestMetricPoint(series)?.value
     }
 
     public static func latestSleepHours(sleepNights: [SleepNight], wakeDayContaining referenceDate: Date, calendar: Calendar = .current) -> Double? {

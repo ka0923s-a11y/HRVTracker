@@ -331,31 +331,46 @@ struct DashboardView: View {
     }
 
     private var sleepMetricDetail: String {
+        let freshness = metricRecordSuffix(latestSleepRecordEnd)
         if model.snapshot.isMetricUnavailable(.sleepHours) {
-            return model.snapshot.sleepHours == nil ? "直前の更新で取得失敗" : "取得失敗・前回値を表示"
+            return (model.snapshot.sleepHours == nil ? "直前の更新で取得失敗" : "取得失敗・前回値を表示") + freshness
         }
-        guard let hours = model.snapshot.sleepHours else { return "昨夜の記録なし" }
+        guard let hours = model.snapshot.sleepHours else { return "昨夜の記録なし" + freshness }
         guard let baseline = AnalyticsEngine.previousSleepBaseline(sleepNights: model.snapshot.sleepNights ?? [], latestHours: hours) else {
-            return "昨夜の推定睡眠時間"
+            return "昨夜の推定睡眠時間" + freshness
         }
         let delta = hours - baseline
         let sign = delta >= 0 ? "+" : ""
-        return "7夜平均比 " + sign + delta.formatted(.number.precision(.fractionLength(0...1))) + " 時間"
+        return "7夜平均比 " + sign + delta.formatted(.number.precision(.fractionLength(0...1))) + " 時間" + freshness
     }
 
     private var restingHeartRateMetricDetail: String {
-        if model.snapshot.isMetricUnavailable(.restingHeartRate) {
-            return model.snapshot.restingHeartRate == nil ? "直前の更新で取得失敗" : "取得失敗・前回値を表示"
-        }
-        guard let restingHeartRate = model.snapshot.restingHeartRate else { return "直近14日の記録なし" }
         let series = model.snapshot.restingHeartRateSeries ?? []
-        guard let latestMetricDate = series.map(\.date).max(),
+        let latestPoint = AnalyticsEngine.latestMetricPoint(series)
+        let freshness = metricRecordSuffix(latestPoint?.date)
+        if model.snapshot.isMetricUnavailable(.restingHeartRate) {
+            return (model.snapshot.restingHeartRate == nil ? "直前の更新で取得失敗" : "取得失敗・前回値を表示") + freshness
+        }
+        guard let restingHeartRate = model.snapshot.restingHeartRate else { return "直近14日の記録なし" + freshness }
+        guard let latestMetricDate = latestPoint?.date,
               let baseline = AnalyticsEngine.dailyMeanMetricBaseline(from: series, endingAt: latestMetricDate) else {
-            return "直近14日の最新値"
+            return "直近14日の最新値" + freshness
         }
         let delta = restingHeartRate - baseline
         let sign = delta >= 0 ? "+" : ""
-        return "14日平均比 " + sign + delta.formatted(.number.precision(.fractionLength(0...1))) + " 拍/分"
+        return "14日平均比 " + sign + delta.formatted(.number.precision(.fractionLength(0...1))) + " 拍/分" + freshness
+    }
+
+    private var latestSleepRecordEnd: Date? {
+        model.snapshot.sleepNights?
+            .filter { $0.hours.isFinite && $0.hours > 0 && $0.end > $0.start }
+            .map(\.end)
+            .max()
+    }
+
+    private func metricRecordSuffix(_ date: Date?) -> String {
+        guard let date else { return "" }
+        return "・最新 " + date.formatted(.dateTime.month().day().hour().minute())
     }
 
     private var baselineRecordCount: Int {

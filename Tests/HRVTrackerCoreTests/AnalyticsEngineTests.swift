@@ -1094,7 +1094,9 @@ final class AnalyticsEngineTests: XCTestCase {
             daily: [
                 DailyHRV(date: yesterday, mean: 48, minimum: 44, maximum: 52, sampleCount: 1),
                 DailyHRV(date: today, mean: 51, minimum: 47, maximum: 55, sampleCount: 2, morningMean: 53)
-            ]
+            ],
+            restingHeartRateSeries: [MetricPoint(date: today, value: 55)],
+            sleepNights: [SleepNight(start: yesterday, end: today, hours: 7.2)]
         )
 
         let report = HRVExport.analysisMarkdown(snapshot: snapshot)
@@ -1113,6 +1115,8 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("午前優先と全日平均の混在: あり"))
         XCTAssertTrue(report.contains("相関係数は因果関係を示しません"))
         XCTAssertTrue(report.contains("タイムゾーンに基づきます"))
+        XCTAssertTrue(report.contains("睡眠の最新記録:"))
+        XCTAssertTrue(report.contains("安静時心拍の最新記録:"))
     }
 
 

@@ -61,6 +61,8 @@ struct WatchDetailView: View {
                     DetailLine(title: "就寝ばらつき", value: bedtimeVariabilityText)
                     DetailLine(title: "睡眠時間ばらつき", value: sleepDurationVariabilityText)
                     DetailLine(title: "心拍との関係", value: correlation(model.snapshot.analysis.restingHeartRateCorrelation))
+                    DetailLine(title: "睡眠記録", value: shortRecordText(latestSleepRecordEnd))
+                    DetailLine(title: "心拍記録", value: shortRecordText(AnalyticsEngine.latestMetricPoint(model.snapshot.restingHeartRateSeries ?? [])?.date))
                     DetailLine(title: "運動/7日", value: model.snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + "分" } ?? "—")
                     DetailLine(title: "呼吸数", value: model.snapshot.respiratoryRate.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "—")
                 }
@@ -83,6 +85,18 @@ struct WatchDetailView: View {
 
     private var unavailableMetricNames: [String] {
         (model.snapshot.unavailableMetrics ?? []).map(\.displayName)
+    }
+
+    private var latestSleepRecordEnd: Date? {
+        model.snapshot.sleepNights?
+            .filter { $0.hours.isFinite && $0.hours > 0 && $0.end > $0.start }
+            .map(\.end)
+            .max()
+    }
+
+    private func shortRecordText(_ date: Date?) -> String {
+        guard let date else { return "—" }
+        return date.formatted(.dateTime.month().day().hour().minute())
     }
 
     private var trainingHint: String {
