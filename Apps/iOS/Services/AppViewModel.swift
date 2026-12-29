@@ -37,7 +37,7 @@ final class AppViewModel: ObservableObject {
     func loadCachedSnapshot() {
         if usesDemoData {
             snapshot = SampleData.snapshot
-        } else if let cached = snapshotStore.load() {
+        } else if let cached = snapshotStore.load(), cached.generatedAt > snapshot.generatedAt {
             snapshot = cached
         }
     }

@@ -27,7 +27,7 @@ final class WatchViewModel: ObservableObject {
     }
 
     func loadCachedSnapshot() {
-        if let cached = snapshotStore.load() {
+        if let cached = snapshotStore.load(), cached.generatedAt > snapshot.generatedAt {
             snapshot = cached
         }
     }
