@@ -6,7 +6,7 @@ public enum SampleData {
         for dayOffset in stride(from: days - 1, through: 0, by: -1) {
             guard let day = calendar.date(byAdding: .day, value: -dayOffset, to: calendar.startOfDay(for: referenceDate)) else { continue }
             let wave = sin(Double(dayOffset) / 4.3) * 8
-            let recoveryDip = dayOffset == 2 ? -16 : 0
+            let recoveryDip: Double = dayOffset == 2 ? -16 : 0
             let base = 58 + wave + recoveryDip + Double((dayOffset * 7) % 5)
             for index in 0..<3 {
                 let hour = [5, 7, 22][index]
