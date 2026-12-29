@@ -72,6 +72,28 @@ public struct DailyHRV: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
+
+public struct MeasurementConsistency: Codable, Hashable, Sendable {
+    public var recordedDayCount: Int
+    public var morningDayCount: Int
+    public var mixedMeasurementModes: Bool
+    public var latestUsesMorningMeasurement: Bool?
+    public var averageSamplesPerRecordedDay: Double?
+
+    public init(recordedDayCount: Int, morningDayCount: Int, mixedMeasurementModes: Bool, latestUsesMorningMeasurement: Bool?, averageSamplesPerRecordedDay: Double?) {
+        self.recordedDayCount = recordedDayCount
+        self.morningDayCount = morningDayCount
+        self.mixedMeasurementModes = mixedMeasurementModes
+        self.latestUsesMorningMeasurement = latestUsesMorningMeasurement
+        self.averageSamplesPerRecordedDay = averageSamplesPerRecordedDay
+    }
+
+    public var morningCoverage: Double? {
+        guard recordedDayCount > 0 else { return nil }
+        return Double(morningDayCount) / Double(recordedDayCount)
+    }
+}
+
 public enum TrendDirection: String, Codable, Sendable {
     case rising
     case stable

@@ -43,6 +43,20 @@ public enum AnalyticsEngine {
         return dates
     }
 
+    public static func measurementConsistency(daily: [DailyHRV], withinDays days: Int = 14, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> MeasurementConsistency {
+        let window = windowedDaily(daily, withinDays: days, endingAt: referenceDate, calendar: calendar)
+        let morningCount = window.filter { $0.morningMean != nil }.count
+        let modes = Set(window.map { $0.morningMean != nil })
+        let totalSamples = window.reduce(0) { $0 + $1.sampleCount }
+        return MeasurementConsistency(
+            recordedDayCount: window.count,
+            morningDayCount: morningCount,
+            mixedMeasurementModes: modes.count > 1,
+            latestUsesMorningMeasurement: window.last.map { $0.morningMean != nil },
+            averageSamplesPerRecordedDay: window.isEmpty ? nil : Double(totalSamples) / Double(window.count)
+        )
+    }
+
     public static func windowedDaily(_ daily: [DailyHRV], withinDays days: Int, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> [DailyHRV] {
         let endDay = calendar.startOfDay(for: referenceDate)
         guard let unnormalizedStartDay = calendar.date(byAdding: .day, value: -(days - 1), to: endDay) else { return [] }

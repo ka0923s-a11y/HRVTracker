@@ -124,6 +124,28 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
 
+
+    func testMeasurementConsistencyDetectsMixedMorningAndAllDayComparisons() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let yesterday = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -1, to: reference)!)
+        let today = calendar.startOfDay(for: reference)
+        let daily = [
+            DailyHRV(date: yesterday, mean: 48, minimum: 44, maximum: 52, sampleCount: 1),
+            DailyHRV(date: today, mean: 51, minimum: 47, maximum: 55, sampleCount: 2, morningMean: 53)
+        ]
+
+        let consistency = AnalyticsEngine.measurementConsistency(daily: daily, withinDays: 14, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(consistency.recordedDayCount, 2)
+        XCTAssertEqual(consistency.morningDayCount, 1)
+        XCTAssertTrue(consistency.mixedMeasurementModes)
+        XCTAssertEqual(consistency.latestUsesMorningMeasurement, true)
+        XCTAssertEqual(consistency.averageSamplesPerRecordedDay ?? 0, 1.5, accuracy: 0.001)
+        XCTAssertEqual(consistency.morningCoverage ?? 0, 0.5, accuracy: 0.001)
+    }
+
     func testScoreBreakdownExplainsRecoveryScore() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

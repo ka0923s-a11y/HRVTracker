@@ -23,6 +23,7 @@ struct AnalyticsView: View {
                     detailGrid
                     if analysis.hasData {
                         scoreBreakdownSection
+                        measurementConsistencySection
                     }
                     dataQualitySection
                     correlationSection
@@ -41,6 +42,10 @@ struct AnalyticsView: View {
 
     private var distributionDaily: [DailyHRV] {
         AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 30)
+    }
+
+    private var measurementConsistency: MeasurementConsistency {
+        AnalyticsEngine.measurementConsistency(daily: model.snapshot.daily, withinDays: 14)
     }
 
     private var baselineSection: some View {
@@ -94,13 +99,18 @@ struct AnalyticsView: View {
     }
 
     private var detailGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 12)], spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 12)], spacing: 12) {
             MetricCard(title: "中央値", value: HRVFormatting.milliseconds(analysis.median), detail: "日別平均の中央値", systemImage: "chart.line.flattrend.xyaxis", tint: HRVTheme.cyan)
             MetricCard(title: "四分位範囲", value: quartileRange, detail: "25〜75%の広がり", systemImage: "chart.bar.xaxis", tint: HRVTheme.violet)
             MetricCard(title: "日ごとのばらつき", value: HRVFormatting.percent(analysis.volatilityPercent, signed: false), detail: "変動係数。低いほど安定", systemImage: "waveform.path", tint: HRVTheme.amber)
             MetricCard(title: "一貫性", value: HRVFormatting.percent(analysis.consistencyPercent, signed: false), detail: "日々のばらつきの少なさ", systemImage: "checkmark.seal.fill", tint: HRVTheme.mint)
             MetricCard(title: "通常との差", value: analysis.zScore.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—", detail: "Zスコア。0に近いほど通常範囲", systemImage: "ruler.fill", tint: HRVTheme.rose)
-            MetricCard(title: "2週間の変化量", value: analysis.slopePerDay.map { $0.formatted(.number.precision(.fractionLength(2))) + " ms/日" } ?? "—", detail: "14日トレンドの傾き", systemImage: "arrow.up.forward", tint: HRVTheme.cyan)
+                MetricCard(title: "2週間の変化量", value: analysis.slopePerDay.map { $0.formatted(.number.precision(.fractionLength(2))) + " ms/日" } ?? "—", detail: "14日トレンドの傾き", systemImage: "arrow.up.forward", tint: HRVTheme.cyan)
+            }
+            Text("14日の傾きは継続的な方向だけを示します。直近1日の跳ね上がりや急落だけで、今後の体調を予測しないでください。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -118,6 +128,66 @@ struct AnalyticsView: View {
             ScoreContributionRow(title: "ばらつき", detail: "不安定さによる減点", points: analysis.volatilityPenaltyPoints, tint: HRVTheme.amber)
         }
         .premiumCard()
+    }
+
+
+    private var measurementConsistencySection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("測定条件のそろい方", systemImage: "clock.badge.checkmark.fill")
+                .font(.headline)
+            MeasurementContextRow(
+                title: "午前帯で比較できる日",
+                value: "\(measurementConsistency.morningDayCount)/\(measurementConsistency.recordedDayCount)日" + coverageText,
+                icon: "sunrise.fill",
+                tint: HRVTheme.amber
+            )
+            MeasurementContextRow(
+                title: "最新値の比較方法",
+                value: latestMeasurementMode,
+                icon: "waveform.path.ecg",
+                tint: HRVTheme.mint
+            )
+            MeasurementContextRow(
+                title: "記録密度",
+                value: measurementDensityText,
+                icon: "dot.scope",
+                tint: HRVTheme.cyan
+            )
+            Label(measurementConditionNote, systemImage: measurementUsesMixedModes ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                .font(.caption)
+                .foregroundStyle(measurementUsesMixedModes ? HRVTheme.amber : HRVTheme.mint)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .premiumCard()
+    }
+
+    private var coverageText: String {
+        guard let coverage = measurementConsistency.morningCoverage else { return "" }
+        return "・" + HRVFormatting.percent(coverage * 100, signed: false)
+    }
+
+    private var latestMeasurementMode: String {
+        guard let usesMorning = measurementConsistency.latestUsesMorningMeasurement else { return "—" }
+        return usesMorning ? "午前4〜10時優先" : "全日平均"
+    }
+
+    private var measurementDensityText: String {
+        guard let average = measurementConsistency.averageSamplesPerRecordedDay else { return "—" }
+        return average.formatted(.number.precision(.fractionLength(1))) + " 件/記録日"
+    }
+
+    private var measurementUsesMixedModes: Bool {
+        measurementConsistency.mixedMeasurementModes || (measurementConsistency.morningCoverage ?? 1) < 0.5
+    }
+
+    private var measurementConditionNote: String {
+        if measurementConsistency.mixedMeasurementModes {
+            return "日によって午前帯優先と全日平均が混在しています。短期の上下は測定時間の差として現れている可能性があります。"
+        }
+        if (measurementConsistency.morningCoverage ?? 0) < 0.5 {
+            return "午前帯の記録が少ないため、日によって比較条件が変わりやすい状態です。起床直後や睡眠中の記録が増えると精度が上がります。"
+        }
+        return "直近14日では比較条件が比較的そろっています。それでも体調・睡眠不足・運動負荷の影響は残ります。"
     }
 
     private var dataQualitySection: some View {
@@ -164,6 +234,10 @@ struct AnalyticsView: View {
             CorrelationRow(title: "運動時間", value: model.snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分/7日" } ?? "—", note: "高負荷の運動後は一時的にHRVが下がることがあります", icon: "figure.run", tint: HRVTheme.cyan)
             CorrelationRow(title: "睡眠相関", value: correlationText(analysis.sleepCorrelation), note: "正に近いほど睡眠時間とHRVが同方向に動いています", icon: "bed.double.circle.fill", tint: HRVTheme.violet)
             CorrelationRow(title: "安静時心拍相関", value: correlationText(analysis.restingHeartRateCorrelation), note: "負に近いほど安静時心拍とHRVが逆方向に動いています", icon: "heart.circle.fill", tint: HRVTheme.rose)
+            Text("相関は因果関係ではありません。睡眠不足がHRV低下の原因かどうかをこの係数だけでは断定できず、測定条件や第三者の要因も含みます。0.2未満はほぼなし、±0.7以上は強い目安です。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .premiumCard()
     }
@@ -268,6 +342,30 @@ private struct ScoreContributionRow: View {
         if points > 0.5 { return HRVTheme.mint }
         if points < -0.5 { return HRVTheme.amber }
         return .secondary
+    }
+}
+
+
+private struct MeasurementContextRow: View {
+    let title: String
+    let value: String
+    let icon: String
+    let tint: Color
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .foregroundStyle(tint)
+                .frame(width: 28, height: 28)
+                .background(tint.opacity(0.13), in: Circle())
+            Text(title)
+                .font(.subheadline)
+            Spacer()
+            Text(value)
+                .font(.subheadline.monospacedDigit().weight(.semibold))
+                .multilineTextAlignment(.trailing)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
