@@ -50,6 +50,8 @@ struct RecoveryComplicationView: View {
                     .font(.system(.title3, design: .rounded, weight: .bold))
             }
             .gaugeStyle(.accessoryCircular)
+            .accessibilityLabel("回復スコア")
+            .accessibilityValue("\(recoveryText)点\(entry.latestMeasurementIsStale ? "、記録が古い可能性" : "")")
         case .accessoryRectangular:
             HStack(spacing: 8) {
                 PremiumIconBadge(systemImage: "waveform.path.ecg", tint: HRVTheme.mint, size: 28)

@@ -352,6 +352,8 @@ struct LockScreenWidgetView: View {
                     .font(.system(.title3, design: .rounded, weight: .bold))
             }
             .gaugeStyle(.accessoryCircular)
+            .accessibilityLabel("回復スコア")
+            .accessibilityValue("\(recoveryText)点\(entry.latestMeasurementIsStale ? "、記録が古い可能性" : "")")
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 3) {
                 Text("回復 \(recoveryText)")
