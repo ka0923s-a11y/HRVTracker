@@ -241,7 +241,7 @@ struct DashboardView: View {
                 height: 210,
                 expectedDayCount: dashboardTrendDays
             )
-            Text("単位はms。線は午前帯を優先した日別値、点線は28日のいつもの水準です。")
+            Text("単位はミリ秒。線は午前帯を優先した日別値、点線は28日のいつもの水準です。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

@@ -111,7 +111,7 @@ struct AnalyticsView: View {
                 MetricCard(title: "日ごとのばらつき", value: HRVFormatting.percent(analysis.volatilityPercent, signed: false), detail: "全記録の変動係数。低いほど安定", systemImage: "waveform.path", tint: HRVTheme.amber)
                 MetricCard(title: "一貫性", value: HRVFormatting.percent(analysis.consistencyPercent, signed: false), detail: "全記録で日々の差が少ない度合い", systemImage: "checkmark.seal.fill", tint: HRVTheme.mint)
                 MetricCard(title: "通常との差", value: analysis.zScore.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—", detail: "28日の通常範囲との差。0に近いほど通常", systemImage: "ruler.fill", tint: HRVTheme.rose)
-                MetricCard(title: "2週間の変化量", value: analysis.slopePerDay.map { $0.formatted(.number.precision(.fractionLength(2))) + " ms/日" } ?? "—", detail: "14日トレンドの傾き", systemImage: "arrow.up.forward", tint: HRVTheme.cyan)
+                MetricCard(title: "2週間の変化量", value: analysis.slopePerDay.map { $0.formatted(.number.precision(.fractionLength(2))) + " ミリ秒/日" } ?? "—", detail: "14日トレンドの傾き", systemImage: "arrow.up.forward", tint: HRVTheme.cyan)
             }
             Text("中央値と四分位範囲は直近30日の全日平均、Zスコアは28日ベースライン、傾きは14日ベースです。四分位範囲は健康な目標範囲ではなく、普通の日がどのくらい動くかを示します。14日の傾きだけで今後の体調を予測しないでください。")
                 .font(.caption)
@@ -449,7 +449,7 @@ struct AnalyticsView: View {
     private var quartileRange: String {
         guard let p25 = Statistics.percentile(distributionValues, percentile: 0.25),
               let p75 = Statistics.percentile(distributionValues, percentile: 0.75) else { return "—" }
-        return "\(p25.formatted(.number.precision(.fractionLength(0))))–\(p75.formatted(.number.precision(.fractionLength(0)))) ms"
+        return "\(p25.formatted(.number.precision(.fractionLength(0))))–\(p75.formatted(.number.precision(.fractionLength(0)))) ミリ秒"
     }
 }
 

@@ -311,7 +311,7 @@ struct TrendsView: View {
 
     private var rangeSlopeText: String {
         guard let slope = rangeTrend.slopePerDay else { return "判定中" }
-        return slope.formatted(.number.precision(.fractionLength(2))) + " ms/日"
+        return slope.formatted(.number.precision(.fractionLength(2))) + " ミリ秒/日"
     }
 
     private var coverageText: String {
@@ -523,7 +523,7 @@ private struct DailyRecordRow: View {
     private var rangeText: String {
         let minimum = day.minimum.formatted(.number.precision(.fractionLength(0)))
         let maximum = day.maximum.formatted(.number.precision(.fractionLength(0)))
-        return day.minimum == day.maximum ? "範囲 \(minimum) ms" : "範囲 \(minimum)〜\(maximum) ms"
+        return day.minimum == day.maximum ? "範囲 \(minimum) ミリ秒" : "範囲 \(minimum)〜\(maximum) ミリ秒"
     }
 }
 

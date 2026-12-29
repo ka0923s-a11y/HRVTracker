@@ -60,6 +60,6 @@ public struct MetricCard: View {
 }
 
 #Preview {
-    MetricCard(title: "最新HRV", value: "62 ms", detail: "ベースライン +5%", systemImage: "waveform.path.ecg", tint: .mint)
+    MetricCard(title: "最新HRV", value: "62 ミリ秒", detail: "ベースライン +5%", systemImage: "waveform.path.ecg", tint: .mint)
         .padding()
 }

@@ -377,7 +377,7 @@ struct LockScreenWidgetView: View {
     }
 
     private var hrvText: String {
-        entry.snapshot.analysis.latestMilliseconds.map { $0.formatted(.number.precision(.fractionLength(0))) + "ms" } ?? "—"
+        entry.snapshot.analysis.latestMilliseconds.map { $0.formatted(.number.precision(.fractionLength(0))) + " ミリ秒" } ?? "—"
     }
 }
 
