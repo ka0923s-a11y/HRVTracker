@@ -36,7 +36,7 @@ struct AnalyticsView: View {
                             measurementSourceSection(sources: measurementSourceInfo.sources, duplicatedNames: measurementSourceInfo.duplicatedNames)
                         }
                         if !latestMeasurementSamples.isEmpty {
-                            measurementTimelineSection(samples: latestMeasurementSamples)
+                            measurementTimelineSection(samples: latestMeasurementSamples, duplicatedSourceNames: measurementSourceInfo.duplicatedNames)
                         }
                     }
                     dataQualitySection
@@ -90,6 +90,11 @@ struct AnalyticsView: View {
             counts[source.sourceName, default: 0] += 1
         }
         return (sources, Set(counts.filter { $0.value > 1 }.map(\.key)))
+    }
+
+    private func normalizedMeasurementSourceName(_ rawValue: String) -> String {
+        let trimmedValue = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmedValue.isEmpty ? "不明な提供元" : trimmedValue
     }
 
     private var baselineMaturity: BaselineMaturity {
@@ -258,7 +263,7 @@ struct AnalyticsView: View {
         .premiumCard(accent: HRVTheme.mint)
     }
 
-    private func measurementTimelineSection(samples: [HRVSample]) -> some View {
+    private func measurementTimelineSection(samples: [HRVSample], duplicatedSourceNames: Set<String>) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("最近の個別測定", systemImage: "list.bullet.rectangle")
                 .font(.headline)
@@ -269,7 +274,11 @@ struct AnalyticsView: View {
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 0) {
                 ForEach(samples.indices, id: \.self) { index in
-                    MeasurementSampleRow(sample: samples[index], timeZone: aggregationTimeZone)
+                    MeasurementSampleRow(
+                        sample: samples[index],
+                        timeZone: aggregationTimeZone,
+                        showsIdentifier: duplicatedSourceNames.contains(normalizedMeasurementSourceName(samples[index].sourceName))
+                    )
                     if index < samples.count - 1 {
                         Divider()
                             .padding(.leading, 42)
@@ -754,6 +763,7 @@ private struct MeasurementSampleRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let sample: HRVSample
     let timeZone: TimeZone
+    let showsIdentifier: Bool
 
     var body: some View {
         if dynamicTypeSize >= .xLarge {
@@ -767,7 +777,7 @@ private struct MeasurementSampleRow: View {
         HStack(alignment: .center, spacing: 10) {
             icon
             VStack(alignment: .leading, spacing: 2) {
-                Text(sample.date.formatted(date: .abbreviated, time: .shortened))
+                Text(preciseMeasurementDateText)
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -795,7 +805,7 @@ private struct MeasurementSampleRow: View {
         HStack(alignment: .top, spacing: 10) {
             icon
             VStack(alignment: .leading, spacing: 5) {
-                Text(sample.date.formatted(date: .abbreviated, time: .shortened))
+                Text(preciseMeasurementDateText)
                     .font(.caption.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 Text(sourceText)
@@ -839,8 +849,20 @@ private struct MeasurementSampleRow: View {
         return (4...10).contains(calendar.component(.hour, from: sample.date))
     }
 
+    private var preciseMeasurementDateText: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ja_JP")
+        formatter.timeZone = timeZone
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .medium
+        return formatter.string(from: sample.date)
+    }
+
     private var sourceText: String {
-        sample.sourceName.isEmpty ? "提供元不明" : sample.sourceName
+        let trimmedName = sample.sourceName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let baseName = trimmedName.isEmpty ? "不明な提供元" : trimmedName
+        guard showsIdentifier, let sourceIdentifier = sample.sourceIdentifier else { return baseName }
+        return baseName + "・ID " + sourceIdentifier
     }
 }
 
