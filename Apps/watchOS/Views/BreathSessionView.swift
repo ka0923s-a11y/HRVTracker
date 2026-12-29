@@ -116,11 +116,13 @@ struct BreathSessionView: View {
         let scheduledEnd = start.addingTimeInterval(TimeInterval(duration))
         guard now.timeIntervalSince(scheduledEnd) <= 5 else {
             completionMessage = "中断されたため記録しませんでした"
+            WKInterfaceDevice.current().play(.failure)
             return
         }
         let end = min(now, scheduledEnd)
         guard end.timeIntervalSince(start) >= 20 else {
             completionMessage = "20秒以上で記録できます"
+            WKInterfaceDevice.current().play(.notification)
             return
         }
         Task {
