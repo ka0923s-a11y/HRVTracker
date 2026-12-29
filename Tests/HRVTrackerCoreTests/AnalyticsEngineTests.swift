@@ -847,9 +847,11 @@ final class AnalyticsEngineTests: XCTestCase {
 
         store.save(SampleData.snapshot)
         XCTAssertEqual(store.load()?.analysis.sampleCount, SampleData.snapshot.analysis.sampleCount)
+        XCTAssertNotNil(store.storedGeneratedAt())
 
         store.clear()
         XCTAssertNil(store.load())
+        XCTAssertNil(store.storedGeneratedAt())
         UserDefaults().removePersistentDomain(forName: suiteName)
     }
 
