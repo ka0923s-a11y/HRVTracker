@@ -16,7 +16,7 @@ struct WatchRootView: View {
         .background(HRVPremiumBackground().ignoresSafeArea())
         .onAppear { model.reduceMotionEnabled = reduceMotion }
         .onChange(of: reduceMotion) { _, newValue in model.reduceMotionEnabled = newValue }
-        .alert("読み込みエラー", isPresented: Binding(
+        .alert(model.errorTitle, isPresented: Binding(
             get: { model.errorMessage != nil },
             set: { if !$0 { model.errorMessage = nil } }
         )) {

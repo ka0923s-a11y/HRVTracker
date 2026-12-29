@@ -15,6 +15,7 @@ final class WatchViewModel: ObservableObject {
     @Published var isRefreshing = false
     var reduceMotionEnabled = false
     @Published var errorMessage: String?
+    @Published var errorTitle = "読み込みエラー"
 
     private let service: any HealthDataServicing
     private let snapshotStore: SnapshotStore
@@ -42,6 +43,7 @@ final class WatchViewModel: ObservableObject {
                 retryAction = nil
             }
         } catch {
+            errorTitle = "読み込みエラー"
             errorMessage = "HealthKitへのアクセスを確認できませんでした。iPhoneのヘルスケア設定を確認してください。"
         }
     }
@@ -56,6 +58,7 @@ final class WatchViewModel: ObservableObject {
             apply(refreshed.fillingUnavailableMetrics(from: snapshot, unavailableMetrics: fetchResult.unavailableMetrics))
         } catch {
             retryAction = .refresh
+            errorTitle = "読み込みエラー"
             errorMessage = "HRVデータを読み込めませんでした。Apple Watchの記録後にもう一度お試しください。"
         }
     }
@@ -66,8 +69,14 @@ final class WatchViewModel: ObservableObject {
             retryAction = nil
             errorMessage = nil
             return true
+        } catch HealthServiceError.invalidMindfulSessionTime {
+            retryAction = nil
+            errorTitle = "保存エラー"
+            errorMessage = "呼吸セッションの時刻が不正だったため保存しませんでした。もう一度実施してください。"
+            return false
         } catch {
             retryAction = .mindfulSession(start: start, end: end)
+            errorTitle = "保存エラー"
             errorMessage = "呼吸セッションをHealthKitへ保存できませんでした。ヘルスケアの書き込み許可を確認してください。"
             return false
         }

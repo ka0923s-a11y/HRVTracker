@@ -6,6 +6,7 @@ public enum HealthServiceError: Error, Sendable {
     case missingQuantityType
     case missingCategoryType
     case mindfulWritingUnsupported
+    case invalidMindfulSessionTime
 }
 
 public protocol HealthDataServicing: Sendable {
@@ -165,6 +166,9 @@ public actor HealthKitService: HealthDataServicing {
     }
 
     public func recordMindfulSession(start: Date, end: Date) async throws {
+        guard end > start else {
+            throw HealthServiceError.invalidMindfulSessionTime
+        }
         #if os(watchOS)
         guard let type = HKCategoryType.categoryType(forIdentifier: .mindfulSession) else {
             throw HealthServiceError.missingCategoryType
