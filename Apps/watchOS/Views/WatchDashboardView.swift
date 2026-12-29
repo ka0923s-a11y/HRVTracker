@@ -4,6 +4,7 @@ import HRVTrackerUI
 
 struct WatchDashboardView: View {
     @EnvironmentObject private var model: WatchViewModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ScrollView {
@@ -54,7 +55,7 @@ struct WatchDashboardView: View {
                 }
                 if model.snapshot.analysis.hasData && baselineRecordCount < 28 {
                     Text("\(baselineRecordCount)/28日・暫定")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(HRVTheme.cyan)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 4)
@@ -65,9 +66,16 @@ struct WatchDashboardView: View {
                         .font(.caption2)
                         .foregroundStyle(latestMeasurementIsStale ? HRVTheme.amber : Color.secondary)
                 }
-                HStack(spacing: 7) {
-                    WatchPill(title: "睡眠", value: model.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) + "時間" } ?? "—")
-                    WatchPill(title: "安静時", value: model.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " 拍/分" } ?? "—")
+                if dynamicTypeSize >= .xLarge {
+                    VStack(spacing: 7) {
+                        sleepPill
+                        restingHeartRatePill
+                    }
+                } else {
+                    HStack(spacing: 7) {
+                        sleepPill
+                        restingHeartRatePill
+                    }
                 }
                 Button {
                     Task { await model.requestAccessAndRefresh() }
@@ -81,6 +89,14 @@ struct WatchDashboardView: View {
             }
             .padding(.horizontal, 4)
         }
+    }
+
+    private var sleepPill: some View {
+        WatchPill(title: "睡眠", value: model.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) + "時間" } ?? "—")
+    }
+
+    private var restingHeartRatePill: some View {
+        WatchPill(title: "安静時", value: model.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " 拍/分" } ?? "—")
     }
 
     private var baselineRecordCount: Int {
@@ -104,7 +120,7 @@ private struct WatchPill: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(title)
-                .font(.system(size: 9))
+                .font(.caption2)
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
