@@ -5,8 +5,7 @@ import HRVTrackerUI
 
 private extension HRVWidgetEntry {
     var latestMeasurementIsStale: Bool {
-        guard let date = snapshot.analysis.latestDate else { return false }
-        return Date().timeIntervalSince(date) > 36 * 3_600
+        snapshot.latestMeasurementIsStale
     }
 
     var unavailableMetricNames: [String] {

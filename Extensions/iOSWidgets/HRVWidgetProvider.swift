@@ -17,7 +17,8 @@ struct HRVWidgetProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<HRVWidgetEntry>) -> Void) {
         let entry = currentEntry()
-        let refreshInterval: TimeInterval = entry.snapshot.analysis.hasData ? 30 * 60 : 15 * 60
+        let shouldRefreshSoon = !entry.snapshot.analysis.hasData || entry.snapshot.latestMeasurementIsStale
+        let refreshInterval: TimeInterval = shouldRefreshSoon ? 15 * 60 : 30 * 60
         let nextRefresh = Date().addingTimeInterval(refreshInterval)
         completion(Timeline(entries: [entry], policy: .after(nextRefresh)))
     }

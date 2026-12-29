@@ -19,7 +19,8 @@ struct ComplicationProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<ComplicationEntry>) -> Void) {
         let current = entry()
-        let refreshInterval: TimeInterval = current.snapshot.analysis.hasData ? 30 * 60 : 15 * 60
+        let shouldRefreshSoon = !current.snapshot.analysis.hasData || current.snapshot.latestMeasurementIsStale
+        let refreshInterval: TimeInterval = shouldRefreshSoon ? 15 * 60 : 30 * 60
         let next = Date().addingTimeInterval(refreshInterval)
         completion(Timeline(entries: [current], policy: .after(next)))
     }
@@ -31,8 +32,7 @@ struct ComplicationProvider: TimelineProvider {
 
 private extension ComplicationEntry {
     var latestMeasurementIsStale: Bool {
-        guard let date = snapshot.analysis.latestDate else { return false }
-        return Date().timeIntervalSince(date) > 36 * 3_600
+        snapshot.latestMeasurementIsStale
     }
 }
 

@@ -470,8 +470,7 @@ struct DashboardView: View {
     }
 
     private var latestMeasurementIsStale: Bool {
-        guard let date = model.snapshot.analysis.latestDate else { return false }
-        return Date().timeIntervalSince(date) > 36 * 3_600
+        model.snapshot.latestMeasurementIsStale
     }
 
     private var dashboardTrend: TrendAssessment {

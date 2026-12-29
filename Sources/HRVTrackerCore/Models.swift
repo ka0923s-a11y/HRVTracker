@@ -419,6 +419,16 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
 }
 
 public extension HRVSnapshot {
+    static let measurementStalenessInterval: TimeInterval = 36 * 3_600
+
+    var latestMeasurementIsStale: Bool {
+        isLatestMeasurementStale(at: Date())
+    }
+
+    func isLatestMeasurementStale(at referenceDate: Date) -> Bool {
+        guard let date = analysis.latestDate else { return false }
+        return referenceDate.timeIntervalSince(date) > Self.measurementStalenessInterval
+    }
 
     func fillingUnavailableMetrics(from cached: HRVSnapshot, unavailableMetrics: Set<SnapshotMetricKind>) -> HRVSnapshot {
         var merged = self

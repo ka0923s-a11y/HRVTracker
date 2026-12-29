@@ -1092,4 +1092,17 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(stats.longestRun, 1)
         XCTAssertFalse(stats.pendingToday)
     }
+
+    func testSnapshotMeasurementStalenessUsesSharedThreshold() {
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let freshDate = reference.addingTimeInterval(-HRVSnapshot.measurementStalenessInterval + 60)
+        let staleDate = reference.addingTimeInterval(-HRVSnapshot.measurementStalenessInterval - 60)
+        let freshSnapshot = HRVSnapshot(analysis: HRVAnalysis(latestDate: freshDate), daily: [])
+        let staleSnapshot = HRVSnapshot(analysis: HRVAnalysis(latestDate: staleDate), daily: [])
+        let emptySnapshot = HRVSnapshot(analysis: HRVAnalysis(), daily: [])
+
+        XCTAssertFalse(freshSnapshot.isLatestMeasurementStale(at: reference))
+        XCTAssertTrue(staleSnapshot.isLatestMeasurementStale(at: reference))
+        XCTAssertFalse(emptySnapshot.isLatestMeasurementStale(at: reference))
+    }
 }
