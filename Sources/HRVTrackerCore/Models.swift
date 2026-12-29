@@ -73,6 +73,26 @@ public struct DailyHRV: Codable, Hashable, Identifiable, Sendable {
 }
 
 
+public struct WeeklyHRVComparison: Codable, Hashable, Sendable {
+    public var currentMean: Double?
+    public var previousMean: Double?
+    public var deltaPercent: Double?
+    public var currentDayCount: Int
+    public var previousDayCount: Int
+
+    public init(currentMean: Double?, previousMean: Double?, deltaPercent: Double?, currentDayCount: Int, previousDayCount: Int) {
+        self.currentMean = currentMean
+        self.previousMean = previousMean
+        self.deltaPercent = deltaPercent
+        self.currentDayCount = currentDayCount
+        self.previousDayCount = previousDayCount
+    }
+
+    public var hasEnoughData: Bool {
+        currentDayCount >= 4 && previousDayCount >= 4 && deltaPercent != nil
+    }
+}
+
 public struct MeasurementConsistency: Codable, Hashable, Sendable {
     public var recordedDayCount: Int
     public var morningDayCount: Int

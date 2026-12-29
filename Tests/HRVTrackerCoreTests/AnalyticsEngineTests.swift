@@ -162,6 +162,28 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(snapshot.insights.contains { $0.title == "測定時間が混在しています" })
     }
 
+
+    func testWeeklyComparisonComparesCurrentAndPreviousSevenDayMeans() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        let daily = (0..<14).map { index in
+            let date = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -13 + index, to: today)!)
+            let value: Double = index < 7 ? 50 : 57
+            return DailyHRV(date: date, mean: value, minimum: value, maximum: value, sampleCount: 1, morningMean: value)
+        }
+
+        let comparison = AnalyticsEngine.weeklyComparison(daily: daily, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(comparison.currentDayCount, 7)
+        XCTAssertEqual(comparison.previousDayCount, 7)
+        XCTAssertEqual(comparison.currentMean ?? 0, 57, accuracy: 0.001)
+        XCTAssertEqual(comparison.previousMean ?? 0, 50, accuracy: 0.001)
+        XCTAssertEqual(comparison.deltaPercent ?? 0, 14, accuracy: 0.001)
+        XCTAssertTrue(comparison.hasEnoughData)
+    }
+
     func testMeasurementConsistencyDetectsMixedMorningAndAllDayComparisons() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -569,6 +591,7 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("## 回復スコアの内訳"))
         XCTAssertTrue(report.contains("ベースライン差: +2.5点"))
         XCTAssertTrue(report.contains("## 測定条件"))
+        XCTAssertTrue(report.contains("## 週次比較"))
         XCTAssertTrue(report.contains("午前帯で比較できる日: 1/2日"))
         XCTAssertTrue(report.contains("午前優先と全日平均の混在: あり"))
         XCTAssertTrue(report.contains("相関係数は因果関係を示しません"))

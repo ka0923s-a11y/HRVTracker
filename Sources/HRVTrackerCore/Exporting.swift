@@ -35,6 +35,7 @@ public enum HRVExport {
         let measurement = AnalyticsEngine.measurementConsistency(daily: snapshot.daily, withinDays: 14, endingAt: snapshot.generatedAt)
         let latestMeasurementMode = snapshot.daily.last.map { $0.morningMean == nil ? "全日平均" : "午前4〜10時優先" } ?? "—"
         let measurementCoverage = measurement.morningCoverage.map { HRVFormatting.percent($0 * 100, signed: false) } ?? "—"
+        let weekly = AnalyticsEngine.weeklyComparison(daily: snapshot.daily, endingAt: snapshot.generatedAt)
         return """
         # HRVTracker 詳細レポート
 
@@ -61,6 +62,12 @@ public enum HRVExport {
         - 通常との差（Zスコア）: \(pointsText(analysis.zScorePoints))
         - 14日の傾き: \(pointsText(analysis.trendSlopePoints))
         - ばらつきによる減点: \(pointsText(analysis.volatilityPenaltyPoints))
+
+        ## 週次比較
+        - 直近7日平均: \(HRVFormatting.milliseconds(weekly.currentMean))
+        - 前の7日平均: \(HRVFormatting.milliseconds(weekly.previousMean))
+        - 変化率: \(weekly.hasEnoughData ? HRVFormatting.percent(weekly.deltaPercent) : "—")
+        - 比較に使えた記録日数: 直近\(weekly.currentDayCount)日・前週\(weekly.previousDayCount)日
 
         ## 測定条件
         - 午前帯で比較できる日: \(measurement.morningDayCount)/\(measurement.recordedDayCount)日（\(measurementCoverage)）

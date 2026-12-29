@@ -64,6 +64,32 @@ public enum AnalyticsEngine {
         return TrendAssessment(direction: direction, slopePerDay: slope)
     }
 
+    public static func weeklyComparison(daily: [DailyHRV], endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> WeeklyHRVComparison {
+        let today = calendar.startOfDay(for: referenceDate)
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today).map { calendar.startOfDay(for: $0) } ?? today
+        guard let unnormalizedCurrentStart = calendar.date(byAdding: .day, value: -6, to: today) else {
+            return WeeklyHRVComparison(currentMean: nil, previousMean: nil, deltaPercent: nil, currentDayCount: 0, previousDayCount: 0)
+        }
+        let currentStart = calendar.startOfDay(for: unnormalizedCurrentStart)
+        let currentValues = trailingValues(from: daily, days: 7, endingBefore: tomorrow, calendar: calendar)
+        let previousValues = trailingValues(from: daily, days: 7, endingBefore: currentStart, calendar: calendar)
+        let currentMean = Statistics.mean(currentValues)
+        let previousMean = Statistics.mean(previousValues)
+        let delta: Double?
+        if let currentMean, let previousMean, previousMean > 0, currentValues.count >= 4, previousValues.count >= 4 {
+            delta = ((currentMean - previousMean) / previousMean) * 100
+        } else {
+            delta = nil
+        }
+        return WeeklyHRVComparison(
+            currentMean: currentMean,
+            previousMean: previousMean,
+            deltaPercent: delta,
+            currentDayCount: currentValues.count,
+            previousDayCount: previousValues.count
+        )
+    }
+
     public static func measurementConsistency(daily: [DailyHRV], withinDays days: Int = 14, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> MeasurementConsistency {
         let window = windowedDaily(daily, withinDays: days, endingAt: referenceDate, calendar: calendar)
         let morningCount = window.filter { $0.morningMean != nil }.count

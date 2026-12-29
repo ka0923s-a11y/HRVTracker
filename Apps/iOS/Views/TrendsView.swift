@@ -80,11 +80,52 @@ struct TrendsView: View {
                 .accessibilityLabel("週平均HRVグラフ")
                 .accessibilityValue(weeklyAccessibilityValue)
             }
-            Text("週平均は睡眠・運動量の違いによる一日の変動を平滑化し、生活習慣の変化を確認しやすくします。")
+            weeklyComparisonSection
+            Text("週平均は睡眠・運動量の違いによる一日の変動を平滑化し、生活習慣の変化を確認しやすくします。週次比較は直近7日とその前7日を比べた変化率で、体調や測定条件の差も考えて解釈してください。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
         .premiumCard()
+    }
+
+
+    private var weeklyComparisonSection: some View {
+        let comparison = AnalyticsEngine.weeklyComparison(daily: model.snapshot.daily)
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 12) {
+                WeekComparisonValue(title: "直近7日", value: comparison.currentMean)
+                Image(systemName: comparison.hasEnoughData ? "arrow.right" : "minus")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.secondary)
+                WeekComparisonValue(title: "前の7日", value: comparison.previousMean)
+                Spacer()
+                Text(comparison.hasEnoughData ? HRVFormatting.percent(comparison.deltaPercent) : "データ不足")
+                    .font(.caption.monospacedDigit().weight(.bold))
+                    .foregroundStyle(weeklyComparisonColor(comparison))
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(weeklyComparisonColor(comparison).opacity(0.14), in: Capsule())
+            }
+            if comparison.hasEnoughData {
+                Text("直近7日は前の7日より\(HRVFormatting.percent(abs(comparison.deltaPercent ?? 0), signed: false))\(comparison.deltaPercent ?? 0 >= 0 ? "高め" : "低め")です。午前帯優先の平均を比較しています。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("週次比較には直近7日と前の7日の両方で4日以上の記録が必要です。現在は直近\(comparison.currentDayCount)日・前週\(comparison.previousDayCount)日です。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(11)
+        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func weeklyComparisonColor(_ comparison: WeeklyHRVComparison) -> Color {
+        guard comparison.hasEnoughData, let delta = comparison.deltaPercent else { return HRVTheme.cyan }
+        if delta >= 3 { return HRVTheme.mint }
+        if delta <= -3 { return HRVTheme.amber }
+        return HRVTheme.cyan
     }
 
     private var heatmapCard: some View {
@@ -227,6 +268,22 @@ struct TrendsView: View {
         case .stable: return HRVTheme.cyan
         case .insufficient: return HRVTheme.cyan
         case .falling: return HRVTheme.amber
+        }
+    }
+
+
+    private struct WeekComparisonValue: View {
+        let title: String
+        let value: Double?
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                Text(HRVFormatting.milliseconds(value))
+                    .font(.subheadline.monospacedDigit().weight(.semibold))
+            }
         }
     }
 
