@@ -115,6 +115,18 @@ if not ios_bundle_id:
     fail("project.yml missing iOS product bundle identifier")
 elif watch_info.get("WKCompanionAppBundleIdentifier") != ios_bundle_id:
     fail("watchOS companion bundle identifier does not match the iOS app")
+if not watch_info.get("NSHealthShareUsageDescription"):
+    fail("watchOS Info.plist missing health share usage description")
+if not watch_info.get("NSHealthUpdateUsageDescription"):
+    fail("watchOS Info.plist missing health update usage description")
+
+for path in ["Extensions/iOSWidgets/Info.plist", "Extensions/WatchComplications/Info.plist"]:
+    extension_info = read_plist(path)
+    extension_point = extension_info.get("NSExtension", {}).get("NSExtensionPointIdentifier")
+    if extension_point != "com.apple.widgetkit-extension":
+        fail(f"{path} does not declare the WidgetKit extension point")
+    if extension_info.get("CFBundlePackageType") != "XPC!":
+        fail(f"{path} does not use the XPC! extension package type")
 
 for path in [
     "Apps/iOS/PrivacyInfo.xcprivacy",
