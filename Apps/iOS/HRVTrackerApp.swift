@@ -4,7 +4,7 @@ import HRVTrackerCore
 @main
 struct HRVTrackerApp: App {
     @StateObject private var model = AppViewModel()
-    @AppStorage("appearancePreference") private var appearancePreference = "dark"
+    @AppStorage("appearancePreference") private var appearancePreference = "system"
     @Environment(\.scenePhase) private var scenePhase
 
     init() {

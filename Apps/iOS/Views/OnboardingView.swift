@@ -52,13 +52,15 @@ struct OnboardingView: View {
                     Button {
                         isRequesting = true
                         Task {
-                            await model.requestAccessAndRefresh()
+                            let connected = await model.requestAccessAndRefresh()
                             isRequesting = false
-                            hasCompletedOnboarding = true
+                            if connected {
+                                hasCompletedOnboarding = true
+                            }
                         }
                     } label: {
                         HStack {
-                            if isRequesting { ProgressView().tint(.black) }
+                            if isRequesting { ProgressView().tint(HRVTheme.onAccent) }
                             Text(isRequesting ? "HealthKitに接続中…" : "HealthKitに接続")
                                 .font(.headline)
                         }

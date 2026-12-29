@@ -6,7 +6,7 @@ import HRVTrackerUI
 struct SettingsView: View {
     @EnvironmentObject private var model: AppViewModel
     @AppStorage("morningNotificationsEnabled") private var morningNotificationsEnabled = false
-    @AppStorage("appearancePreference") private var appearancePreference = "dark"
+    @AppStorage("appearancePreference") private var appearancePreference = "system"
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = true
 
     var body: some View {
