@@ -330,7 +330,7 @@ struct DashboardView: View {
             return model.snapshot.sleepHours == nil ? "直前の更新で取得失敗" : "取得失敗・前回値を表示"
         }
         guard let hours = model.snapshot.sleepHours else { return "昨夜の記録なし" }
-        guard let baseline = AnalyticsEngine.previousSleepBaseline(sleepNights: model.snapshot.sleepNights ?? []) else {
+        guard let baseline = AnalyticsEngine.previousSleepBaseline(sleepNights: model.snapshot.sleepNights ?? [], latestHours: hours) else {
             return "昨夜の推定睡眠時間"
         }
         let delta = hours - baseline

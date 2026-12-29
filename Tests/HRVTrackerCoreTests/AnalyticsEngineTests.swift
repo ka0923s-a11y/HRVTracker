@@ -325,6 +325,17 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(baseline ?? 0, 6.5, accuracy: 0.001)
     }
 
+    func testPreviousSleepBaselineKeepsLatestHistoryNightWhenDisplayedSleepIsMissingFromHistory() {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let nights = [6.0, 7.0].enumerated().map { index, hours in
+            SleepNight(start: start.addingTimeInterval(Double(index) * 86_400), end: start.addingTimeInterval(Double(index) * 86_400 + 8 * 3_600), hours: hours)
+        }
+
+        let baseline = AnalyticsEngine.previousSleepBaseline(sleepNights: nights, latestHours: 0.5)
+
+        XCTAssertEqual(baseline ?? 0, 6.5, accuracy: 0.001)
+    }
+
     func testMeasurementConsistencyDetectsMixedMorningAndAllDayComparisons() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

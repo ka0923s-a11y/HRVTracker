@@ -143,10 +143,17 @@ public enum AnalyticsEngine {
     }
 
 
-    public static func previousSleepBaseline(sleepNights: [SleepNight], count: Int = 7) -> Double? {
+    public static func previousSleepBaseline(sleepNights: [SleepNight], latestHours: Double? = nil, count: Int = 7) -> Double? {
         let sorted = sleepNights.sorted { $0.end < $1.end }
         guard sorted.count > 1 else { return nil }
-        return Statistics.mean(sorted.dropLast().suffix(count).map(\.hours))
+        let excludesLatestNight: Bool
+        if let latestHours, let latestNight = sorted.last {
+            excludesLatestNight = abs(latestNight.hours - latestHours) < 0.05
+        } else {
+            excludesLatestNight = true
+        }
+        let baselineNights = excludesLatestNight ? sorted.dropLast() : sorted[...]
+        return Statistics.mean(baselineNights.suffix(count).map(\.hours))
     }
 
     public static func measurementConsistency(daily: [DailyHRV], withinDays days: Int = 14, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> MeasurementConsistency {
