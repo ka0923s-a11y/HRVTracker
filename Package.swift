@@ -2,27 +2,31 @@
 import PackageDescription
 
 var products: [Product] = [
-    .library(name: "HRVTrackerCore", targets: ["HRVTrackerCore"])
+    .library(name: "HRVTrackerCore", targets: ["HRVTrackerCore"]),
+    .library(name: "HRVTrackerHealth", targets: ["HRVTrackerHealth"])
 ]
 
 var targets: [Target] = [
     .target(name: "HRVTrackerCore"),
+    .target(
+        name: "HRVTrackerHealth",
+        dependencies: ["HRVTrackerCore"]
+    ),
     .testTarget(
         name: "HRVTrackerCoreTests",
         dependencies: ["HRVTrackerCore"]
+    ),
+    .testTarget(
+        name: "HRVTrackerHealthTests",
+        dependencies: ["HRVTrackerHealth"]
     )
 ]
 
 #if !os(Linux)
 products += [
-    .library(name: "HRVTrackerHealth", targets: ["HRVTrackerHealth"]),
     .library(name: "HRVTrackerUI", targets: ["HRVTrackerUI"])
 ]
 targets += [
-    .target(
-        name: "HRVTrackerHealth",
-        dependencies: ["HRVTrackerCore"]
-    ),
     .target(
         name: "HRVTrackerUI",
         dependencies: ["HRVTrackerCore"]

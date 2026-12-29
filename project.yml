@@ -192,6 +192,22 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TARGETED_DEVICE_FAMILY: "1,2"
 
+  HRVTrackerHealthTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Tests/HRVTrackerHealthTests
+        type: group
+    dependencies:
+      - package: HRVTrackerPackage
+        product: HRVTrackerHealth
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ka0923s.hrvtracker.healthtests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+
 schemes:
   HRVTracker:
     build:
@@ -201,6 +217,7 @@ schemes:
         HRVTrackerWatch: all
         HRVTrackerComplications: all
         HRVTrackerCoreTests: [test]
+        HRVTrackerHealthTests: [test]
     run:
       config: Debug
       executable: HRVTracker
@@ -208,6 +225,7 @@ schemes:
       config: Debug
       targets:
         - HRVTrackerCoreTests
+        - HRVTrackerHealthTests
     profile:
       config: Release
     analyze:
