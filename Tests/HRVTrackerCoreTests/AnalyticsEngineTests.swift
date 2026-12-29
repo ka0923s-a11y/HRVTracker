@@ -65,6 +65,25 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
 
+
+    func testTrendSlopeUsesCalendarDaysAcrossDaylightSavingStart() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        guard let start = calendar.date(from: DateComponents(year: 2024, month: 3, day: 8)) else {
+            XCTFail("Expected date")
+            return
+        }
+        let daily = (0..<5).map { index in
+            let date = calendar.startOfDay(for: calendar.date(byAdding: .day, value: index, to: start)!)
+            return DailyHRV(date: date, mean: 50 + Double(index), minimum: 50, maximum: 55, sampleCount: 1, morningMean: 50 + Double(index))
+        }
+
+        let assessment = AnalyticsEngine.assessTrend(daily: daily, calendar: calendar)
+
+        XCTAssertEqual(assessment.slopePerDay ?? 0, 1, accuracy: 0.001)
+        XCTAssertEqual(assessment.direction, .rising)
+    }
+
     func testTrailingDayStartsRemainNormalizedAcrossDaylightSavingStart() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "America/New_York")!

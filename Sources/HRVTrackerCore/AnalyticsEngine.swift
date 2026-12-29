@@ -43,11 +43,13 @@ public enum AnalyticsEngine {
         return dates
     }
 
-    public static func assessTrend(daily: [DailyHRV]) -> TrendAssessment {
+    public static func assessTrend(daily: [DailyHRV], calendar: Calendar = .current) -> TrendAssessment {
         let sortedDaily = daily.sorted { $0.date < $1.date }
-        let epoch = sortedDaily.first?.date.timeIntervalSince1970 ?? 0
+        let firstDay = sortedDaily.first.map { calendar.startOfDay(for: $0.date) }
         let slope = Statistics.linearSlope(points: sortedDaily.map {
-            (x: ($0.date.timeIntervalSince1970 - epoch) / 86_400, y: $0.preferredMean)
+            let day = calendar.startOfDay(for: $0.date)
+            let dayIndex = firstDay.flatMap { calendar.dateComponents([.day], from: $0, to: day).day } ?? 0
+            return (x: Double(dayIndex), y: $0.preferredMean)
         })
         let direction: TrendDirection
         if sortedDaily.count < 4 {
@@ -119,7 +121,7 @@ public enum AnalyticsEngine {
         }
 
         let recentDaily = windowedDaily(daily, withinDays: 14, endingAt: referenceDate, calendar: calendar)
-        let trendAssessment = assessTrend(daily: recentDaily)
+        let trendAssessment = assessTrend(daily: recentDaily, calendar: calendar)
         let slope = trendAssessment.slopePerDay
         let trend = trendAssessment.direction
 
