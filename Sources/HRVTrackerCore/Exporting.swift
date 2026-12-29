@@ -43,15 +43,18 @@ public enum HRVExport {
         localFormatter.calendar = calendar
         localFormatter.locale = Locale(identifier: "en_US_POSIX")
         localFormatter.timeZone = aggregationTimeZone
-        localFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        localFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss.SSSSSS"
         let posix = Locale(identifier: "en_US_POSIX")
-        let isoFormatter = ISO8601DateFormatter()
-        isoFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+        let utcFormatter = DateFormatter()
+        utcFormatter.calendar = Calendar(identifier: .gregorian)
+        utcFormatter.locale = posix
+        utcFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+        utcFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS'Z'"
 
         for sample in (snapshot.samples ?? []).sorted(by: { $0.date < $1.date }) where sample.milliseconds.isFinite && sample.milliseconds > 0 {
             rows.append([
                 csvField(localFormatter.string(from: sample.date)),
-                csvField(isoFormatter.string(from: sample.date)),
+                csvField(utcFormatter.string(from: sample.date)),
                 csvField(AnalyticsEngine.isoDayKey(for: sample.date, calendar: calendar)),
                 String(format: "%.2f", locale: posix, sample.milliseconds),
                 csvField(sample.sourceName, protectsSpreadsheetFormulas: true),

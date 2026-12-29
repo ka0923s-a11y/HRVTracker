@@ -1289,7 +1289,7 @@ final class AnalyticsEngineTests: XCTestCase {
         var calendar = Calendar(identifier: .gregorian)
         let timeZone = TimeZone(identifier: "Asia/Tokyo")!
         calendar.timeZone = timeZone
-        let recordedAt = calendar.date(from: DateComponents(year: 2024, month: 3, day: 2, hour: 15, minute: 4, second: 5))!
+        let recordedAt = calendar.date(from: DateComponents(year: 2024, month: 3, day: 2, hour: 15, minute: 4, second: 5))!.addingTimeInterval(0.123)
         let snapshot = HRVSnapshot(
             analysis: HRVAnalysis(),
             daily: [],
@@ -1303,7 +1303,7 @@ final class AnalyticsEngineTests: XCTestCase {
         let csv = HRVExport.measurementsCsv(snapshot: snapshot, timeZone: TimeZone(identifier: "America/Los_Angeles")!)
 
         XCTAssertTrue(csv.contains("recorded_at_local,recorded_at_utc,day_key,hrv_ms,source,data_mode,timezone"))
-        XCTAssertTrue(csv.contains("2024-03-02 15:04:05,2024-03-02T06:04:05Z,2024-03-02,55.23,\"Apple Watch, Series 9\",measured,Asia/Tokyo"))
+        XCTAssertTrue(csv.contains("2024-03-02 15:04:05.123000,2024-03-02T06:04:05.123000Z,2024-03-02,55.23,\"Apple Watch, Series 9\",measured,Asia/Tokyo"))
         XCTAssertFalse(csv.contains("Invalid"))
         XCTAssertTrue(csv.hasSuffix("\n"))
     }
