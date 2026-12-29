@@ -44,6 +44,22 @@ final class AnalyticsEngineTests: XCTestCase {
         }
     }
 
+
+    func testCalendarWindowsIncludeBoundaryMidnightAcrossDaylightSavingStart() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        let reference = calendar.date(from: DateComponents(year: 2024, month: 3, day: 20, hour: 12))!
+        let today = calendar.startOfDay(for: reference)
+        guard let boundary = AnalyticsEngine.trailingDayStarts(count: 28, endingAt: reference, calendar: calendar).last else {
+            XCTFail("Expected boundary day")
+            return
+        }
+        let day = DailyHRV(date: boundary, mean: 55, minimum: 50, maximum: 60, sampleCount: 2)
+
+        XCTAssertEqual(AnalyticsEngine.trailingValues(from: [day], days: 28, endingBefore: today, calendar: calendar), [55])
+        XCTAssertEqual(AnalyticsEngine.windowedDaily([day], withinDays: 28, endingAt: reference, calendar: calendar).map(\.date), [boundary])
+    }
+
     func testWindowedDailyUsesDatesRatherThanRecordCount() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

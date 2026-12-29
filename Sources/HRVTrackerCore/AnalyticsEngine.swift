@@ -36,7 +36,8 @@ public enum AnalyticsEngine {
 
     public static func windowedDaily(_ daily: [DailyHRV], withinDays days: Int, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> [DailyHRV] {
         let endDay = calendar.startOfDay(for: referenceDate)
-        guard let startDay = calendar.date(byAdding: .day, value: -(days - 1), to: endDay) else { return [] }
+        guard let unnormalizedStartDay = calendar.date(byAdding: .day, value: -(days - 1), to: endDay) else { return [] }
+        let startDay = calendar.startOfDay(for: unnormalizedStartDay)
         return daily.filter { $0.date >= startDay && $0.date <= endDay }
     }
 
@@ -143,7 +144,8 @@ public enum AnalyticsEngine {
     }
 
     public static func trailingValues(from daily: [DailyHRV], days: Int, endingBefore date: Date, calendar: Calendar = .current) -> [Double] {
-        guard let start = calendar.date(byAdding: .day, value: -days, to: date) else { return [] }
+        guard let unnormalizedStart = calendar.date(byAdding: .day, value: -days, to: date) else { return [] }
+        let start = calendar.startOfDay(for: unnormalizedStart)
         return daily.filter { $0.date >= start && $0.date < date }.map(\.preferredMean)
     }
 
