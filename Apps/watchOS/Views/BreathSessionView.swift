@@ -43,7 +43,8 @@ struct BreathSessionView: View {
             .accessibilityValue("\(breathPhase)、残り\(max(0, duration - elapsed))秒")
 
             VStack(spacing: 3) {
-                Text(isRunning ? "画面に合わせて無理なく呼吸してください" : "終了後にマインドフルネスとして記録できます")
+                Text(isRunning ? "画面に合わせて無理なく呼吸してください" : "終了後に回復行動として記録できます")
+                Text("HRVをすぐ記録する場合は純正マインドフルネスの呼吸を使ってください")
                 Text("めまいや息苦しさがあるときは中止してください")
                     .foregroundStyle(HRVTheme.amber)
             }

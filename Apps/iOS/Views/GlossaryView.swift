@@ -94,7 +94,7 @@ struct GlossaryView: View {
             )
             GlossaryTermRow(
                 title: "測定条件",
-                detail: "HRVは睡眠中・起床直後・運動後で変わります。同じ時間帯の記録が増えるほど、日ごとの比較が安定します。",
+                detail: "HRVは睡眠中・起床直後・運動後で変わります。Apple Watchは静止時に自動記録し、純正マインドフルネスの呼吸セッションでも測定します。同じ時間帯の記録が増えるほど比較が安定します。",
                 icon: "clock.fill",
                 tint: HRVTheme.mint
             )
