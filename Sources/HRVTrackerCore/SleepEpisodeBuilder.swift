@@ -66,7 +66,7 @@ public enum SleepEpisodeBuilder {
         let endComponents = calendar.dateComponents([.hour, .minute], from: end)
         let startHour = Double(startComponents.hour ?? 0) + Double(startComponents.minute ?? 0) / 60
         let endHour = Double(endComponents.hour ?? 0) + Double(endComponents.minute ?? 0) / 60
-        let coreOvernightSleep = startHour <= 4 && endHour <= 10
+        let coreOvernightSleep = startHour <= 4 && endHour <= 12
         return crossesMidnight || coreOvernightSleep
     }
 }
