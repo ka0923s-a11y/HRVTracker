@@ -6,12 +6,18 @@ import HRVTrackerHealth
 
 @MainActor
 final class WatchViewModel: ObservableObject {
+    private enum RetryAction {
+        case refresh
+        case mindfulSession(start: Date, end: Date)
+    }
+
     @Published private(set) var snapshot: HRVSnapshot
     @Published var isRefreshing = false
     @Published var errorMessage: String?
 
     private let service: any HealthDataServicing
     private let snapshotStore: SnapshotStore
+    private var retryAction: RetryAction?
 
     init(service: any HealthDataServicing = HealthKitService(), snapshotStore: SnapshotStore = SnapshotStore()) {
         self.service = service
@@ -26,9 +32,14 @@ final class WatchViewModel: ObservableObject {
     }
 
     func requestAccessAndRefresh() async {
+        errorMessage = nil
+        retryAction = .refresh
         do {
             _ = try await service.requestAuthorization()
             await refresh()
+            if errorMessage == nil {
+                retryAction = nil
+            }
         } catch {
             errorMessage = "HealthKitへのアクセスを確認できませんでした。iPhoneのヘルスケア設定を確認してください。"
         }
@@ -43,6 +54,7 @@ final class WatchViewModel: ObservableObject {
             let refreshed = fetchResult.snapshot
             apply(refreshed.fillingUnavailableMetrics(from: snapshot, unavailableMetrics: fetchResult.unavailableMetrics))
         } catch {
+            retryAction = .refresh
             errorMessage = "HRVデータを読み込めませんでした。Apple Watchの記録後にもう一度お試しください。"
         }
     }
@@ -50,10 +62,26 @@ final class WatchViewModel: ObservableObject {
     func recordMindfulSession(start: Date, end: Date) async -> Bool {
         do {
             try await service.recordMindfulSession(start: start, end: end)
+            retryAction = nil
+            errorMessage = nil
             return true
         } catch {
+            retryAction = .mindfulSession(start: start, end: end)
             errorMessage = "呼吸セッションをHealthKitへ保存できませんでした。ヘルスケアの書き込み許可を確認してください。"
             return false
+        }
+    }
+
+    func retryFailedOperation() async {
+        guard let retryAction else {
+            await requestAccessAndRefresh()
+            return
+        }
+        switch retryAction {
+        case .refresh:
+            await requestAccessAndRefresh()
+        case .mindfulSession(let start, let end):
+            _ = await recordMindfulSession(start: start, end: end)
         }
     }
 
