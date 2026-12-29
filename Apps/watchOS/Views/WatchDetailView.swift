@@ -61,6 +61,8 @@ struct WatchDetailView: View {
 
                 VStack(spacing: 7) {
                     DetailLine(title: "睡眠との関係", value: correlation(model.snapshot.analysis.sleepCorrelation))
+                    DetailLine(title: "就寝ばらつき", value: bedtimeVariabilityText)
+                    DetailLine(title: "睡眠時間ばらつき", value: sleepDurationVariabilityText)
                     DetailLine(title: "心拍との関係", value: correlation(model.snapshot.analysis.restingHeartRateCorrelation))
                     DetailLine(title: "運動/7日", value: model.snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + "分" } ?? "—")
                     DetailLine(title: "呼吸数", value: model.snapshot.respiratoryRate.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "—")
@@ -117,6 +119,16 @@ struct WatchDetailView: View {
             return "マインドフルネスは7日で\(minutes.formatted(.number.precision(.fractionLength(0))))分。まず1〜3分から。"
         }
         return "マインドフルネスは7日で\(minutes.formatted(.number.precision(.fractionLength(0))))分。継続できています。"
+    }
+
+    private var bedtimeVariabilityText: String {
+        guard let minutes = AnalyticsEngine.bedtimeVariabilityMinutes(sleepNights: model.snapshot.sleepNights ?? []) else { return "—" }
+        return "±" + minutes.formatted(.number.precision(.fractionLength(0))) + "分"
+    }
+
+    private var sleepDurationVariabilityText: String {
+        guard let hours = AnalyticsEngine.sleepDurationVariabilityHours(sleepNights: model.snapshot.sleepNights ?? []) else { return "—" }
+        return "±" + hours.formatted(.number.precision(.fractionLength(1))) + "時間"
     }
 
     private var qualityColor: Color {
