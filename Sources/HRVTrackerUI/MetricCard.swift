@@ -1,6 +1,8 @@
 import SwiftUI
 
 public struct MetricCard: View {
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
     public var title: String
     public var value: String
     public var detail: String
@@ -21,7 +23,7 @@ public struct MetricCard: View {
                 PremiumIconBadge(systemImage: systemImage, tint: tint, size: 30)
                 Text(title)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(increaseContrast ? Color.primary : Color.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
@@ -35,7 +37,7 @@ public struct MetricCard: View {
             if !detail.isEmpty {
                 Text(detail)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(increaseContrast ? Color.primary : Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -45,6 +47,10 @@ public struct MetricCard: View {
         .accessibilityLabel(title)
         .accessibilityValue(accessibilityValue)
     }
+    private var increaseContrast: Bool {
+        colorSchemeContrast == .increased
+    }
+
     private var accessibilityValue: String {
         let spokenValue = value
             .replacingOccurrences(of: " ms", with: "ミリ秒")

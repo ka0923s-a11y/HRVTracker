@@ -2,6 +2,8 @@ import SwiftUI
 import HRVTrackerCore
 
 public struct InsightCard: View {
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
     public var insight: Insight
     public var compact: Bool
 
@@ -30,7 +32,7 @@ public struct InsightCard: View {
                 }
                 Text(insight.message)
                     .font(compact ? .caption : .subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(increaseContrast ? Color.primary : Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -40,6 +42,10 @@ public struct InsightCard: View {
         .accessibilityLabel(severityText + "、" + insight.title)
         .accessibilityValue(insight.message)
     }
+    private var increaseContrast: Bool {
+        colorSchemeContrast == .increased
+    }
+
     private var severityText: String {
         switch insight.severity {
         case .positive: return "良い変化"

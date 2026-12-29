@@ -5,6 +5,7 @@ public struct ScoreRing: View {
     @ScaledMetric private var accessibilityTextScale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
     public var score: Double
     public var title: String
@@ -33,9 +34,9 @@ public struct ScoreRing: View {
                     .padding(size * 0.095)
             }
             Circle()
-                .stroke(Color.primary.opacity(0.12), lineWidth: size * 0.075)
+                .stroke(Color.primary.opacity(increaseContrast ? 0.24 : 0.12), lineWidth: size * 0.075)
             Circle()
-                .strokeBorder(Color.white.opacity(0.20), lineWidth: 1)
+                .strokeBorder(increaseContrast ? Color.primary.opacity(0.38) : Color.white.opacity(0.20), lineWidth: increaseContrast ? 1.4 : 1)
                 .padding(size * 0.018)
             Circle()
                 .trim(from: 0, to: max(0.02, min(score / 100, 1)))
@@ -52,13 +53,13 @@ public struct ScoreRing: View {
                 scoreText
                 Text(title)
                     .font(.system(size: size * 0.075 * typeScale, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(increaseContrast ? Color.primary : Color.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 if !subtitle.isEmpty {
                     Text(subtitle)
                         .font(.system(size: size * 0.065 * typeScale, weight: .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(increaseContrast ? Color.primary : Color.secondary)
                         .multilineTextAlignment(.center)
                 }
             }
@@ -89,6 +90,10 @@ public struct ScoreRing: View {
 
     private var typeScale: CGFloat {
         min(max(accessibilityTextScale, 0.9), 1.2)
+    }
+
+    private var increaseContrast: Bool {
+        colorSchemeContrast == .increased
     }
 
     private var accessibilityDescription: String {

@@ -130,6 +130,7 @@ public extension View {
 
 private struct PremiumCardModifier: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     let padding: CGFloat
     let accent: Color?
     let compact: Bool
@@ -140,7 +141,7 @@ private struct PremiumCardModifier: ViewModifier {
         return content
             .padding(padding)
             .background {
-                if reduceTransparency {
+                if reduceTransparency || increaseContrast {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
                         .fill(HRVTheme.solidCardBackground)
                 } else {
@@ -154,12 +155,22 @@ private struct PremiumCardModifier: ViewModifier {
             }
             .overlay {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(strokeStyle, lineWidth: 1)
+                    .strokeBorder(strokeStyle, lineWidth: increaseContrast ? 1.5 : 1)
             }
-            .shadow(color: Color.black.opacity(compact ? 0.07 : 0.11), radius: compact ? 10 : 18, x: 0, y: compact ? 5 : 10)
+            .shadow(color: Color.black.opacity(increaseContrast ? 0.025 : (compact ? 0.07 : 0.11)), radius: compact ? 10 : 18, x: 0, y: compact ? 5 : 10)
+    }
+
+    private var increaseContrast: Bool {
+        colorSchemeContrast == .increased
     }
 
     private var strokeStyle: AnyShapeStyle {
+        if increaseContrast {
+            if let accent {
+                return AnyShapeStyle(accent.opacity(compact ? 0.52 : 0.58))
+            }
+            return AnyShapeStyle(Color.primary.opacity(0.36))
+        }
         if let accent {
             if compact {
                 return AnyShapeStyle(accent.opacity(0.22))
@@ -229,6 +240,8 @@ public struct PremiumIconBadge: View {
 }
 
 public struct PremiumStatusPill: View {
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
     public let title: String
     public let systemImage: String
     public let tint: Color
@@ -245,11 +258,15 @@ public struct PremiumStatusPill: View {
             .foregroundStyle(tint)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(tint.opacity(0.13), in: Capsule())
+            .background(tint.opacity(increaseContrast ? 0.22 : 0.13), in: Capsule())
             .overlay {
-                Capsule().strokeBorder(tint.opacity(0.20), lineWidth: 0.8)
+                Capsule().strokeBorder(tint.opacity(increaseContrast ? 0.55 : 0.20), lineWidth: increaseContrast ? 1.2 : 0.8)
             }
             .accessibilityElement(children: .combine)
+    }
+
+    private var increaseContrast: Bool {
+        colorSchemeContrast == .increased
     }
 }
 
