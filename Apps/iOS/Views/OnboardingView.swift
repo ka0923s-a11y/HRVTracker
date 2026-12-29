@@ -90,6 +90,9 @@ struct OnboardingView: View {
                         HStack {
                             if isRequesting { ProgressView().tint(HRVTheme.onAccent) }
                             Text(isRequesting ? "HealthKitに接続中…" : "HealthKitに接続")
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.85)
+                                .multilineTextAlignment(.center)
                         }
                     }
                     .buttonStyle(PremiumPrimaryButtonStyle(tint: HRVTheme.mint))
@@ -138,21 +141,39 @@ private struct OnboardingFeature: View {
 
 
 private struct OnboardingTimelineRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let when: String
     let text: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Text(when)
-                .font(.caption.monospacedDigit().weight(.bold))
-                .foregroundStyle(HRVTheme.cyan)
-                .frame(width: 52, alignment: .leading)
-            Text(text)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+        if dynamicTypeSize >= .xLarge {
+            VStack(alignment: .leading, spacing: 4) {
+                whenText
+                detailText
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            HStack(alignment: .top, spacing: 10) {
+                whenText
+                    .frame(width: 52, alignment: .leading)
+                detailText
+            }
+            .accessibilityElement(children: .combine)
         }
-        .accessibilityElement(children: .combine)
+    }
+
+    private var whenText: some View {
+        Text(when)
+            .font(.caption.monospacedDigit().weight(.bold))
+            .foregroundStyle(HRVTheme.cyan)
+    }
+
+    private var detailText: some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
