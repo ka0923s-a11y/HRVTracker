@@ -296,55 +296,13 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
 
 public extension HRVSnapshot {
 
-    func mergingRemoteSnapshot(_ remote: HRVSnapshot) -> HRVSnapshot {
-        var merged = remote
-        if !remote.analysis.hasData && analysis.hasData {
-            merged.analysis = analysis
-        }
-        merged.daily = mergedDaily(remote.daily)
-        merged.restingHeartRate = remote.restingHeartRate ?? restingHeartRate
-        merged.respiratoryRate = remote.respiratoryRate ?? respiratoryRate
-        merged.sleepHours = remote.sleepHours ?? sleepHours
-        merged.mindfulMinutes = remote.mindfulMinutes ?? mindfulMinutes
-        merged.workoutMinutes7 = remote.workoutMinutes7 ?? workoutMinutes7
-        if remote.restingHeartRateSeries?.isEmpty ?? true {
-            merged.restingHeartRateSeries = restingHeartRateSeries
-        }
-        if remote.sleepNights?.isEmpty ?? true {
-            merged.sleepNights = sleepNights
-        }
-        if let sleepNights = merged.sleepNights {
-            merged.analysis.sleepCorrelation = AnalyticsEngine.sleepCorrelation(daily: merged.daily, sleepNights: sleepNights)
-        } else {
-            merged.analysis.sleepCorrelation = nil
-        }
-        if let restingHeartRateSeries = merged.restingHeartRateSeries {
-            merged.analysis.restingHeartRateCorrelation = AnalyticsEngine.restingHeartRateCorrelation(daily: merged.daily, series: restingHeartRateSeries)
-        } else {
-            merged.analysis.restingHeartRateCorrelation = nil
-        }
-        merged.insights = AnalyticsEngine.insights(for: merged.analysis, sleepHours: merged.sleepHours, restingHeartRate: merged.restingHeartRate)
-        return merged
-    }
-
-    private func mergedDaily(_ remoteDaily: [DailyHRV]) -> [DailyHRV] {
-        var daysByDate: [Date: DailyHRV] = [:]
-        for day in daily {
-            daysByDate[day.date] = day
-        }
-        for remoteDay in remoteDaily {
-            if let localDay = daysByDate[remoteDay.date] {
-                var preferred = remoteDay.sampleCount >= localDay.sampleCount ? remoteDay : localDay
-                let alternate = remoteDay.sampleCount >= localDay.sampleCount ? localDay : remoteDay
-                preferred.morningMean = preferred.morningMean ?? alternate.morningMean
-                preferred.minimum = min(remoteDay.minimum, localDay.minimum)
-                preferred.maximum = max(remoteDay.maximum, localDay.maximum)
-                daysByDate[remoteDay.date] = preferred
-            } else {
-                daysByDate[remoteDay.date] = remoteDay
-            }
-        }
-        return daysByDate.values.sorted { $0.date < $1.date }
+    func shouldReplaceWithRemoteSnapshot(_ remote: HRVSnapshot) -> Bool {
+        guard remote.analysis.hasData else { return false }
+        if !analysis.hasData { return true }
+        guard remote.generatedAt > generatedAt else { return false }
+        let localDates = Set(daily.map(\.date))
+        let remoteDates = Set(remote.daily.map(\.date))
+        return localDates.isSubset(of: remoteDates)
     }
 
     func preservingHRVAndFillingMissingMetrics(from cached: HRVSnapshot, unavailableMetrics: Set<SnapshotMetricKind> = []) -> HRVSnapshot {

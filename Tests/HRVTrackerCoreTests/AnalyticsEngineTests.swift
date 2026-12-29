@@ -314,19 +314,23 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
 
-    func testRemoteMergePreservesLocalMetricsAndUnionsDailyHistory() {
+    func testRemoteSnapshotReplacesEmptyLocalSnapshotEvenWhenOlder() {
+        let empty = AnalyticsEngine.makeSnapshot(samples: [], referenceDate: Date())
+        let remote = SampleData.snapshot
+
+        XCTAssertTrue(empty.shouldReplaceWithRemoteSnapshot(remote))
+    }
+
+    func testRemoteSnapshotMustCoverExistingDatesBeforeReplacing() {
         let local = SampleData.snapshot
-        var remote = AnalyticsEngine.makeSnapshot(samples: [], sleepHours: 7.25)
-        let olderDate = (local.daily.first?.date ?? Date()).addingTimeInterval(-31 * 86_400)
-        remote.daily = [DailyHRV(date: olderDate, mean: 52, minimum: 48, maximum: 60, sampleCount: 2)]
+        var incompleteRemote = local
+        incompleteRemote.generatedAt = local.generatedAt.addingTimeInterval(60)
+        incompleteRemote.daily.removeFirst()
+        var coveringRemote = local
+        coveringRemote.generatedAt = local.generatedAt.addingTimeInterval(60)
 
-        let merged = local.mergingRemoteSnapshot(remote)
-
-        XCTAssertEqual(merged.analysis.sampleCount, local.analysis.sampleCount)
-        XCTAssertEqual(merged.sleepHours, 7.25)
-        XCTAssertEqual(merged.restingHeartRate, local.restingHeartRate)
-        XCTAssertEqual(merged.daily.count, local.daily.count + 1)
-        XCTAssertTrue(merged.daily.contains { $0.date == olderDate })
+        XCTAssertFalse(local.shouldReplaceWithRemoteSnapshot(incompleteRemote))
+        XCTAssertTrue(local.shouldReplaceWithRemoteSnapshot(coveringRemote))
     }
 
     func testSnapshotRoundTripsThroughJSON() throws {
