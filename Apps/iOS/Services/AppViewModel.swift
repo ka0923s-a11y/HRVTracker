@@ -105,6 +105,14 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    func clearCachedData() {
+        snapshotStore.clear()
+        if !usesDemoData {
+            snapshot = AnalyticsEngine.makeSnapshot(samples: [])
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
     func disableDemoData() {
         usesDemoData = false
         UserDefaults.standard.set(false, forKey: demoModeKey)

@@ -74,6 +74,12 @@ struct SettingsView: View {
                     ShareLink(item: ExportService.csv(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
                         Label("CSVを共有", systemImage: "square.and.arrow.up")
                     }
+                    Button("アプリ内キャッシュを削除", role: .destructive) {
+                        model.clearCachedData()
+                    }
+                    Text("キャッシュ削除でアプリ内の表示データは消えますが、HealthKitの記録は削除されません。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
 
                 Section("プライバシー") {
