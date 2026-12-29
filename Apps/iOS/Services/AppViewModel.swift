@@ -1,0 +1,163 @@
+import Foundation
+import SwiftUI
+import UIKit
+import HRVTrackerCore
+import HRVTrackerHealth
+import WidgetKit
+
+@MainActor
+final class AppViewModel: ObservableObject {
+    enum AuthorizationState: String {
+        case unknown
+        case authorized
+        case unavailable
+        case failed
+    }
+
+    @Published private(set) var snapshot: HRVSnapshot
+    @Published private(set) var usesDemoData = false
+    @Published private(set) var authorizationState: AuthorizationState = .unknown
+    @Published var isRefreshing = false
+    @Published var errorMessage: String?
+    @Published var errorTitle = "データを読み込めません"
+    @Published var showingError = false
+
+    private let service: any HealthDataServicing
+    private let snapshotStore: SnapshotStore
+    private let demoModeKey = "usesDemoData"
+    private let healthKitConnectionKey = "hasRequestedHealthKit"
+
+    init(service: any HealthDataServicing = HealthKitService(), snapshotStore: SnapshotStore = SnapshotStore()) {
+        self.service = service
+        self.snapshotStore = snapshotStore
+        let demoMode = UserDefaults.standard.bool(forKey: demoModeKey)
+        self.usesDemoData = demoMode
+        self.snapshot = demoMode ? SampleData.snapshot : (snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: []))
+    }
+
+    func loadCachedSnapshot() {
+        if usesDemoData {
+            snapshot = SampleData.snapshot
+        } else if let cached = snapshotStore.load(), cached.generatedAt > snapshot.generatedAt {
+            snapshot = cached
+        }
+    }
+
+    @discardableResult
+    func requestAccessAndRefresh(applyEmptyResultInDemo: Bool = false) async -> Bool {
+        do {
+            _ = try await service.requestAuthorization()
+            UserDefaults.standard.set(true, forKey: healthKitConnectionKey)
+            authorizationState = .authorized
+            await refresh(applyEmptyResultInDemo: applyEmptyResultInDemo)
+            return true
+        } catch HealthServiceError.healthDataUnavailable {
+            authorizationState = .unavailable
+            presentError(title: "HealthKitを利用できません", message: "このデバイスではHealthKitを利用できません。")
+        } catch {
+            authorizationState = .failed
+            presentError(title: "HealthKitアクセスを確認", message: "HealthKitへのアクセス許可を確認できませんでした。ヘルスケアアプリの共有設定でHRVTrackerの許可状態を確認してください。")
+        }
+        return false
+    }
+
+    func refreshIfStale(maximumAge: TimeInterval = 30 * 60) async {
+        guard !usesDemoData, UserDefaults.standard.bool(forKey: healthKitConnectionKey), !isRefreshing else { return }
+        if let storedGeneratedAt = snapshotStore.storedGeneratedAt(), storedGeneratedAt > snapshot.generatedAt {
+            loadCachedSnapshot()
+        }
+        let refreshThreshold = snapshot.analysis.hasData ? maximumAge : min(maximumAge, 5 * 60)
+        let timeZoneChanged = (snapshot.aggregationTimeZoneIdentifier ?? "") != TimeZone.current.identifier
+        guard timeZoneChanged || Date().timeIntervalSince(snapshot.generatedAt) >= refreshThreshold else { return }
+        await refresh()
+    }
+
+    func refresh(applyEmptyResultInDemo: Bool = false) async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        let wasUsingDemoData = usesDemoData
+        let snapshotAtRefreshStart = snapshot
+
+        do {
+            let fetchResult = try await HealthSnapshotBuilder.makeSnapshot(service: service)
+            let refreshed = fetchResult.snapshot
+            let cachedSnapshot: HRVSnapshot? = wasUsingDemoData ? snapshotStore.load() : snapshotAtRefreshStart
+            let finalSnapshot = refreshed.fillingUnavailableMetrics(from: cachedSnapshot ?? refreshed, unavailableMetrics: fetchResult.unavailableMetrics)
+            let shouldKeepDemoData = wasUsingDemoData && !refreshed.analysis.hasData && !applyEmptyResultInDemo
+            if !shouldKeepDemoData {
+                apply(finalSnapshot)
+            }
+        } catch {
+            presentError(title: "データを読み込めません", message: "HealthKitデータを読み込めませんでした。次を確認して再試行してください。1. Apple Watchを装着してHRVが記録されるまで待つ 2. ヘルスケアアプリの共有設定でHRVTrackerの読み取りを確認する 3. iPhoneとApple Watchを通信可能な状態にする")
+        }
+    }
+
+    func apply(_ refreshed: HRVSnapshot, isDemoData: Bool = false) {
+        let previousSnapshot = snapshot
+        withAnimation(stateAnimation) {
+            snapshot = refreshed
+            usesDemoData = isDemoData
+            UserDefaults.standard.set(isDemoData, forKey: demoModeKey)
+        }
+        guard !isDemoData else { return }
+        let shouldReloadWidgets = !refreshed.hasSameWidgetContent(as: previousSnapshot)
+        snapshotStore.save(refreshed)
+        if shouldReloadWidgets {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        updateScheduledMorningNotification(snapshot: refreshed, isDemoData: isDemoData)
+    }
+
+    func snapshotForNotificationPreview() -> HRVSnapshot? {
+        usesDemoData ? snapshotStore.load() : snapshot
+    }
+
+    func useDemoData() {
+        withAnimation(stateAnimation) {
+            snapshot = SampleData.snapshot
+            usesDemoData = true
+            UserDefaults.standard.set(true, forKey: demoModeKey)
+        }
+    }
+
+    func clearCachedData() {
+        snapshotStore.clear()
+        let emptySnapshot = AnalyticsEngine.makeSnapshot(samples: [])
+        snapshot = emptySnapshot
+        usesDemoData = false
+        UserDefaults.standard.set(false, forKey: demoModeKey)
+        updateScheduledMorningNotification(snapshot: emptySnapshot, isDemoData: false)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    func disableDemoData() {
+        usesDemoData = false
+        UserDefaults.standard.set(false, forKey: demoModeKey)
+        snapshot = snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: [])
+    }
+
+    func disableDemoDataAndConnect() async {
+        let connected = await requestAccessAndRefresh(applyEmptyResultInDemo: true)
+        if connected && usesDemoData {
+            disableDemoData()
+        }
+    }
+
+
+    private func updateScheduledMorningNotification(snapshot: HRVSnapshot, isDemoData: Bool) {
+        Task {
+            await NotificationManager.refreshMorningInsight(snapshot: snapshot, isDemoData: isDemoData)
+        }
+    }
+
+    private var stateAnimation: Animation? {
+        UIAccessibility.isReduceMotionEnabled ? nil : .spring(response: 0.45, dampingFraction: 0.82)
+    }
+
+    private func presentError(title: String, message: String) {
+        errorTitle = title
+        errorMessage = message
+        showingError = true
+    }
+}
