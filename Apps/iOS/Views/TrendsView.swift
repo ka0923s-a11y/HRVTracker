@@ -68,7 +68,7 @@ struct TrendsView: View {
                     systemImage: "calendar",
                     description: Text("HRVが記録されると週ごとの平均を表示します")
                 )
-                .frame(height: 170)
+                .frame(minHeight: 170)
             } else {
                 Chart(weeks) { week in
                     BarMark(x: .value("週", week.label), y: .value("HRV", week.value))

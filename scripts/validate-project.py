@@ -234,6 +234,18 @@ if ".refreshable" not in dashboard_source:
 if "disableDemoDataAndConnect" not in dashboard_source:
     fail("Demo dashboard must keep a direct path back to real HealthKit data")
 
+for path in (ROOT / "Apps/iOS").rglob("*.swift"):
+    lines = path.read_text().splitlines()
+    for index, line in enumerate(lines):
+        if "ContentUnavailableView(" not in line:
+            continue
+        closing_index = next((candidate for candidate in range(index + 1, min(len(lines), index + 20)) if lines[candidate].strip() == ")"), None)
+        if closing_index is None:
+            continue
+        modifier = next((lines[candidate].strip() for candidate in range(closing_index + 1, min(len(lines), closing_index + 4)) if lines[candidate].strip()), "")
+        if modifier.startswith(".frame(height:"):
+            fail(f"ContentUnavailableView must use minHeight rather than fixed height for Dynamic Type: {path}")
+
 ios_source_text = "\n".join(path.read_text() for path in (ROOT / "Apps/iOS").rglob("*.swift"))
 if "forKey: HRVAppCommand.mainTabSelectionKey" in ios_source_text or "forKey: DeepLinkRouter.mainTabSelectionKey" in ios_source_text:
     fail("iOS must request tab navigation through DeepLinkRouter.requestTab instead of writing mainTabSelection directly")

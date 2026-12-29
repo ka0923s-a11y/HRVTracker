@@ -78,7 +78,7 @@ struct AnalyticsView: View {
                     systemImage: "chart.dots.scatter",
                     description: Text("HRVが記録されると日内のばらつきを表示します")
                 )
-                .frame(height: 190)
+                .frame(minHeight: 190)
             } else {
                 Chart(distributionDaily) { day in
                     BarMark(x: .value("日付", day.date), yStart: .value("最小", day.minimum), yEnd: .value("最大", day.maximum), width: 7)
@@ -282,7 +282,7 @@ struct AnalyticsView: View {
                     systemImage: "bed.double",
                     description: Text("Apple Watchで睡眠を記録すると、直近7夜の睡眠時間を表示します")
                 )
-                .frame(height: 150)
+                .frame(minHeight: 150)
             } else {
                 Chart(recentSleepNights) { night in
                     BarMark(
