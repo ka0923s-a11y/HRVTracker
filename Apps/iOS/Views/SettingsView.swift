@@ -11,6 +11,7 @@ struct SettingsView: View {
     @AppStorage("morningNotificationTimeMigrated") private var morningNotificationTimeMigrated = false
     @AppStorage("appearancePreference") private var appearancePreference = "system"
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = true
+    @State private var showingCacheDeleteConfirmation = false
 
     var body: some View {
         NavigationStack {
@@ -81,7 +82,7 @@ struct SettingsView: View {
                         Label("CSVファイルを共有", systemImage: "square.and.arrow.up")
                     }
                     Button("アプリ内キャッシュを削除", role: .destructive) {
-                        model.clearCachedData()
+                        showingCacheDeleteConfirmation = true
                     }
                     Text("キャッシュ削除でアプリ内の表示データは消えますが、HealthKitの記録は削除されません。")
                         .font(.caption)
@@ -103,6 +104,14 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .background(Color.clear)
             .navigationTitle("設定")
+            .confirmationDialog("アプリ内キャッシュを削除しますか？", isPresented: $showingCacheDeleteConfirmation, titleVisibility: .visible) {
+                Button("キャッシュを削除", role: .destructive) {
+                    model.clearCachedData()
+                }
+                Button("キャンセル", role: .cancel) {}
+            } message: {
+                Text("アプリに保存したスナップショットとウィジェット表示が消えます。HealthKit本体の記録は削除されません。")
+            }
             .task {
                 guard !morningNotificationTimeMigrated else { return }
                 if let legacyTime = UserDefaults.standard.object(forKey: "morningNotificationTime") as? Date {

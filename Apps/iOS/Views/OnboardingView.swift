@@ -48,6 +48,21 @@ struct OnboardingView: View {
                     OnboardingFeature(icon: "lock.shield.fill", title: "プライバシー重視", detail: "データはHealthKitとデバイス内で処理。解析結果を外部サーバーへ送信しません。")
                 }
 
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("HealthKitで読み込むデータ", systemImage: "list.bullet.clipboard.fill")
+                        .font(.headline)
+                    AccessPurposeRow(title: "心拍変動（HRV）", detail: "回復スコア、ベースライン、トレンドの中心データ")
+                    AccessPurposeRow(title: "睡眠・安静時心拍・呼吸数", detail: "HRVの変化を生活データとあわせて理解するため")
+                    AccessPurposeRow(title: "マインドフルネス・運動時間", detail: "回復行動と負荷の関係を見るため")
+                    Text("読み取りとマインドフルネス保存以外の書き込みは行いません。解析はデバイス上で完結し、外部サーバーへ健康データを送信しません。許可はいつでもヘルスケアアプリから変更できます。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .premiumCard(padding: 14)
+
                 VStack(spacing: 12) {
                     Button {
                         isRequesting = true
@@ -112,3 +127,26 @@ private struct OnboardingFeature: View {
         .premiumCard(padding: 14)
     }
 }
+
+
+private struct AccessPurposeRow: View {
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(HRVTheme.mint)
+                .frame(width: 20)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
