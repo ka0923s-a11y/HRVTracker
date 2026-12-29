@@ -6,6 +6,7 @@ import HRVTrackerUI
 struct SettingsView: View {
     @EnvironmentObject private var model: AppViewModel
     @AppStorage("morningNotificationsEnabled") private var morningNotificationsEnabled = false
+    @AppStorage("morningNotificationTime") private var morningNotificationTime = Calendar.current.date(bySettingHour: 7, minute: 15, second: 0, of: Date()) ?? Date()
     @AppStorage("appearancePreference") private var appearancePreference = "system"
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = true
 
@@ -37,7 +38,7 @@ struct SettingsView: View {
                                 if enabled {
                                     let granted = await NotificationManager.requestAuthorization()
                                     if granted {
-                                        await NotificationManager.scheduleMorningInsight()
+                                        await NotificationManager.scheduleMorningInsight(at: morningNotificationTime)
                                     } else {
                                         await MainActor.run { morningNotificationsEnabled = false }
                                     }
@@ -46,7 +47,13 @@ struct SettingsView: View {
                                 }
                             }
                         }
-                    Text("毎朝7:15に最新データの確認を促します。数値は開いた時点の最新スナップショットで表示されます。")
+                    if morningNotificationsEnabled {
+                        DatePicker("通知時刻", selection: $morningNotificationTime, displayedComponents: .hourAndMinute)
+                            .onChange(of: morningNotificationTime) { _, time in
+                                Task { await NotificationManager.scheduleMorningInsight(at: time) }
+                            }
+                    }
+                    Text("選んだ時刻に最新データの確認を促します。数値は開いた時点の最新スナップショットで表示されます。通知が許可されない場合は「アプリ設定を開く」から有効にしてください。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

@@ -6,7 +6,7 @@ enum NotificationManager {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
     }
 
-    static func scheduleMorningInsight(hour: Int = 7) async {
+    static func scheduleMorningInsight(at time: Date) async {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ["hrv.morning-insight"])
 
@@ -15,9 +15,7 @@ enum NotificationManager {
         content.body = "最新のHRVと回復スコアをチェックしましょう。"
         content.sound = .default
 
-        var components = DateComponents()
-        components.hour = hour
-        components.minute = 15
+        let components = Calendar.current.dateComponents([.hour, .minute], from: time)
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
         let request = UNNotificationRequest(identifier: "hrv.morning-insight", content: content, trigger: trigger)
         try? await center.add(request)
