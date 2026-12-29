@@ -43,6 +43,22 @@ struct WatchDetailView: View {
                     .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
                 }
 
+                VStack(alignment: .leading, spacing: 7) {
+                    Label("今日の目安", systemImage: "checklist")
+                        .font(.caption.weight(.semibold))
+                    Text(trainingHint)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(recoveryHabitHint)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
+
                 VStack(spacing: 7) {
                     DetailLine(title: "睡眠との関係", value: correlation(model.snapshot.analysis.sleepCorrelation))
                     DetailLine(title: "心拍との関係", value: correlation(model.snapshot.analysis.restingHeartRateCorrelation))
@@ -69,6 +85,35 @@ struct WatchDetailView: View {
 
     private var unavailableMetricNames: [String] {
         (model.snapshot.unavailableMetrics ?? []).map(\.displayName)
+    }
+
+    private var trainingHint: String {
+        let base: String
+        switch model.snapshot.analysis.recoveryBand {
+        case .prime, .ready:
+            base = "通常の活動が目安です。"
+        case .balanced:
+            base = "中強度までが目安です。"
+        case .strained, .recover:
+            base = "高強度は避けて回復を優先します。"
+        }
+        if let minutes = model.snapshot.workoutMinutes7, minutes < 30 {
+            return base + "直近7日の運動は少なめなので短時間から調整します。"
+        }
+        if let minutes = model.snapshot.workoutMinutes7, minutes >= 300 {
+            return base + "直近7日の運動は多めなので疲労感も確認します。"
+        }
+        return base
+    }
+
+    private var recoveryHabitHint: String {
+        guard let minutes = model.snapshot.mindfulMinutes else {
+            return "呼吸セッションを記録すると7日実績を反映できます。"
+        }
+        if minutes < 10 {
+            return "マインドフルネスは7日で\(minutes.formatted(.number.precision(.fractionLength(0))))分。まず1〜3分から。"
+        }
+        return "マインドフルネスは7日で\(minutes.formatted(.number.precision(.fractionLength(0))))分。継続できています。"
     }
 
     private var qualityColor: Color {
