@@ -105,7 +105,7 @@ final class AppViewModel: ObservableObject {
         }
         snapshotStore.save(refreshed)
         WidgetCenter.shared.reloadAllTimelines()
-        if propagate {
+        if propagate && refreshed.analysis.hasData {
             connectivity.send(snapshot: refreshed)
         }
     }

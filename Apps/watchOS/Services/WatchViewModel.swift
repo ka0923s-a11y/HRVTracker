@@ -75,7 +75,7 @@ final class WatchViewModel: ObservableObject {
             snapshot = refreshed
         }
         snapshotStore.save(refreshed)
-        if propagate {
+        if propagate && refreshed.analysis.hasData {
             receiver.send(snapshot: refreshed)
         }
     }
