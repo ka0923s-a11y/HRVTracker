@@ -507,6 +507,24 @@ final class AnalyticsEngineTests: XCTestCase {
 
 
 
+
+    func testMergingSnapshotsPreservesMixedMeasurementModeInsight() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let yesterday = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -1, to: reference)!)
+        let today = calendar.startOfDay(for: reference)
+        let daily = [
+            DailyHRV(date: yesterday, mean: 48, minimum: 44, maximum: 52, sampleCount: 1),
+            DailyHRV(date: today, mean: 51, minimum: 47, maximum: 55, sampleCount: 1, morningMean: 53)
+        ]
+        let refreshed = HRVSnapshot(generatedAt: reference, analysis: HRVAnalysis(sampleCount: 2, dayCount: 2), daily: daily)
+
+        let merged = refreshed.fillingUnavailableMetrics(from: refreshed, unavailableMetrics: [])
+
+        XCTAssertTrue(merged.insights.contains { $0.title == "測定時間が混在しています" })
+    }
+
     func testMarkdownReportIncludesScoreBreakdownAndMeasurementContext() {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
