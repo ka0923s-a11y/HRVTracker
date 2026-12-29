@@ -104,7 +104,13 @@ struct BreathSessionView: View {
     private func finishSession() {
         guard isRunning, let start = sessionStart else { return }
         isRunning = false
-        let end = Date()
+        let now = Date()
+        let scheduledEnd = start.addingTimeInterval(TimeInterval(duration))
+        guard now.timeIntervalSince(scheduledEnd) <= 5 else {
+            completionMessage = "中断されたため記録しませんでした"
+            return
+        }
+        let end = min(now, scheduledEnd)
         guard end.timeIntervalSince(start) >= 20 else {
             completionMessage = "20秒以上で記録できます"
             return
