@@ -69,8 +69,23 @@ public struct HRVTrendChart: View {
             }
             .frame(height: height)
             .accessibilityLabel("HRV推移グラフ")
-            .accessibilityValue("\(daily.count)日分、最新\(daily.last?.preferredMean.formatted(.number.precision(.fractionLength(0))) ?? "不明")ミリ秒")
+            .accessibilityValue(accessibilitySummary)
         }
+    }
+
+    private var accessibilitySummary: String {
+        let values = daily.map(\.preferredMean)
+        var parts = ["\(daily.count)日分"]
+        if let latest = daily.last?.preferredMean {
+            parts.append("最新\(latest.formatted(.number.precision(.fractionLength(0))))ミリ秒")
+        }
+        if let minimum = values.min(), let maximum = values.max() {
+            parts.append("期間内\(minimum.formatted(.number.precision(.fractionLength(0))))から\(maximum.formatted(.number.precision(.fractionLength(0))))ミリ秒")
+        }
+        if let baseline {
+            parts.append("ベースライン\(baseline.formatted(.number.precision(.fractionLength(0))))ミリ秒")
+        }
+        return parts.joined(separator: "、")
     }
 }
 
