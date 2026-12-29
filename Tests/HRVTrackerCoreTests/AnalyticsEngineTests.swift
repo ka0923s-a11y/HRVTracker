@@ -146,6 +146,26 @@ final class AnalyticsEngineTests: XCTestCase {
 
 
 
+    func testRestingHeartRateWarningUsesPersonalBaseline() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        let series = (1...5).map { offset in
+            MetricPoint(date: calendar.date(byAdding: .day, value: -offset, to: today)!, value: 50)
+        } + [MetricPoint(date: today, value: 56)]
+        var analysis = HRVAnalysis(sampleCount: 4, dayCount: 4)
+        analysis.latestMilliseconds = 40
+        analysis.deltaPercent = -10
+        analysis.recoveryScore = 40
+
+        let insights = AnalyticsEngine.insights(for: analysis, restingHeartRate: 56, restingHeartRateSeries: series, referenceDate: reference, calendar: calendar)
+        let warning = insights.first { $0.title == "安静時心拍も高め" }
+
+        XCTAssertNotNil(warning)
+        XCTAssertTrue(warning?.message.contains("14日平均比") ?? false)
+    }
+
     func testInsightsArePrioritizedBySeverity() {
         var analysis = HRVAnalysis(
             generatedAt: Date(),

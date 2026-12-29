@@ -273,7 +273,7 @@ public enum AnalyticsEngine {
         return daily.filter { $0.date >= start && $0.date < date }.map(\.preferredMean)
     }
 
-    public static func insights(for analysis: HRVAnalysis, sleepHours: Double? = nil, restingHeartRate: Double? = nil, daily: [DailyHRV] = [], referenceDate: Date = Date(), calendar: Calendar = .current) -> [Insight] {
+    public static func insights(for analysis: HRVAnalysis, sleepHours: Double? = nil, restingHeartRate: Double? = nil, daily: [DailyHRV] = [], restingHeartRateSeries: [MetricPoint]? = nil, referenceDate: Date = Date(), calendar: Calendar = .current) -> [Insight] {
         var insights: [Insight] = []
 
         if let delta = analysis.deltaPercent {
@@ -382,10 +382,20 @@ public enum AnalyticsEngine {
         }
 
         if let restingHeartRate, let latest = analysis.latestMilliseconds, let delta = analysis.deltaPercent, restingHeartRate > 0, latest > 0 {
-            if restingHeartRate >= 70 && analysis.recoveryScore < 50 && delta <= -5 {
+            let elevation: Double?
+            if let restingHeartRateSeries,
+               let latestMetricDate = restingHeartRateSeries.map(\.date).max(),
+               let baseline = dailyMeanMetricBaseline(from: restingHeartRateSeries, endingAt: latestMetricDate, calendar: calendar) {
+                elevation = restingHeartRate - baseline
+            } else {
+                elevation = nil
+            }
+            let isElevated = elevation.map { value in value >= 3 } ?? (restingHeartRate >= 70)
+            if isElevated && analysis.recoveryScore < 50 && delta <= -5 {
+                let comparison = elevation.map { "（14日平均比 " + ($0 >= 0 ? "+" : "") + $0.formatted(.number.precision(.fractionLength(0...1))) + " bpm）" } ?? ""
                 insights.append(Insight(
                     title: "安静時心拍も高め",
-                    message: "HRV低下と安静時心拍の高さが重なっています。無理のない活動量に調整しましょう。",
+                    message: "HRV低下と安静時心拍の高さ\(comparison)が重なっています。無理のない活動量に調整しましょう。",
                     severity: .warning,
                     systemImage: "heart.fill"
                 ))
@@ -486,7 +496,7 @@ public enum AnalyticsEngine {
             workoutMinutes7: workoutMinutes7,
             restingHeartRateSeries: restingHeartRateSeries,
             sleepNights: sleepNights,
-            insights: insights(for: analysis, sleepHours: sleepHours, restingHeartRate: restingHeartRate, daily: daily, referenceDate: referenceDate, calendar: calendar)
+            insights: insights(for: analysis, sleepHours: sleepHours, restingHeartRate: restingHeartRate, daily: daily, restingHeartRateSeries: restingHeartRateSeries, referenceDate: referenceDate, calendar: calendar)
         )
     }
 
