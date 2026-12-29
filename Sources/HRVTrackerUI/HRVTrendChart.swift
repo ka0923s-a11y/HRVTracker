@@ -3,6 +3,8 @@ import Charts
 import HRVTrackerCore
 
 public struct HRVTrendChart: View {
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+
     public var daily: [DailyHRV]
     public var baseline: Double?
     public var height: CGFloat
@@ -48,8 +50,16 @@ public struct HRVTrendChart: View {
                         .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
                         .foregroundStyle(HRVTheme.mint)
                     PointMark(x: .value("日付", day.date), y: .value("HRV", day.preferredMean))
-                        .symbolSize(day.id == daily.last?.id ? 60 : 18)
-                        .foregroundStyle(day.id == daily.last?.id ? HRVTheme.cyan : HRVTheme.mint.opacity(0.75))
+                        .symbol(isLatest(day) && differentiateWithoutColor ? .diamond : .circle)
+                        .symbolSize(isLatest(day) ? 60 : 18)
+                        .foregroundStyle(isLatest(day) ? HRVTheme.cyan : HRVTheme.mint.opacity(0.75))
+                        .annotation(position: .top) {
+                            if differentiateWithoutColor && isLatest(day) {
+                                Text("最新")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(HRVTheme.cyan)
+                            }
+                        }
                 }
             }
             .chartYAxis {
@@ -73,6 +83,10 @@ public struct HRVTrendChart: View {
             .accessibilityLabel("HRV推移グラフ")
             .accessibilityValue(accessibilitySummary)
         }
+    }
+
+    private func isLatest(_ day: DailyHRV) -> Bool {
+        day.id == daily.last?.id
     }
 
     private var accessibilitySummary: String {

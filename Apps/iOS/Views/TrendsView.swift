@@ -359,6 +359,8 @@ struct TrendsView: View {
 }
 
 private struct HRVHeatmap: View {
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+
     let daily: [DailyHRV]
 
     private struct Cell: Identifiable {
@@ -375,6 +377,19 @@ private struct HRVHeatmap: View {
                     ForEach(columns[columnIndex]) { cell in
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
                             .fill(color(for: cell.value))
+                            .overlay {
+                                if differentiateWithoutColor {
+                                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                        .strokeBorder(Color.primary.opacity(cell.value == nil ? 0.32 : 0.12), lineWidth: cell.value == nil ? 1.2 : 0.7)
+                                }
+                            }
+                            .overlay {
+                                if differentiateWithoutColor && cell.value == nil {
+                                    Image(systemName: "minus")
+                                        .font(.system(size: 6, weight: .bold))
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
                             .frame(width: 15, height: 15)
                             .accessibilityHidden(true)
                     }
