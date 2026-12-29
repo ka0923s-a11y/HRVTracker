@@ -928,6 +928,28 @@ final class AnalyticsEngineTests: XCTestCase {
 
         XCTAssertTrue(csv.contains("date,mean_ms,min_ms,max_ms,sample_count,morning_mean_ms,measurement_mode,data_mode,timezone,generated_at_utc"))
         XCTAssertTrue(csv.contains("2024-03-02,55.23,48.10,62.00,3,57.89,morning,measured,Asia/Tokyo"))
+        XCTAssertTrue(csv.hasSuffix("\n"))
+    }
+
+    func testMarkdownReportUsesDateOnlyAggregationRangeAndClearInsufficientPoints() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let firstDay = calendar.date(from: DateComponents(year: 2024, month: 3, day: 2))!
+        let secondDay = calendar.date(from: DateComponents(year: 2024, month: 3, day: 3))!
+        let snapshot = HRVSnapshot(
+            analysis: HRVAnalysis(),
+            daily: [
+                DailyHRV(date: secondDay, mean: 55, minimum: 50, maximum: 60, sampleCount: 1),
+                DailyHRV(date: firstDay, mean: 52, minimum: 48, maximum: 56, sampleCount: 1)
+            ]
+        )
+
+        let report = HRVExport.analysisMarkdown(snapshot: snapshot)
+        let rangeLine = report.split(separator: "\n").first { $0.hasPrefix("- 集計期間:") }
+
+        XCTAssertNotNil(rangeLine)
+        XCTAssertFalse(rangeLine?.contains("0:00") ?? true)
+        XCTAssertTrue(report.contains("不足（45点満点）"))
     }
 
     func testMarkdownReportExplainsDemoDataAndCoverage() {

@@ -15,7 +15,7 @@ public enum HRVExport {
         isoFormatter.timeZone = TimeZone(secondsFromGMT: 0)
         let generatedAtUTC = isoFormatter.string(from: snapshot.generatedAt)
 
-        for day in snapshot.daily {
+        for day in snapshot.daily.sorted(by: { $0.date < $1.date }) {
             let morning = day.morningMean.map { String(format: "%.2f", locale: posix, $0) } ?? ""
             rows.append([
                 day.dayKey ?? formatter.string(from: day.date),
@@ -30,7 +30,7 @@ public enum HRVExport {
                 generatedAtUTC
             ].joined(separator: ","))
         }
-        return rows.joined(separator: "\n")
+        return rows.joined(separator: "\n") + "\n"
     }
 
     public static func analysisMarkdown(snapshot: HRVSnapshot, isDemoData: Bool = false) -> String {
@@ -47,8 +47,9 @@ public enum HRVExport {
         let bedtimeVariability = AnalyticsEngine.bedtimeVariabilityMinutes(sleepNights: recentSleep)
         let sleepDurationVariability = AnalyticsEngine.sleepDurationVariabilityHours(sleepNights: recentSleep)
         let latestSleep = recentSleep.last
-        let firstRecordDate = snapshot.daily.first?.date
-        let lastRecordDate = snapshot.daily.last?.date
+        let orderedDaily = snapshot.daily.sorted { $0.date < $1.date }
+        let firstRecordDate = orderedDaily.first?.date
+        let lastRecordDate = orderedDaily.last?.date
         let isoFormatter = ISO8601DateFormatter()
         isoFormatter.timeZone = TimeZone(secondsFromGMT: 0)
         return """
@@ -60,7 +61,7 @@ public enum HRVExport {
         ## エクスポート情報
         - 生成日時（UTC）: \(isoFormatter.string(from: snapshot.generatedAt))
         - タイムゾーン: \(TimeZone.current.identifier)
-        - 集計期間: \(firstRecordDate.map { HRVFormatting.compactDate($0) } ?? "—") 〜 \(lastRecordDate.map { HRVFormatting.compactDate($0) } ?? "—")
+        - 集計期間: \(firstRecordDate.map { HRVFormatting.dayDate($0) } ?? "—") 〜 \(lastRecordDate.map { HRVFormatting.dayDate($0) } ?? "—")
         - CSVの空欄: 午前帯の記録がない日の `morning_mean_ms` は空欄です
         - 注意: 共有ファイルには健康関連の集計値が含まれます。共有先での保管・転送に注意してください
 
@@ -146,7 +147,7 @@ public enum HRVExport {
     }
 
     private static func qualityPointsText(_ points: Double?, maximum: Double) -> String {
-        guard let points else { return "不足/\(Int(maximum))点" }
+        guard let points else { return "不足（\(Int(maximum))点満点）" }
         return points.formatted(.number.precision(.fractionLength(0...1))) + "/\(Int(maximum))点"
     }
 

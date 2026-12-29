@@ -27,4 +27,9 @@ public enum HRVFormatting {
         guard let date else { return "—" }
         return date.formatted(date: .abbreviated, time: .shortened)
     }
+
+    public static func dayDate(_ date: Date?) -> String {
+        guard let date else { return "—" }
+        return date.formatted(date: .abbreviated, time: .omitted)
+    }
 }
