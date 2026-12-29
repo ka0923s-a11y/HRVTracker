@@ -78,6 +78,18 @@ struct DashboardView: View {
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
+                if hasLowDataQuality {
+                    Label("データ信頼性が低め", systemImage: "exclamationmark.shield.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(HRVTheme.amber)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(HRVTheme.amber.opacity(0.14), in: Capsule())
+                    Text(dataQualityReasonSummary)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
                 Text(model.snapshot.analysis.recoveryBand.guidance)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -292,10 +304,15 @@ struct DashboardView: View {
             ActionGuidanceRow(icon: "figure.run", title: trainingGuidance.title, detail: trainingGuidance.detail, tint: HRVTheme.cyan)
             ActionGuidanceRow(icon: "bed.double.fill", title: sleepGuidance.title, detail: sleepGuidance.detail, tint: HRVTheme.violet)
             ActionGuidanceRow(icon: "brain.head.profile", title: stressGuidance.title, detail: stressGuidance.detail, tint: HRVTheme.mint)
-            if (model.snapshot.analysis.dataQualityScore ?? 100) < 60 {
-                Label("記録日数が少ないため、今日の提案は目安として見てください", systemImage: "exclamationmark.circle.fill")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(HRVTheme.amber)
+            if hasLowDataQuality {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("データがまばらなため、今日の提案は目安として見てください", systemImage: "exclamationmark.circle.fill")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(HRVTheme.amber)
+                    Text(dataQualityReasonSummary)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
             Text("数値より体調と症状を優先してください。つらい症状がある場合は活動を控えます。")
                 .font(.caption2)
@@ -385,6 +402,17 @@ struct DashboardView: View {
         guard let date = model.snapshot.analysis.latestDate else { return "HRV未記録" }
         let relative = date.formatted(.relative(presentation: .named))
         return latestMeasurementIsStale ? "HRV記録が古い可能性・\(relative)" : "最新HRV・\(relative)"
+    }
+
+    private var hasLowDataQuality: Bool {
+        (model.snapshot.analysis.dataQualityScore ?? 100) < 60
+    }
+
+    private var dataQualityReasonSummary: String {
+        guard let reasons = model.snapshot.analysis.dataQualityReasons, !reasons.isEmpty else {
+            return "記録を続けると比較精度が上がります。"
+        }
+        return reasons.prefix(2).joined(separator: "。") + "。"
     }
 
     private var latestMeasurementIsStale: Bool {
