@@ -363,7 +363,8 @@ struct AnalyticsView: View {
             Label("関連指標", systemImage: "link")
                 .font(.headline)
                 .foregroundStyle(HRVTheme.cyan)
-            CorrelationRow(title: "睡眠", value: HRVFormatting.hours(model.snapshot.sleepHours), note: "短睡眠はHRV低下と重なりやすい主要指標です", icon: "bed.double.fill", tint: HRVTheme.violet)
+            CorrelationRow(title: "睡眠", value: HRVFormatting.hours(model.snapshot.sleepHours), note: "短睡眠はHRV低下と重なりやすい主要指標です", icon: "bed.double.fill", tint: HRVTheme.violet, metadata: metricRecordText(latestSleepRecordEnd))
+            CorrelationRow(title: "安静時心拍", value: model.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " 拍/分" } ?? "—", note: "安静時心拍の上昇は回復不足や体調変化と重なることがあります", icon: "heart.fill", tint: HRVTheme.rose, metadata: metricRecordText(AnalyticsEngine.latestMetricPoint(model.snapshot.restingHeartRateSeries ?? [])?.date))
             CorrelationRow(title: "呼吸数", value: model.snapshot.respiratoryRate.map { $0.formatted(.number.precision(.fractionLength(1))) + " 回/分" } ?? "—", note: "睡眠中の呼吸数は体調変化の補助情報になります", icon: "lungs.fill", tint: HRVTheme.cyan)
             CorrelationRow(title: "マインドフルネス", value: model.snapshot.mindfulMinutes.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分/7日" } ?? "—", note: "呼吸習慣は自律神経の回復行動として記録できます", icon: "leaf.fill", tint: HRVTheme.mint)
             CorrelationRow(title: "運動時間", value: model.snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分/7日" } ?? "—", note: "高負荷の運動後は一時的にHRVが下がることがあります", icon: "figure.run", tint: HRVTheme.cyan)
@@ -375,6 +376,18 @@ struct AnalyticsView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .premiumCard(accent: HRVTheme.cyan)
+    }
+
+    private var latestSleepRecordEnd: Date? {
+        model.snapshot.sleepNights?
+            .filter { $0.hours.isFinite && $0.hours > 0 && $0.end > $0.start }
+            .map(\.end)
+            .max()
+    }
+
+    private func metricRecordText(_ date: Date?) -> String? {
+        guard let date else { return nil }
+        return "最新記録 " + date.formatted(.dateTime.month().day().hour().minute())
     }
 
     private var exportSection: some View {
@@ -655,6 +668,7 @@ private struct CorrelationRow: View {
     let note: String
     let icon: String
     let tint: Color
+    var metadata: String? = nil
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -671,6 +685,11 @@ private struct CorrelationRow: View {
                 Text(note)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if let metadata {
+                    Label(metadata, systemImage: "clock")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .accessibilityElement(children: .combine)
