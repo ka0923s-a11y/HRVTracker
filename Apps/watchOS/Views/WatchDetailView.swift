@@ -88,6 +88,9 @@ struct WatchDetailView: View {
     }
 
     private var trainingHint: String {
+        guard model.snapshot.analysis.hasData else {
+            return "HRV記録後に活動目安を表示します。まずは計測を優先してください。"
+        }
         let base: String
         switch model.snapshot.analysis.recoveryBand {
         case .prime, .ready:
