@@ -3,6 +3,7 @@ import HRVTrackerUI
 
 struct WatchRootView: View {
     @EnvironmentObject private var model: WatchViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         TabView {
@@ -13,6 +14,8 @@ struct WatchRootView: View {
         }
         .tabViewStyle(.verticalPage)
         .background(HRVTheme.appGradient.ignoresSafeArea())
+        .onAppear { model.reduceMotionEnabled = reduceMotion }
+        .onChange(of: reduceMotion) { _, newValue in model.reduceMotionEnabled = newValue }
         .alert("読み込みエラー", isPresented: Binding(
             get: { model.errorMessage != nil },
             set: { if !$0 { model.errorMessage = nil } }

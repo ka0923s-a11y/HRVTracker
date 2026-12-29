@@ -13,6 +13,7 @@ final class WatchViewModel: ObservableObject {
 
     @Published private(set) var snapshot: HRVSnapshot
     @Published var isRefreshing = false
+    var reduceMotionEnabled = false
     @Published var errorMessage: String?
 
     private let service: any HealthDataServicing
@@ -86,7 +87,7 @@ final class WatchViewModel: ObservableObject {
     }
 
     private func apply(_ refreshed: HRVSnapshot) {
-        withAnimation(.easeInOut(duration: 0.25)) {
+        withAnimation(reduceMotionEnabled ? nil : .easeInOut(duration: 0.25)) {
             snapshot = refreshed
         }
         snapshotStore.save(refreshed)
