@@ -368,6 +368,16 @@ struct AnalyticsView: View {
             Text("Apple HealthKitのHRV（SDNN）を日単位で集計し、28日ベースライン差、Zスコア、14日の傾き、変動性から回復スコアを推定します。Apple Watchは主に睡眠中や安静時にHRVを記録するため、測定タイミングの違いが値へ影響することがあります。")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            DisclosureGroup("計算式と対象期間") {
+                VStack(alignment: .leading, spacing: 7) {
+                    MethodologyRow(title: "回復スコア", detail: "52点 + ベースライン差×1.15 + Zスコア×7 + 14日傾き×4 − ばらつき減点。0〜100に制限します。")
+                    MethodologyRow(title: "ベースライン", detail: "今日を含まない完了した日の午前帯優先HRVから、7/28/90日の平均を計算します。")
+                    MethodologyRow(title: "データ不足時", detail: "不足している要素は加点も減点もしません。内訳では「不足」と表示し、信頼性スコアで記録不足を確認できます。")
+                    MethodologyRow(title: "履歴の範囲", detail: "傾きは直近14日、分布表示は直近30日、変動性と一貫性は保存された履歴全体を使います。")
+                }
+                .padding(.top, 8)
+            }
+            .font(.caption.weight(.semibold))
             Text("このアプリは医療機器ではなく、疾病の診断・治療・予防を目的としません。")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(HRVTheme.amber)
@@ -420,6 +430,23 @@ struct AnalyticsView: View {
         guard let p25 = Statistics.percentile(distributionValues, percentile: 0.25),
               let p75 = Statistics.percentile(distributionValues, percentile: 0.75) else { return "—" }
         return "\(p25.formatted(.number.precision(.fractionLength(0))))–\(p75.formatted(.number.precision(.fractionLength(0)))) ms"
+    }
+}
+
+
+private struct MethodologyRow: View {
+    let title: String
+    let detail: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+            Text(detail)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
