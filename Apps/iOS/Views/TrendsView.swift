@@ -51,7 +51,7 @@ struct TrendsView: View {
                     .padding(.vertical, 5)
                     .background(trendColor.opacity(0.14), in: Capsule())
             }
-            HRVTrendChart(daily: filteredDaily, baseline: model.snapshot.analysis.baseline28, height: 245)
+            HRVTrendChart(daily: filteredDaily, baseline: model.snapshot.analysis.baseline28, height: 245, expectedDayCount: selectedRange)
             Text("\(selectedRange)日範囲の傾き: \(rangeSlopeText)。午前4〜10時の記録を優先しているため、測定時間の差による見誤りを減らせます。\(missingDayChartNote)")
                 .font(.caption)
                 .foregroundStyle(.secondary)

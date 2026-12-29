@@ -14,7 +14,8 @@ struct WatchTrendsView: View {
                     daily: AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 14),
                     baseline: model.snapshot.analysis.baseline28,
                     height: 116,
-                    showsLegend: false
+                    showsLegend: false,
+                    expectedDayCount: 14
                 )
                 Text("午前4〜10時の記録を優先して比較します。測定時間がそろうほど精度が上がります。")
                     .font(.caption2)

@@ -7,12 +7,14 @@ public struct HRVTrendChart: View {
     public var baseline: Double?
     public var height: CGFloat
     public var showsLegend: Bool
+    public var expectedDayCount: Int?
 
-    public init(daily: [DailyHRV], baseline: Double? = nil, height: CGFloat = 220, showsLegend: Bool = true) {
+    public init(daily: [DailyHRV], baseline: Double? = nil, height: CGFloat = 220, showsLegend: Bool = true, expectedDayCount: Int? = nil) {
         self.daily = daily
         self.baseline = baseline
         self.height = height
         self.showsLegend = showsLegend
+        self.expectedDayCount = expectedDayCount
     }
 
     public var body: some View {
@@ -84,16 +86,25 @@ public struct HRVTrendChart: View {
             let dateText: (Date) -> String = { $0.formatted(.dateTime.month(.abbreviated).day()) }
             parts.append("最低\(minimumDay.preferredMean.formatted(.number.precision(.fractionLength(0))))ミリ秒は\(dateText(minimumDay.date))、最高\(maximumDay.preferredMean.formatted(.number.precision(.fractionLength(0))))ミリ秒は\(dateText(maximumDay.date))")
         }
-        if let first = daily.first, let last = daily.last {
-            let calendar = Calendar.current
+        let calendar = Calendar.current
+        let recordedDays = Set(daily.map { calendar.startOfDay(for: $0.date) })
+        let missing: Int
+        if let expectedDayCount {
+            let expectedDays = Set(AnalyticsEngine.trailingDayStarts(count: expectedDayCount, endingAt: Date(), calendar: calendar))
+            missing = expectedDays.subtracting(recordedDays).count
+        } else if let first = daily.first, let last = daily.last {
             let firstDay = calendar.startOfDay(for: first.date)
             let lastDay = calendar.startOfDay(for: last.date)
             if let span = calendar.dateComponents([.day], from: firstDay, to: lastDay).day {
-                let missing = max(0, span + 1 - Set(daily.map { calendar.startOfDay(for: $0.date) }).count)
-                if missing > 0 {
-                    parts.append("欠測\(missing)日")
-                }
+                missing = max(0, span + 1 - recordedDays.count)
+            } else {
+                missing = 0
             }
+        } else {
+            missing = 0
+        }
+        if missing > 0 {
+            parts.append("欠測\(missing)日")
         }
         if let baseline {
             parts.append("ベースライン\(baseline.formatted(.number.precision(.fractionLength(0))))ミリ秒")

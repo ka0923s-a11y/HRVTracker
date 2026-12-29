@@ -243,7 +243,8 @@ struct DashboardView: View {
             HRVTrendChart(
                 daily: dashboardTrendDaily,
                 baseline: model.snapshot.analysis.baseline28,
-                height: 210
+                height: 210,
+                expectedDayCount: dashboardTrendDays
             )
             Text("単位はms。線は午前帯を優先した日別値、点線は28日のいつもの水準です。")
                 .font(.caption)
