@@ -39,6 +39,14 @@ struct WatchDashboardView: View {
                             .multilineTextAlignment(.center)
                     }
                 }
+                if model.snapshot.analysis.hasData && model.snapshot.analysis.dayCount < 28 {
+                    Text("\(model.snapshot.analysis.dayCount)/28日・暫定")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(HRVTheme.cyan)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 4)
+                        .background(HRVTheme.cyan.opacity(0.14), in: Capsule())
+                }
                 if model.snapshot.analysis.hasData {
                     Text(latestMeasurementIsStale ? "HRV記録が古い可能性" : "更新 \(HRVFormatting.compactDate(model.snapshot.generatedAt))")
                         .font(.caption2)
