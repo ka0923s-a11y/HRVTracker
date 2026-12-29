@@ -431,7 +431,10 @@ public enum AnalyticsEngine {
             }
         }
 
-        if let sleepNights, let durationVariability = sleepDurationVariabilityHours(sleepNights: sleepNights), durationVariability >= 1.5 {
+        let hasRecentSleepNights = sleepNights.flatMap { nights in
+            nights.map(\.end).max().map { referenceDate.timeIntervalSince($0) <= 14 * 86_400 }
+        } ?? false
+        if hasRecentSleepNights, let sleepNights, let durationVariability = sleepDurationVariabilityHours(sleepNights: sleepNights), durationVariability >= 1.5 {
             insights.append(Insight(
                 title: "睡眠時間のばらつきが大きめ",
                 message: "直近7夜の睡眠時間ばらつきは約\(durationVariability.formatted(.number.precision(.fractionLength(1))))時間です。HRV低下時は睡眠量の波もあわせて確認しましょう。",
@@ -440,7 +443,7 @@ public enum AnalyticsEngine {
             ))
         }
 
-        if let sleepNights, let variability = bedtimeVariabilityMinutes(sleepNights: sleepNights, calendar: calendar), variability >= 90 {
+        if hasRecentSleepNights, let sleepNights, let variability = bedtimeVariabilityMinutes(sleepNights: sleepNights, calendar: calendar), variability >= 90 {
             insights.append(Insight(
                 title: "就寝時刻がばらついています",
                 message: "直近7夜の就寝時刻のばらつきは約\(Int(variability.rounded()))分です。起床・就寝時間をそろえるとHRV比較が安定しやすくなります。",

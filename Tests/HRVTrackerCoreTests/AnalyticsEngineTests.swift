@@ -391,6 +391,22 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(insights.contains { $0.title == "就寝時刻がばらついています" })
     }
 
+    func testInsightsDoNotUseStaleSleepRhythmHistory() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let oldDay = calendar.date(byAdding: .day, value: -30, to: reference)!
+        let nights = [20.0, 25.5, 22.0].enumerated().map { index, hour in
+            let start = calendar.date(byAdding: .day, value: index, to: calendar.startOfDay(for: oldDay))!.addingTimeInterval(hour.truncatingRemainder(dividingBy: 24) * 3_600)
+            return SleepNight(start: start, end: start.addingTimeInterval(7 * 3_600), hours: 7)
+        }
+        let analysis = HRVAnalysis(sampleCount: 4, dayCount: 4)
+
+        let insights = AnalyticsEngine.insights(for: analysis, sleepNights: nights, referenceDate: reference, calendar: calendar)
+
+        XCTAssertFalse(insights.contains { $0.title == "就寝時刻がばらついています" })
+    }
+
     func testMeasurementConsistencyDetectsMixedMorningAndAllDayComparisons() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
