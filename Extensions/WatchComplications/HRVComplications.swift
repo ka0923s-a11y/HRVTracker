@@ -51,18 +51,25 @@ struct RecoveryComplicationView: View {
             .gaugeStyle(.accessoryCircular)
         case .accessoryRectangular:
             HStack(spacing: 8) {
-                Image(systemName: "waveform.path.ecg")
-                    .foregroundStyle(HRVTheme.mint)
+                PremiumIconBadge(systemImage: "waveform.path.ecg", tint: HRVTheme.mint, size: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("回復 \(recoveryText)")
                         .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                     Text("HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
                         .font(.caption)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
                     Text((entry.latestMeasurementIsStale ? "古い可能性・" : "") + "28日差 \(HRVFormatting.percent(entry.snapshot.analysis.deltaPercent))")
                         .font(.caption2)
                         .foregroundStyle(entry.latestMeasurementIsStale ? HRVTheme.amber : Color.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
+                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         case .accessoryInline:
             Label("回復 \(recoveryText)", systemImage: "heart.fill")
         case .accessoryCorner:
@@ -100,14 +107,19 @@ struct HRVValueComplicationView: View {
                 Text("HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
                     .font(.headline)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.65)
                 Text("ベースライン差 \(HRVFormatting.percent(entry.snapshot.analysis.deltaPercent))")
                     .font(.caption)
                     .foregroundStyle(deltaColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
                 Text(entry.snapshot.analysis.hasData ? (entry.latestMeasurementIsStale ? "記録が古い可能性" : entry.snapshot.analysis.recoveryBand.displayName) : "未記録")
                     .font(.caption2)
                     .foregroundStyle(entry.latestMeasurementIsStale ? HRVTheme.amber : Color.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         case .accessoryInline:
             Text("HRV \(hrvText)")
         case .accessoryCorner:
@@ -132,16 +144,21 @@ struct TrendComplicationView: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: trendIcon)
-                .foregroundStyle(trendColor)
+            PremiumIconBadge(systemImage: trendIcon, tint: trendColor, size: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.snapshot.analysis.trend.displayName)
                     .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 Text(sleepLineText)
                     .font(.caption)
                     .foregroundStyle(entry.snapshot.isMetricUnavailable(.sleepHours) ? HRVTheme.amber : Color.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
             }
+            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
 
@@ -152,10 +169,10 @@ struct TrendComplicationView: View {
 
     private var trendIcon: String {
         switch entry.snapshot.analysis.trend {
-        case .rising: return "arrow.up.right.circle.fill"
-        case .stable: return "arrow.right.circle.fill"
-        case .insufficient: return "clock.circle"
-        case .falling: return "arrow.down.right.circle.fill"
+        case .rising: return "arrow.up.right"
+        case .stable: return "arrow.right"
+        case .insufficient: return "clock"
+        case .falling: return "arrow.down.right"
         }
     }
 
@@ -218,16 +235,17 @@ struct SleepComplicationView: View {
             Gauge(value: min((entry.snapshot.sleepHours ?? 0) / 8, 1), in: 0...1) {
                 Image(systemName: "bed.double.fill")
             } currentValueLabel: {
-                Text(sleepText)
-                    .font(.system(.caption, design: .rounded, weight: .bold))
+                Text(sleepShortText)
+                    .font(.system(.title3, design: .rounded, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
             .gaugeStyle(.accessoryCircular)
         case .accessoryInline:
             Text("睡眠 \(sleepText)")
         default:
             HStack(spacing: 8) {
-                Image(systemName: "bed.double.fill")
-                    .foregroundStyle(HRVTheme.violet)
+                PremiumIconBadge(systemImage: "bed.double.fill", tint: HRVTheme.violet, size: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("睡眠 \(sleepText)")
                         .font(.headline)
@@ -236,13 +254,21 @@ struct SleepComplicationView: View {
                     Text("回復 \(recoveryText)" + (entry.snapshot.isMetricUnavailable(.sleepHours) ? "・睡眠前回値" : ""))
                         .font(.caption)
                         .foregroundStyle(entry.snapshot.isMetricUnavailable(.sleepHours) ? HRVTheme.amber : Color.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
                 }
+                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
     private var sleepText: String {
         entry.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) + "時間" } ?? "—"
+    }
+
+    private var sleepShortText: String {
+        entry.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "—"
     }
 
     private var recoveryText: String {
