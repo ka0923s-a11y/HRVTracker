@@ -307,6 +307,25 @@ public enum AnalyticsEngine {
                     systemImage: "clock.circle"
                 ))
             }
+
+            let rhythm = weekdayWeekendComparison(daily: daily, endingAt: referenceDate, calendar: calendar)
+            if rhythm.hasEnoughData, let delta = rhythm.deltaPercent, abs(delta) >= 8 {
+                if delta <= -8 {
+                    insights.append(Insight(
+                        title: "週末のHRVは低め",
+                        message: "直近28日では週末が平日より\(Int(abs(delta).rounded()))%低めです。週末の睡眠不足や活動量の変化と一緒に見ると原因を探しやすくなりますが、この差だけで因果は断定できません。",
+                        severity: .attention,
+                        systemImage: "calendar.circle"
+                    ))
+                } else {
+                    insights.append(Insight(
+                        title: "週末のHRVは高め",
+                        message: "直近28日では週末が平日より\(Int(delta.rounded()))%高めです。平日の負荷や週末の回復習慣を振り返る手がかりになりますが、この差だけで因果は断定できません。",
+                        severity: .neutral,
+                        systemImage: "calendar.circle"
+                    ))
+                }
+            }
         }
 
         if let quality = analysis.dataQualityScore, quality < 60 {

@@ -240,6 +240,24 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(comparison.hasEnoughData)
     }
 
+    func testInsightsSurfaceLargeWeekendRhythmDifference() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        var samples: [HRVSample] = []
+        for index in 0..<28 {
+            let date = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -28 + index, to: today)!)
+            let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: date)!
+            let value: Double = calendar.isDateInWeekend(date) ? 60 : 50
+            samples.append(HRVSample(date: noon, milliseconds: value))
+        }
+
+        let snapshot = AnalyticsEngine.makeSnapshot(samples: samples, referenceDate: reference, calendar: calendar)
+
+        XCTAssertTrue(snapshot.insights.contains { $0.title == "週末のHRVは高め" })
+    }
+
     func testMeasurementConsistencyDetectsMixedMorningAndAllDayComparisons() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
