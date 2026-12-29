@@ -2,7 +2,7 @@ import Foundation
 
 public enum HRVExport {
     public static func csv(snapshot: HRVSnapshot, isDemoData: Bool = false, timeZone: TimeZone = .current) -> String {
-        var rows = ["date,mean_ms,min_ms,max_ms,sample_count,morning_mean_ms,data_mode"]
+        var rows = ["date,mean_ms,min_ms,max_ms,sample_count,morning_mean_ms,measurement_mode,data_mode"]
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let formatter = DateFormatter()
@@ -21,6 +21,7 @@ public enum HRVExport {
                 String(format: "%.2f", locale: posix, day.maximum),
                 String(day.sampleCount),
                 morning,
+                day.morningMean == nil ? "all_day" : "morning",
                 isDemoData ? "demo" : "measured"
             ].joined(separator: ","))
         }
@@ -31,6 +32,9 @@ public enum HRVExport {
         let analysis = snapshot.analysis
         let recoveryText = analysis.hasData ? "\(HRVFormatting.score(analysis.recoveryScore)) / 100 (\(analysis.recoveryBand.displayName))" : "—"
         let insights = snapshot.insights.isEmpty ? "- インサイトはまだありません。記録を続けると表示されます。" : snapshot.insights.map { "- **\($0.title)**: \($0.message)" }.joined(separator: "\n")
+        let measurement = AnalyticsEngine.measurementConsistency(daily: snapshot.daily, withinDays: 14, endingAt: snapshot.generatedAt)
+        let latestMeasurementMode = measurement.latestUsesMorningMeasurement.map { $0 ? "午前4〜10時優先" : "全日平均" } ?? "—"
+        let measurementCoverage = measurement.morningCoverage.map { HRVFormatting.percent($0 * 100, signed: false) } ?? "—"
         return """
         # HRVTracker 詳細レポート
 
@@ -51,6 +55,19 @@ public enum HRVExport {
         - 一貫性: \(HRVFormatting.percent(analysis.consistencyPercent, signed: false))
         - データ信頼性: \(HRVFormatting.percent(analysis.dataQualityScore, signed: false))
 
+        ## 回復スコアの内訳
+        - 基準値: 52点
+        - ベースライン差: \(pointsText(analysis.baselineDeltaPoints))
+        - 通常との差（Zスコア）: \(pointsText(analysis.zScorePoints))
+        - 14日の傾き: \(pointsText(analysis.trendSlopePoints))
+        - ばらつきによる減点: \(pointsText(analysis.volatilityPenaltyPoints))
+
+        ## 測定条件
+        - 午前帯で比較できる日: \(measurement.morningDayCount)/\(measurement.recordedDayCount)日（\(measurementCoverage)）
+        - 最新値の比較方法: \(latestMeasurementMode)
+        - 記録密度: \(measurement.averageSamplesPerRecordedDay.map { $0.formatted(.number.precision(.fractionLength(1))) + " 件/記録日" } ?? "—")
+        - 午前優先と全日平均の混在: \(measurement.mixedMeasurementModes ? "あり" : "なし")
+
         ## 関連指標
         - 睡眠相関: \(analysis.sleepCorrelation.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—")
         - 安静時心拍相関: \(analysis.restingHeartRateCorrelation.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—")
@@ -63,8 +80,19 @@ public enum HRVExport {
         ## インサイト
         \(insights)
 
+        ## 解釈上の注意
+        - 相関係数は因果関係を示しません。睡眠・心拍・運動以外の要因や測定条件も影響します。
+        - 14日の傾きは継続的な方向の目安であり、未来の体調を予測するものではありません。
+        - HRVは測定時間帯で変わります。午前帯優先と全日平均が混在する期間の短期的な差は慎重に解釈してください。
+
         > 本レポートは医療診断ではありません。体調不良や症状がある場合は医療専門家に相談してください。
         """
+    }
+
+    private static func pointsText(_ points: Double?) -> String {
+        guard let points else { return "不足" }
+        let number = points.formatted(.number.precision(.fractionLength(1)))
+        return points > 0 ? "+" + number + "点" : number + "点"
     }
 
     private static func metricText(_ text: String?, hasValue: Bool, unavailable: Bool) -> String {

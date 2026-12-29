@@ -469,7 +469,7 @@ final class AnalyticsEngineTests: XCTestCase {
 
         let csv = HRVExport.csv(snapshot: snapshot, timeZone: timeZone)
 
-        XCTAssertTrue(csv.contains("2024-03-02,55.23,48.10,62.00,3,57.89,measured"))
+        XCTAssertTrue(csv.contains("2024-03-02,55.23,48.10,62.00,3,57.89,morning,measured"))
     }
 
     func testMarkdownReportExplainsDemoDataAndCoverage() {
@@ -487,6 +487,37 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("昨夜の睡眠: 7.3 時間") || report.contains("昨夜の睡眠: 7.2 時間"))
     }
 
+
+
+    func testMarkdownReportIncludesScoreBreakdownAndMeasurementContext() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
+        let snapshot = HRVSnapshot(
+            generatedAt: Date(),
+            analysis: HRVAnalysis(
+                sampleCount: 3,
+                dayCount: 2,
+                baselineDeltaPoints: 2.5,
+                zScorePoints: 1.2,
+                trendSlopePoints: -0.8,
+                volatilityPenaltyPoints: -3.0
+            ),
+            daily: [
+                DailyHRV(date: yesterday, mean: 48, minimum: 44, maximum: 52, sampleCount: 1),
+                DailyHRV(date: today, mean: 51, minimum: 47, maximum: 55, sampleCount: 2, morningMean: 53)
+            ]
+        )
+
+        let report = HRVExport.analysisMarkdown(snapshot: snapshot)
+
+        XCTAssertTrue(report.contains("## 回復スコアの内訳"))
+        XCTAssertTrue(report.contains("ベースライン差: +2.5点"))
+        XCTAssertTrue(report.contains("## 測定条件"))
+        XCTAssertTrue(report.contains("午前帯で比較できる日: 1/2日"))
+        XCTAssertTrue(report.contains("午前優先と全日平均の混在: あり"))
+        XCTAssertTrue(report.contains("相関係数は因果関係を示しません"))
+    }
 
     func testMarkdownReportMarksFallbackMetricValues() {
         let snapshot = HRVSnapshot(
