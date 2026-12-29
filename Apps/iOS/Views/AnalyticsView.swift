@@ -287,7 +287,7 @@ struct AnalyticsView: View {
                 .frame(height: 150)
                 .accessibilityLabel("直近7夜の睡眠時間グラフ")
                 .accessibilityValue(sleepHistoryAccessibilityValue)
-                HStack(spacing: 12) {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     SleepSummaryValue(title: "7夜平均", value: HRVFormatting.hours(averageRecentSleepHours))
                     SleepSummaryValue(title: "6時間未満", value: "\(recentSleepNights.filter { $0.hours < 6 }.count)夜")
                     SleepSummaryValue(title: "就寝ばらつき", value: bedtimeVariabilityText)
