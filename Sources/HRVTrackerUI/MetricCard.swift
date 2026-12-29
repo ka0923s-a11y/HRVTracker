@@ -39,7 +39,9 @@ public struct MetricCard: View {
         .accessibilityValue(accessibilityValue)
     }
     private var accessibilityValue: String {
-        let spokenValue = value.replacingOccurrences(of: " ms", with: "ミリ秒")
+        let spokenValue = value
+            .replacingOccurrences(of: " ms", with: "ミリ秒")
+            .replacingOccurrences(of: " bpm", with: "拍/分")
         return detail.isEmpty ? spokenValue : spokenValue + "、" + detail
     }
 }
