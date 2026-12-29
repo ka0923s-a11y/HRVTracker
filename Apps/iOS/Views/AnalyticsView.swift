@@ -101,15 +101,17 @@ struct AnalyticsView: View {
 
     private var detailGrid: some View {
         VStack(alignment: .leading, spacing: 8) {
+            Text("統計の読み方")
+                .font(.headline)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 12)], spacing: 12) {
-            MetricCard(title: "中央値", value: HRVFormatting.milliseconds(analysis.median), detail: "日別平均の中央値", systemImage: "chart.line.flattrend.xyaxis", tint: HRVTheme.cyan)
-            MetricCard(title: "四分位範囲", value: quartileRange, detail: "25〜75%の広がり", systemImage: "chart.bar.xaxis", tint: HRVTheme.violet)
-            MetricCard(title: "日ごとのばらつき", value: HRVFormatting.percent(analysis.volatilityPercent, signed: false), detail: "変動係数。低いほど安定", systemImage: "waveform.path", tint: HRVTheme.amber)
-            MetricCard(title: "一貫性", value: HRVFormatting.percent(analysis.consistencyPercent, signed: false), detail: "日々のばらつきの少なさ", systemImage: "checkmark.seal.fill", tint: HRVTheme.mint)
-            MetricCard(title: "通常との差", value: analysis.zScore.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—", detail: "Zスコア。0に近いほど通常範囲", systemImage: "ruler.fill", tint: HRVTheme.rose)
+                MetricCard(title: "30日中央値", value: HRVFormatting.milliseconds(distributionMedian), detail: "全日平均の真ん中の値", systemImage: "chart.line.flattrend.xyaxis", tint: HRVTheme.cyan)
+                MetricCard(title: "30日四分位範囲", value: quartileRange, detail: "普通の日の半分が入る広がり", systemImage: "chart.bar.xaxis", tint: HRVTheme.violet)
+                MetricCard(title: "日ごとのばらつき", value: HRVFormatting.percent(analysis.volatilityPercent, signed: false), detail: "全記録の変動係数。低いほど安定", systemImage: "waveform.path", tint: HRVTheme.amber)
+                MetricCard(title: "一貫性", value: HRVFormatting.percent(analysis.consistencyPercent, signed: false), detail: "全記録で日々の差が少ない度合い", systemImage: "checkmark.seal.fill", tint: HRVTheme.mint)
+                MetricCard(title: "通常との差", value: analysis.zScore.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—", detail: "28日の通常範囲との差。0に近いほど通常", systemImage: "ruler.fill", tint: HRVTheme.rose)
                 MetricCard(title: "2週間の変化量", value: analysis.slopePerDay.map { $0.formatted(.number.precision(.fractionLength(2))) + " ms/日" } ?? "—", detail: "14日トレンドの傾き", systemImage: "arrow.up.forward", tint: HRVTheme.cyan)
             }
-            Text("14日の傾きは継続的な方向だけを示します。直近1日の跳ね上がりや急落だけで、今後の体調を予測しないでください。")
+            Text("中央値と四分位範囲は直近30日の全日平均、Zスコアは28日ベースライン、傾きは14日ベースです。四分位範囲は健康な目標範囲ではなく、普通の日がどのくらい動くかを示します。14日の傾きだけで今後の体調を予測しないでください。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -406,8 +408,17 @@ struct AnalyticsView: View {
         return "\(direction)相関・\(strength) " + number
     }
 
+    private var distributionValues: [Double] {
+        distributionDaily.map(\.mean)
+    }
+
+    private var distributionMedian: Double? {
+        Statistics.median(distributionValues)
+    }
+
     private var quartileRange: String {
-        guard let p25 = analysis.percentile25, let p75 = analysis.percentile75 else { return "—" }
+        guard let p25 = Statistics.percentile(distributionValues, percentile: 0.25),
+              let p75 = Statistics.percentile(distributionValues, percentile: 0.75) else { return "—" }
         return "\(p25.formatted(.number.precision(.fractionLength(0))))–\(p75.formatted(.number.precision(.fractionLength(0)))) ms"
     }
 }
