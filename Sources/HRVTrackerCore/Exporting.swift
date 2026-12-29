@@ -44,6 +44,8 @@ public enum HRVExport {
         let rhythm = AnalyticsEngine.weekdayWeekendComparison(daily: snapshot.daily, endingAt: snapshot.generatedAt)
         let recentSleep = Array((snapshot.sleepNights ?? []).sorted { $0.end < $1.end }.suffix(7))
         let recentSleepAverage = Statistics.mean(recentSleep.map(\.hours))
+        let bedtimeVariability = AnalyticsEngine.bedtimeVariabilityMinutes(sleepNights: recentSleep)
+        let sleepDurationVariability = AnalyticsEngine.sleepDurationVariabilityHours(sleepNights: recentSleep)
         let latestSleep = recentSleep.last
         let firstRecordDate = snapshot.daily.first?.date
         let lastRecordDate = snapshot.daily.last?.date
@@ -110,6 +112,8 @@ public enum HRVExport {
         - 直近7夜平均: \(HRVFormatting.hours(recentSleepAverage))
         - 6時間未満の夜: \(recentSleep.isEmpty ? "—" : "\(recentSleep.filter { $0.hours < 6 }.count)夜")
         - 最新の睡眠: \(latestSleep.map { HRVFormatting.hours($0.hours) + "（就寝" + timeText($0.start) + "・起床" + timeText($0.end) + "）" } ?? "—")
+        - 就寝時刻ばらつき: \(bedtimeVariability.map { "±" + $0.formatted(.number.precision(.fractionLength(0))) + "分" } ?? "—")
+        - 睡眠時間ばらつき: \(sleepDurationVariability.map { "±" + $0.formatted(.number.precision(.fractionLength(1))) + "時間" } ?? "—")
 
         ## 関連指標
         - 睡眠相関: \(analysis.sleepCorrelation.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—")

@@ -328,7 +328,14 @@ struct AnalyticsView: View {
 
     private var sleepHistoryAccessibilityValue: String {
         guard let average = averageRecentSleepHours else { return "記録なし" }
-        return "直近\(recentSleepNights.count)夜の平均\(average.formatted(.number.precision(.fractionLength(1))))時間"
+        var parts = ["直近\(recentSleepNights.count)夜の平均\(average.formatted(.number.precision(.fractionLength(1))))時間"]
+        if let bedtime = AnalyticsEngine.bedtimeVariabilityMinutes(sleepNights: model.snapshot.sleepNights ?? []) {
+            parts.append("就寝ばらつき\(bedtime.formatted(.number.precision(.fractionLength(0))))分")
+        }
+        if let duration = AnalyticsEngine.sleepDurationVariabilityHours(sleepNights: model.snapshot.sleepNights ?? []) {
+            parts.append("睡眠時間ばらつき\(duration.formatted(.number.precision(.fractionLength(1))))時間")
+        }
+        return parts.joined(separator: "、")
     }
 
     private var correlationSection: some View {
