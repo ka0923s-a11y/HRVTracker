@@ -89,7 +89,7 @@ struct HRVValueComplicationView: View {
             VStack(spacing: 1) {
                 Text(HRVFormatting.score(entry.snapshot.analysis.latestMilliseconds))
                     .font(.system(.title3, design: .rounded, weight: .bold))
-                Text("ms")
+                Text("ミリ秒")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -108,7 +108,7 @@ struct HRVValueComplicationView: View {
             Text("HRV \(hrvText)")
         case .accessoryCorner:
             Text(HRVFormatting.score(entry.snapshot.analysis.latestMilliseconds))
-                .widgetLabel("HRV ms")
+                .widgetLabel("HRV ミリ秒")
         default:
             Text(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))
         }
@@ -119,7 +119,7 @@ struct HRVValueComplicationView: View {
     }
 
     private var hrvText: String {
-        entry.snapshot.analysis.latestMilliseconds.map { $0.formatted(.number.precision(.fractionLength(0))) + " ms" } ?? "—"
+        entry.snapshot.analysis.latestMilliseconds.map { $0.formatted(.number.precision(.fractionLength(0))) + " ミリ秒" } ?? "—"
     }
 }
 
@@ -142,7 +142,7 @@ struct TrendComplicationView: View {
 
 
     private var sleepLineText: String {
-        let value = entry.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) + "h" } ?? "—"
+        let value = entry.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) + "時間" } ?? "—"
         return "睡眠 \(value)" + (entry.snapshot.isMetricUnavailable(.sleepHours) ? "・前回値" : "")
     }
 
@@ -236,7 +236,7 @@ struct SleepComplicationView: View {
     }
 
     private var sleepText: String {
-        entry.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) + "h" } ?? "—"
+        entry.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) + "時間" } ?? "—"
     }
 
     private var recoveryText: String {
