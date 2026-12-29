@@ -9,9 +9,12 @@ struct InsightsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    if model.snapshot.insights.isEmpty || !model.snapshot.analysis.hasData {
+                    if model.snapshot.insights.isEmpty {
                         emptyInsightSection
                     } else {
+                        if !model.snapshot.analysis.hasData {
+                            noHRVConnectionNotice
+                        }
                         insightPrioritySummary
                         ForEach(model.snapshot.insights) { insight in
                             InsightCard(insight: insight)
@@ -51,6 +54,28 @@ struct InsightsView: View {
             .disabled(model.isRefreshing)
         }
         .premiumCard(accent: HRVTheme.cyan)
+    }
+
+    private var noHRVConnectionNotice: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Label("HRVは未取得です", systemImage: "waveform.path.ecg")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(HRVTheme.cyan)
+            Text("睡眠など利用可能な記録からの洞察は下に表示しています。HRVベースラインを作成するには、Apple WatchでのHRV記録が必要です。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                Task { await model.requestAccessAndRefresh() }
+            } label: {
+                Text(model.isRefreshing ? "更新中…" : "HealthKitに接続して更新")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(HRVTheme.onAccent)
+            }
+            .buttonStyle(PremiumPrimaryButtonStyle(tint: HRVTheme.mint))
+            .disabled(model.isRefreshing)
+        }
+        .compactCard(accent: HRVTheme.cyan)
     }
 
     private var insightPrioritySummary: some View {
