@@ -37,9 +37,8 @@ final class AppViewModel: ObservableObject {
             guard let self, !self.usesDemoData else { return }
             let hasNewerSnapshot = received.generatedAt > self.snapshot.generatedAt
             let fillsEmptySnapshot = !self.snapshot.analysis.hasData && received.analysis.hasData
-            let replacesDataWithEmpty = self.snapshot.analysis.hasData && !received.analysis.hasData
-            guard !replacesDataWithEmpty, hasNewerSnapshot || fillsEmptySnapshot else { return }
-            self.apply(received, propagate: false)
+            guard hasNewerSnapshot || fillsEmptySnapshot else { return }
+            self.apply(self.snapshot.mergingRemoteSnapshot(received), propagate: false)
         }
     }
 

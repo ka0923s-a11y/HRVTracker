@@ -313,6 +313,22 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertLessThan(merged.analysis.sleepCorrelation ?? 1, -0.9)
     }
 
+
+    func testRemoteMergePreservesLocalMetricsAndUnionsDailyHistory() {
+        let local = SampleData.snapshot
+        var remote = AnalyticsEngine.makeSnapshot(samples: [], sleepHours: 7.25)
+        let olderDate = (local.daily.first?.date ?? Date()).addingTimeInterval(-31 * 86_400)
+        remote.daily = [DailyHRV(date: olderDate, mean: 52, minimum: 48, maximum: 60, sampleCount: 2)]
+
+        let merged = local.mergingRemoteSnapshot(remote)
+
+        XCTAssertEqual(merged.analysis.sampleCount, local.analysis.sampleCount)
+        XCTAssertEqual(merged.sleepHours, 7.25)
+        XCTAssertEqual(merged.restingHeartRate, local.restingHeartRate)
+        XCTAssertEqual(merged.daily.count, local.daily.count + 1)
+        XCTAssertTrue(merged.daily.contains { $0.date == olderDate })
+    }
+
     func testSnapshotRoundTripsThroughJSON() throws {
         let original = SampleData.snapshot
         let data = try JSONEncoder.hrvEncoder.encode(original)
