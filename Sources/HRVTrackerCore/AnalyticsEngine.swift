@@ -144,8 +144,12 @@ public enum AnalyticsEngine {
 
 
 
+    private static func validSleepNights(_ sleepNights: [SleepNight]) -> [SleepNight] {
+        sleepNights.filter { $0.hours.isFinite && $0.hours > 0 && $0.end > $0.start }
+    }
+
     public static func bedtimeVariabilityMinutes(sleepNights: [SleepNight], count: Int = 7, calendar: Calendar = .current) -> Double? {
-        let recent = sleepNights.sorted { $0.end < $1.end }.suffix(count)
+        let recent = validSleepNights(sleepNights).sorted { $0.end < $1.end }.suffix(count)
         guard recent.count >= 3 else { return nil }
         let angles = recent.map { night -> Double in
             let components = calendar.dateComponents([.hour, .minute], from: night.start)
@@ -160,13 +164,13 @@ public enum AnalyticsEngine {
     }
 
     public static func sleepDurationVariabilityHours(sleepNights: [SleepNight], count: Int = 7) -> Double? {
-        let recent = sleepNights.sorted { $0.end < $1.end }.suffix(count)
+        let recent = validSleepNights(sleepNights).sorted { $0.end < $1.end }.suffix(count)
         guard recent.count >= 3 else { return nil }
         return Statistics.standardDeviation(recent.map(\.hours))
     }
 
     public static func previousSleepBaseline(sleepNights: [SleepNight], latestHours: Double? = nil, count: Int = 7) -> Double? {
-        let sorted = sleepNights.sorted { $0.end < $1.end }
+        let sorted = validSleepNights(sleepNights).sorted { $0.end < $1.end }
         guard sorted.count > 1 else { return nil }
         let excludesLatestNight: Bool
         if let latestHours, let latestNight = sorted.last {
@@ -553,7 +557,7 @@ public enum AnalyticsEngine {
     public static func sleepCorrelation(daily: [DailyHRV], sleepNights: [SleepNight], calendar: Calendar = .current) -> Double? {
         let pairs = alignedPairs(
             daily: daily,
-            values: sleepNights.map { (date: $0.end, value: $0.hours) },
+            values: validSleepNights(sleepNights).map { (date: $0.end, value: $0.hours) },
             calendar: calendar
         )
         return Statistics.pearson(pairs.map { $0.hrv }, pairs.map { $0.metric })
