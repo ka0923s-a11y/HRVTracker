@@ -147,13 +147,16 @@ public enum AnalyticsEngine {
     public static func bedtimeVariabilityMinutes(sleepNights: [SleepNight], count: Int = 7, calendar: Calendar = .current) -> Double? {
         let recent = sleepNights.sorted { $0.end < $1.end }.suffix(count)
         guard recent.count >= 3 else { return nil }
-        let values = recent.map { night -> Double in
+        let angles = recent.map { night -> Double in
             let components = calendar.dateComponents([.hour, .minute], from: night.start)
-            var hour = Double(components.hour ?? 0) + Double(components.minute ?? 0) / 60 - 18
-            if hour < 0 { hour += 24 }
-            return hour * 60
+            let hour = Double(components.hour ?? 0) + Double(components.minute ?? 0) / 60
+            return hour / 24 * 2 * .pi
         }
-        return Statistics.standardDeviation(values)
+        let cosineSum = angles.reduce(0) { $0 + cos($1) }
+        let sineSum = angles.reduce(0) { $0 + sin($1) }
+        let resultantLength = sqrt(cosineSum * cosineSum + sineSum * sineSum) / Double(angles.count)
+        guard resultantLength > 0 else { return 12 * 60 }
+        return sqrt(-2 * log(resultantLength)) / (2 * .pi) * 24 * 60
     }
 
     public static func sleepDurationVariabilityHours(sleepNights: [SleepNight], count: Int = 7) -> Double? {
