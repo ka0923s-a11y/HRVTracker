@@ -336,6 +336,24 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(baseline ?? 0, 6.5, accuracy: 0.001)
     }
 
+    func testDailyMeanMetricBaselineIgnoresInvalidMetricValues() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
+        let series = [
+            MetricPoint(date: yesterday, value: 50),
+            MetricPoint(date: yesterday.addingTimeInterval(60), value: .nan),
+            MetricPoint(date: yesterday.addingTimeInterval(120), value: -20),
+            MetricPoint(date: today, value: 56)
+        ]
+
+        let baseline = AnalyticsEngine.dailyMeanMetricBaseline(from: series, endingAt: today, calendar: calendar)
+
+        XCTAssertEqual(baseline ?? 0, 50, accuracy: 0.001)
+    }
+
     func testBedtimeVariabilityHandlesTimesAcrossMidnight() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

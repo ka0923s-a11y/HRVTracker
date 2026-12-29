@@ -135,7 +135,7 @@ public enum AnalyticsEngine {
         guard let unnormalizedStart = calendar.date(byAdding: .day, value: -days, to: endDay) else { return nil }
         let start = calendar.startOfDay(for: unnormalizedStart)
         var valuesByDay: [Date: [Double]] = [:]
-        for point in series where point.date >= start && point.date < endDay {
+        for point in series where point.date >= start && point.date < endDay && point.value.isFinite && point.value > 0 {
             valuesByDay[calendar.startOfDay(for: point.date), default: []].append(point.value)
         }
         let dailyMeans = valuesByDay.values.compactMap { Statistics.mean($0) }
@@ -562,7 +562,7 @@ public enum AnalyticsEngine {
     public static func restingHeartRateCorrelation(daily: [DailyHRV], series: [MetricPoint], calendar: Calendar = .current) -> Double? {
         let pairs = alignedPairs(
             daily: daily,
-            values: series.map { (date: $0.date, value: $0.value) },
+            values: series.compactMap { $0.value.isFinite && $0.value > 0 ? (date: $0.date, value: $0.value) : nil },
             calendar: calendar
         )
         return Statistics.pearson(pairs.map { $0.hrv }, pairs.map { $0.metric })
