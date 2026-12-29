@@ -178,7 +178,7 @@ public enum AnalyticsEngine {
         return daily.filter { $0.date >= start && $0.date < date }.map(\.preferredMean)
     }
 
-    public static func insights(for analysis: HRVAnalysis, sleepHours: Double? = nil, restingHeartRate: Double? = nil) -> [Insight] {
+    public static func insights(for analysis: HRVAnalysis, sleepHours: Double? = nil, restingHeartRate: Double? = nil, daily: [DailyHRV] = [], referenceDate: Date = Date(), calendar: Calendar = .current) -> [Insight] {
         var insights: [Insight] = []
 
         if let delta = analysis.deltaPercent {
@@ -226,6 +226,18 @@ public enum AnalyticsEngine {
                 severity: .attention,
                 systemImage: "chart.line.downtrend.xyaxis"
             ))
+        }
+
+        if !daily.isEmpty {
+            let measurement = measurementConsistency(daily: daily, withinDays: 14, endingAt: referenceDate, calendar: calendar)
+            if measurement.mixedMeasurementModes {
+                insights.append(Insight(
+                    title: "測定時間が混在しています",
+                    message: "直近14日では午前帯優先の日と全日平均の日が混在しています。短期的な上下は体調だけでなく測定条件の差を示している可能性があります。",
+                    severity: .attention,
+                    systemImage: "clock.circle"
+                ))
+            }
         }
 
         if let quality = analysis.dataQualityScore, quality < 60 {
@@ -343,7 +355,7 @@ public enum AnalyticsEngine {
             workoutMinutes7: workoutMinutes7,
             restingHeartRateSeries: restingHeartRateSeries,
             sleepNights: sleepNights,
-            insights: insights(for: analysis, sleepHours: sleepHours, restingHeartRate: restingHeartRate)
+            insights: insights(for: analysis, sleepHours: sleepHours, restingHeartRate: restingHeartRate, daily: daily, referenceDate: referenceDate, calendar: calendar)
         )
     }
 

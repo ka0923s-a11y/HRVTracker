@@ -125,6 +125,24 @@ final class AnalyticsEngineTests: XCTestCase {
 
 
 
+
+    func testMixedMeasurementModesProduceCautionInsight() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: reference)!
+        let morningYesterday = calendar.date(bySettingHour: 7, minute: 0, second: 0, of: yesterday)!
+        let afternoonToday = calendar.date(bySettingHour: 15, minute: 0, second: 0, of: reference)!
+        let samples = [
+            HRVSample(date: morningYesterday, milliseconds: 52),
+            HRVSample(date: afternoonToday, milliseconds: 49)
+        ]
+
+        let snapshot = AnalyticsEngine.makeSnapshot(samples: samples, referenceDate: reference, calendar: calendar)
+
+        XCTAssertTrue(snapshot.insights.contains { $0.title == "測定時間が混在しています" })
+    }
+
     func testMeasurementConsistencyDetectsMixedMorningAndAllDayComparisons() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
