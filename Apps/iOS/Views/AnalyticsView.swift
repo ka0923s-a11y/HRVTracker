@@ -9,6 +9,7 @@ struct AnalyticsView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        let measurementSourceInfo = measurementSourceSummaryInfo
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
@@ -30,8 +31,8 @@ struct AnalyticsView: View {
                         if !measurementTimeDistribution.isEmpty {
                             measurementTimingSection
                         }
-                        if !measurementSourceDistribution.isEmpty {
-                            measurementSourceSection
+                        if !measurementSourceInfo.sources.isEmpty {
+                            measurementSourceSection(sources: measurementSourceInfo.sources, duplicatedNames: measurementSourceInfo.duplicatedNames)
                         }
                         if !latestMeasurements.isEmpty {
                             measurementTimelineSection
@@ -81,12 +82,13 @@ struct AnalyticsView: View {
         AnalyticsEngine.measurementSourceDistribution(samples: model.snapshot.samples ?? [])
     }
 
-    private var duplicatedMeasurementSourceNames: Set<String> {
+    private var measurementSourceSummaryInfo: (sources: [MeasurementSourceSummary], duplicatedNames: Set<String>) {
+        let sources = measurementSourceDistribution
         var counts: [String: Int] = [:]
-        for source in measurementSourceDistribution {
+        for source in sources {
             counts[source.sourceName, default: 0] += 1
         }
-        return Set(counts.filter { $0.value > 1 }.map(\.key))
+        return (sources, Set(counts.filter { $0.value > 1 }.map(\.key)))
     }
 
     private var baselineMaturity: BaselineMaturity {
@@ -235,7 +237,7 @@ struct AnalyticsView: View {
         .premiumCard(accent: HRVTheme.cyan)
     }
 
-    private var measurementSourceSection: some View {
+    private func measurementSourceSection(sources: [MeasurementSourceSummary], duplicatedNames: Set<String>) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("測定の提供元", systemImage: "applewatch")
                 .font(.headline)
@@ -244,8 +246,8 @@ struct AnalyticsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            ForEach(measurementSourceDistribution) { source in
-                MeasurementSourceRow(source: source, showsIdentifier: duplicatedMeasurementSourceNames.contains(source.sourceName))
+            ForEach(sources) { source in
+                MeasurementSourceRow(source: source, showsIdentifier: duplicatedNames.contains(source.sourceName))
             }
             Text("平均差は測定条件や記録タイミングの違いを含みます。提供元ごとの数値だけで回復の良し悪しを判断しないでください。")
                 .font(.caption2)

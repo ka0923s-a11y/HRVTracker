@@ -317,32 +317,33 @@ public enum AnalyticsEngine {
     public static func measurementSourceDistribution(samples: [HRVSample]) -> [MeasurementSourceSummary] {
         let validSamples = samples.filter { $0.milliseconds.isFinite && $0.milliseconds > 0 }
         guard !validSamples.isEmpty else { return [] }
-        var grouped: [String: (identifier: String?, samples: [HRVSample])] = [:]
+        var grouped: [String: (identifier: String?, count: Int, total: Double, latestAt: Date, latestName: String)] = [:]
         for sample in validSamples {
             let trimmedName = sample.sourceName.trimmingCharacters(in: .whitespacesAndNewlines)
             let sourceName = trimmedName.isEmpty ? "不明な提供元" : trimmedName
             let trimmedIdentifier = sample.sourceIdentifier?.trimmingCharacters(in: .whitespacesAndNewlines)
             let sourceIdentifier = trimmedIdentifier?.isEmpty == false ? trimmedIdentifier : nil
             let key = sourceIdentifier ?? sourceName
-            var group = grouped[key] ?? (identifier: sourceIdentifier, samples: [])
+            var group = grouped[key] ?? (identifier: sourceIdentifier, count: 0, total: 0, latestAt: .distantPast, latestName: sourceName)
             if group.identifier == nil {
                 group.identifier = sourceIdentifier
             }
-            group.samples.append(sample)
+            group.count += 1
+            group.total += sample.milliseconds
+            if sample.date >= group.latestAt {
+                group.latestAt = sample.date
+                group.latestName = sourceName
+            }
             grouped[key] = group
         }
         return grouped.map { _, group in
-            let sourceSamples = group.samples
-            let latestSample = sourceSamples.max(by: { $0.date < $1.date })
-            let latestName = latestSample?.sourceName.trimmingCharacters(in: .whitespacesAndNewlines)
-            let sourceName = latestName?.isEmpty == false ? latestName! : "不明な提供元"
-            return MeasurementSourceSummary(
-                sourceName: sourceName,
+            MeasurementSourceSummary(
+                sourceName: group.latestName,
                 sourceIdentifier: group.identifier,
-                sampleCount: sourceSamples.count,
-                ratio: Double(sourceSamples.count) / Double(validSamples.count),
-                mean: Statistics.mean(sourceSamples.map(\.milliseconds)),
-                latestAt: latestSample?.date ?? Date.distantPast
+                sampleCount: group.count,
+                ratio: Double(group.count) / Double(validSamples.count),
+                mean: group.count == 0 ? nil : group.total / Double(group.count),
+                latestAt: group.latestAt
             )
         }.sorted { left, right in
             if left.sampleCount != right.sampleCount { return left.sampleCount > right.sampleCount }
