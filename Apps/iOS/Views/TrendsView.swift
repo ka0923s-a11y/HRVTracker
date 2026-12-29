@@ -134,17 +134,15 @@ struct TrendsView: View {
         for day in heatmapDaily {
             days[calendar.startOfDay(for: day.date)] = day
         }
-        let statuses = (0..<70).compactMap { offset -> HeatmapDayStatus? in
-            guard let date = calendar.date(byAdding: .day, value: offset - 69, to: end) else { return nil }
+        return AnalyticsEngine.trailingDayStarts(count: 70, endingAt: end, calendar: calendar).enumerated().map { index, date in
             let day = days[date]
             return HeatmapDayStatus(
-                id: offset,
+                id: index,
                 date: date,
                 value: day?.preferredMean,
                 sampleCount: day?.sampleCount ?? 0
             )
         }
-        return Array(statuses.reversed())
     }
 
     private var dailyDetailCard: some View {
@@ -261,9 +259,9 @@ private struct HRVHeatmap: View {
         for day in daily {
             values[calendar.startOfDay(for: day.date)] = day.preferredMean
         }
-        let cells = (0..<70).compactMap { offset -> Cell? in
-            guard let date = calendar.date(byAdding: .day, value: offset - 69, to: end) else { return nil }
-            return Cell(id: offset, date: date, value: values[date])
+        let dates = Array(AnalyticsEngine.trailingDayStarts(count: 70, endingAt: end, calendar: calendar).reversed())
+        let cells = dates.enumerated().map { index, date in
+            Cell(id: index, date: date, value: values[date])
         }
         return stride(from: 0, to: cells.count, by: 7).map { start in
             Array(cells[start..<min(start + 7, cells.count)])

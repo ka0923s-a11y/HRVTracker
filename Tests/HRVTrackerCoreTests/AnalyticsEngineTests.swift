@@ -29,6 +29,21 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertFalse(analysis.hasData)
     }
 
+
+    func testTrailingDayStartsRemainNormalizedAcrossDaylightSavingStart() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        let reference = calendar.date(from: DateComponents(year: 2024, month: 3, day: 20, hour: 12))!
+
+        let dates = AnalyticsEngine.trailingDayStarts(count: 70, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(dates.count, 70)
+        XCTAssertEqual(Set(dates).count, 70)
+        for date in dates {
+            XCTAssertEqual(calendar.component(.hour, from: date), 0)
+        }
+    }
+
     func testWindowedDailyUsesDatesRatherThanRecordCount() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

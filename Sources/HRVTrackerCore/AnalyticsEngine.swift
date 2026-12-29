@@ -20,6 +20,20 @@ public enum AnalyticsEngine {
         }.sorted { $0.date < $1.date }
     }
 
+    public static func trailingDayStarts(count: Int, endingAt referenceDate: Date, calendar: Calendar = .current) -> [Date] {
+        guard count > 0 else { return [] }
+        var current = calendar.startOfDay(for: referenceDate)
+        var dates = [current]
+        while dates.count < count {
+            guard let previous = calendar.date(byAdding: .day, value: -1, to: current) else { break }
+            let normalizedPrevious = calendar.startOfDay(for: previous)
+            guard normalizedPrevious != current else { break }
+            dates.append(normalizedPrevious)
+            current = normalizedPrevious
+        }
+        return dates
+    }
+
     public static func windowedDaily(_ daily: [DailyHRV], withinDays days: Int, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> [DailyHRV] {
         let endDay = calendar.startOfDay(for: referenceDate)
         guard let startDay = calendar.date(byAdding: .day, value: -(days - 1), to: endDay) else { return [] }
