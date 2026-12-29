@@ -43,6 +43,28 @@ public enum AnalyticsEngine {
         return dates
     }
 
+    public static func missingDayStats(daily: [DailyHRV], withinDays days: Int, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> MissingDayStats {
+        guard days > 0 else { return MissingDayStats(missingCount: 0, longestRun: 0, pendingToday: false) }
+        let today = calendar.startOfDay(for: referenceDate)
+        let recordedDays = Set(daily.map { calendar.startOfDay(for: $0.date) })
+        var missingCount = 0
+        var currentRun = 0
+        var longestRun = 0
+        var pendingToday = false
+        for date in trailingDayStarts(count: days, endingAt: today, calendar: calendar).reversed() {
+            if recordedDays.contains(date) {
+                currentRun = 0
+            } else if date == today {
+                pendingToday = true
+            } else {
+                missingCount += 1
+                currentRun += 1
+                longestRun = max(longestRun, currentRun)
+            }
+        }
+        return MissingDayStats(missingCount: missingCount, longestRun: longestRun, pendingToday: pendingToday)
+    }
+
     public static func assessTrend(daily: [DailyHRV], calendar: Calendar = .current) -> TrendAssessment {
         let sortedDaily = daily.sorted { $0.date < $1.date }
         let firstDay = sortedDaily.first.map { calendar.startOfDay(for: $0.date) }

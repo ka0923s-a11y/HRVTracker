@@ -1060,4 +1060,34 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(HRVFormatting.hours(nil), "—")
         XCTAssertTrue(HRVFormatting.percent(3.2).hasPrefix("+"))
     }
+
+    func testMissingDayStatsTreatsTodayAsPendingNotMissing() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = calendar.date(from: DateComponents(year: 2024, month: 3, day: 10, hour: 12))!
+
+        let stats = AnalyticsEngine.missingDayStats(daily: [], withinDays: 3, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(stats.missingCount, 2)
+        XCTAssertEqual(stats.longestRun, 2)
+        XCTAssertTrue(stats.pendingToday)
+    }
+
+    func testMissingDayStatsUsesRecordedTodayAndPastGaps() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = calendar.date(from: DateComponents(year: 2024, month: 3, day: 10, hour: 12))!
+        let today = calendar.startOfDay(for: reference)
+        let twoDaysAgo = calendar.date(byAdding: .day, value: -2, to: today)!
+        let daily = [
+            DailyHRV(date: twoDaysAgo, mean: 52, minimum: 50, maximum: 54, sampleCount: 1),
+            DailyHRV(date: today, mean: 55, minimum: 53, maximum: 57, sampleCount: 1)
+        ]
+
+        let stats = AnalyticsEngine.missingDayStats(daily: daily, withinDays: 3, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(stats.missingCount, 1)
+        XCTAssertEqual(stats.longestRun, 1)
+        XCTAssertFalse(stats.pendingToday)
+    }
 }

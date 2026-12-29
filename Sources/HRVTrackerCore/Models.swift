@@ -161,6 +161,18 @@ public struct TrendAssessment: Codable, Hashable, Sendable {
     }
 }
 
+public struct MissingDayStats: Codable, Hashable, Sendable {
+    public var missingCount: Int
+    public var longestRun: Int
+    public var pendingToday: Bool
+
+    public init(missingCount: Int, longestRun: Int, pendingToday: Bool) {
+        self.missingCount = missingCount
+        self.longestRun = longestRun
+        self.pendingToday = pendingToday
+    }
+}
+
 public enum RecoveryBand: String, Codable, Sendable {
     case prime
     case ready

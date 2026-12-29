@@ -245,46 +245,25 @@ struct TrendsView: View {
         Array(filteredDaily.suffix(10).reversed())
     }
 
-    private var missingDayStats: (count: Int, longestRun: Int, pendingToday: Bool) {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        var recordedDays: Set<Date> = []
-        for day in filteredDaily {
-            recordedDays.insert(calendar.startOfDay(for: day.date))
-        }
-        var missingCount = 0
-        var currentRun = 0
-        var longestRun = 0
-        var pendingToday = false
-        for date in AnalyticsEngine.trailingDayStarts(count: selectedRange, endingAt: today, calendar: calendar).reversed() {
-            if recordedDays.contains(date) {
-                currentRun = 0
-            } else if date == today {
-                pendingToday = true
-            } else {
-                missingCount += 1
-                currentRun += 1
-                longestRun = max(longestRun, currentRun)
-            }
-        }
-        return (missingCount, longestRun, pendingToday)
+    private var missingDayStats: MissingDayStats {
+        AnalyticsEngine.missingDayStats(daily: filteredDaily, withinDays: selectedRange, endingAt: Date(), calendar: Calendar.current)
     }
 
     private var missingDaySummaryText: String {
         let stats = missingDayStats
-        if stats.count == 0 {
+        if stats.missingCount == 0 {
             return stats.pendingToday ? "今日は記録待ち" : "なし"
         }
-        let pastText = "\(stats.count)日・最長連続\(stats.longestRun)日"
+        let pastText = "\(stats.missingCount)日・最長連続\(stats.longestRun)日"
         return stats.pendingToday ? pastText + "・今日は記録待ち" : pastText
     }
 
     private var missingDayChartNote: String {
         let stats = missingDayStats
-        guard stats.count > 0 || stats.pendingToday else { return "" }
+        guard stats.missingCount > 0 || stats.pendingToday else { return "" }
         var sentences: [String] = []
-        if stats.count > 0 {
-            sentences.append("過去の未記録\(stats.count)日（最長連続\(stats.longestRun)日）は実測値がないため、線がつながっていても空白期間として読んでください。")
+        if stats.missingCount > 0 {
+            sentences.append("過去の未記録\(stats.missingCount)日（最長連続\(stats.longestRun)日）は実測値がないため、線がつながっていても空白期間として読んでください。")
         }
         if stats.pendingToday {
             sentences.append("今日はまだ記録待ちのため未記録日数には含めていません。")
