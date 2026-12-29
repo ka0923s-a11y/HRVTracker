@@ -55,6 +55,7 @@ struct AnalyticsView: View {
         VStack(alignment: .leading, spacing: 16) {
             Label("いつもとの差", systemImage: "chart.bar.fill")
                 .font(.headline)
+                .foregroundStyle(HRVTheme.cyan)
             BaselineRow(title: "7日", value: analysis.baseline7, comparison: model.snapshot.daily.last?.preferredMean, tint: HRVTheme.cyan)
             BaselineRow(title: "28日", value: analysis.baseline28, comparison: model.snapshot.daily.last?.preferredMean, tint: HRVTheme.mint)
             BaselineRow(title: "90日", value: analysis.baseline90, comparison: model.snapshot.daily.last?.preferredMean, tint: HRVTheme.violet)
@@ -62,13 +63,14 @@ struct AnalyticsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.cyan)
     }
 
     private var distributionSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             Label("1日の中でのばらつき", systemImage: "chart.dots.scatter")
                 .font(.headline)
+                .foregroundStyle(HRVTheme.violet)
             if distributionDaily.isEmpty {
                 ContentUnavailableView(
                     "ばらつきデータなし",
@@ -98,7 +100,7 @@ struct AnalyticsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.violet)
     }
 
     private var detailGrid: some View {
@@ -123,6 +125,7 @@ struct AnalyticsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Label("回復スコアの内訳", systemImage: "list.bullet.circle.fill")
                 .font(.headline)
+                .foregroundStyle(HRVTheme.mint)
             Text("52点の基準値に、次の要素を加減して0〜100に収めています。各要素は診断ではなく、スコアが動いた理由を把握するための目安です。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -132,7 +135,7 @@ struct AnalyticsView: View {
             ScoreContributionRow(title: "14日の傾き", detail: "継続的な上向き/下向き", points: analysis.trendSlopePoints, tint: HRVTheme.violet)
             ScoreContributionRow(title: "ばらつき", detail: "不安定さによる減点", points: analysis.volatilityPenaltyPoints, tint: HRVTheme.amber)
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.mint)
     }
 
 
@@ -140,6 +143,7 @@ struct AnalyticsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Label("測定条件のそろい方", systemImage: "clock.fill")
                 .font(.headline)
+                .foregroundStyle(HRVTheme.amber)
             MeasurementContextRow(
                 title: "午前帯で比較できる日",
                 value: "\(measurementConsistency.morningDayCount)/\(measurementConsistency.recordedDayCount)日" + coverageText,
@@ -163,7 +167,7 @@ struct AnalyticsView: View {
                 .foregroundStyle(measurementConditionColor)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.amber)
     }
 
     private var coverageText: String {
@@ -247,7 +251,7 @@ struct AnalyticsView: View {
                     .foregroundStyle(HRVTheme.mint)
             }
         }
-        .premiumCard()
+        .premiumCard(accent: dataQualityColor)
     }
 
     private var dataQualityColor: Color {
@@ -263,6 +267,7 @@ struct AnalyticsView: View {
             HStack {
                 Label("睡眠履歴", systemImage: "bed.double.fill")
                     .font(.headline)
+                    .foregroundStyle(HRVTheme.violet)
                 Spacer()
                 if model.snapshot.isMetricUnavailable(.sleepNights) {
                     Label("前回値", systemImage: "clock.arrow.circlepath")
@@ -315,7 +320,7 @@ struct AnalyticsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.violet)
     }
 
     private var recentSleepNights: [SleepNight] {
@@ -345,8 +350,9 @@ struct AnalyticsView: View {
 
     private var correlationSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("関連指標", systemImage: "link.circle.fill")
+            Label("関連指標", systemImage: "link")
                 .font(.headline)
+                .foregroundStyle(HRVTheme.cyan)
             CorrelationRow(title: "睡眠", value: HRVFormatting.hours(model.snapshot.sleepHours), note: "短睡眠はHRV低下と重なりやすい主要指標です", icon: "bed.double.fill", tint: HRVTheme.violet)
             CorrelationRow(title: "呼吸数", value: model.snapshot.respiratoryRate.map { $0.formatted(.number.precision(.fractionLength(1))) + " 回/分" } ?? "—", note: "睡眠中の呼吸数は体調変化の補助情報になります", icon: "lungs.fill", tint: HRVTheme.cyan)
             CorrelationRow(title: "マインドフルネス", value: model.snapshot.mindfulMinutes.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分/7日" } ?? "—", note: "呼吸習慣は自律神経の回復行動として記録できます", icon: "leaf.fill", tint: HRVTheme.mint)
@@ -358,23 +364,29 @@ struct AnalyticsView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.cyan)
     }
 
     private var exportSection: some View {
         HStack(spacing: 10) {
             ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
                 Label("CSV", systemImage: "tablecells")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(HRVTheme.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background(HRVTheme.mint.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
+                    .background(HRVTheme.accentGradient(for: HRVTheme.mint), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    .shadow(color: HRVTheme.mint.opacity(0.20), radius: 10, x: 0, y: 5)
             }
             .buttonStyle(.plain)
             ShareLink(item: ExportService.markdownReportFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
                 Label("レポート", systemImage: "doc.richtext")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(HRVTheme.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background(HRVTheme.cyan.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
+                    .background(HRVTheme.accentGradient(for: HRVTheme.cyan), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    .shadow(color: HRVTheme.cyan.opacity(0.20), radius: 10, x: 0, y: 5)
             }
             .buttonStyle(.plain)
         }
@@ -384,6 +396,7 @@ struct AnalyticsView: View {
         VStack(alignment: .leading, spacing: 10) {
             Label("解析方法", systemImage: "info.circle.fill")
                 .font(.headline)
+                .foregroundStyle(HRVTheme.violet)
             Text("Apple HealthKitのHRV（SDNN）を日単位で集計し、28日ベースライン差、Zスコア、14日の傾き、変動性から回復スコアを推定します。Apple Watchは主に睡眠中や安静時にHRVを記録するため、測定タイミングの違いが値へ影響することがあります。")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -412,7 +425,7 @@ struct AnalyticsView: View {
             }
             .buttonStyle(.plain)
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.violet)
     }
 
     private var dataQualityText: String {
