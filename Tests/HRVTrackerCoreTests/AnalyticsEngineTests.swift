@@ -966,6 +966,20 @@ final class AnalyticsEngineTests: XCTestCase {
 
 
 
+    func testFallbackRefreshPreservesWorkoutLoadInsight() {
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        var snapshot = SampleData.snapshot
+        snapshot.generatedAt = reference
+        snapshot.analysis.generatedAt = reference
+        snapshot.analysis.latestDate = reference
+        snapshot.analysis.recoveryScore = 42
+        snapshot.workoutMinutes7 = 320
+
+        let merged = snapshot.fillingUnavailableMetrics(from: snapshot, unavailableMetrics: [.sleepHours])
+
+        XCTAssertTrue(merged.insights.contains { $0.title == "運動負荷と回復不足が重なっています" })
+    }
+
     func testWidgetContentComparisonIgnoresNonWidgetAuxiliaryDetails() {
         let original = SampleData.snapshot
         var regenerated = original

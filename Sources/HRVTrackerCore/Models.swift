@@ -479,6 +479,7 @@ public extension HRVSnapshot {
             daily: merged.daily,
             restingHeartRateSeries: merged.restingHeartRateSeries,
             sleepNights: merged.sleepNights,
+            workoutMinutes7: merged.workoutMinutes7,
             referenceDate: generatedAt
         )
         return merged
