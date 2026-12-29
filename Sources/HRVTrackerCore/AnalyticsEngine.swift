@@ -10,8 +10,9 @@ public enum AnalyticsEngine {
 
     public static func dailyAggregates(from samples: [HRVSample], calendar: Calendar = .current) -> [DailyHRV] {
         let grouped = Dictionary(grouping: samples) { calendar.startOfDay(for: $0.date) }
-        return grouped.map { date, daySamples in
-            let values = daySamples.map(\.milliseconds)
+        return grouped.compactMap { date, daySamples in
+            let values = daySamples.map(\.milliseconds).filter { $0.isFinite && $0 > 0 }
+            guard !values.isEmpty else { return nil }
             let morningValues = daySamples.filter { sample in
                 let hour = calendar.component(.hour, from: sample.date)
                 return (4...10).contains(hour)
@@ -50,7 +51,9 @@ public enum AnalyticsEngine {
     }
 
     public static func analyse(samples: [HRVSample], referenceDate: Date = Date(), calendar: Calendar = .current) -> HRVAnalysis {
-        let sortedSamples = samples.sorted { $0.date < $1.date }
+        let sortedSamples = samples
+            .filter { $0.milliseconds.isFinite && $0.milliseconds > 0 }
+            .sorted { $0.date < $1.date }
         let daily = dailyAggregates(from: sortedSamples, calendar: calendar)
         guard !daily.isEmpty else {
             return HRVAnalysis(generatedAt: referenceDate, recoveryScore: 0, stressScore: 0)

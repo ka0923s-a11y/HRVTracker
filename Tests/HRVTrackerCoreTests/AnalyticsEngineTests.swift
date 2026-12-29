@@ -2,6 +2,22 @@ import XCTest
 @testable import HRVTrackerCore
 
 final class AnalyticsEngineTests: XCTestCase {
+
+    func testInvalidHRVValuesAreExcludedFromAnalysis() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let samples = [
+            HRVSample(date: now, milliseconds: 0),
+            HRVSample(date: now.addingTimeInterval(60), milliseconds: .nan),
+            HRVSample(date: now.addingTimeInterval(120), milliseconds: -.infinity),
+            HRVSample(date: now.addingTimeInterval(180), milliseconds: 55)
+        ]
+
+        let analysis = AnalyticsEngine.analyse(samples: samples, referenceDate: now)
+
+        XCTAssertEqual(analysis.sampleCount, 1)
+        XCTAssertEqual(analysis.latestMilliseconds, 55)
+    }
+
     func testDailyAggregatesUseCalendarDayAndMorningWindow() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
