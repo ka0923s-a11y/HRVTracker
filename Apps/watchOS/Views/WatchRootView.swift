@@ -17,7 +17,10 @@ struct WatchRootView: View {
             get: { model.errorMessage != nil },
             set: { if !$0 { model.errorMessage = nil } }
         )) {
-            Button("OK", role: .cancel) {}
+            Button("再試行") {
+                Task { await model.requestAccessAndRefresh() }
+            }
+            Button("閉じる", role: .cancel) {}
         } message: {
             Text(model.errorMessage ?? "")
         }

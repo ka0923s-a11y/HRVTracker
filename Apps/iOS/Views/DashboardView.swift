@@ -108,12 +108,13 @@ struct DashboardView: View {
                 Button {
                     Task { await model.requestAccessAndRefresh() }
                 } label: {
-                    Text("HealthKitに接続して更新")
+                    Text(model.isRefreshing ? "更新中…" : "HealthKitに接続して更新")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(HRVTheme.onAccent)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(HRVTheme.mint)
+                .disabled(model.isRefreshing)
             }
         }
         .frame(maxWidth: .infinity)

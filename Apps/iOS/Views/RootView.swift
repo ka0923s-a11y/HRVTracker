@@ -15,7 +15,10 @@ struct RootView: View {
             }
         }
         .alert("データを読み込めません", isPresented: $model.showingError) {
-            Button("OK", role: .cancel) {}
+            Button("再試行") {
+                Task { await model.requestAccessAndRefresh() }
+            }
+            Button("閉じる", role: .cancel) {}
         } message: {
             Text(model.errorMessage ?? "不明なエラーが発生しました")
         }

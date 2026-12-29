@@ -55,7 +55,7 @@ final class AppViewModel: ObservableObject {
             presentError("このデバイスではHealthKitを利用できません。")
         } catch {
             authorizationState = .failed
-            presentError("HealthKitへのアクセス許可を確認できませんでした。設定アプリで許可状態を確認してください。")
+            presentError("HealthKitへのアクセス許可を確認できませんでした。ヘルスケアアプリの共有設定でHRVTrackerの許可状態を確認してください。")
         }
         return false
     }
