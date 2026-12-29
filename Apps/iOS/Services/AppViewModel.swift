@@ -86,7 +86,7 @@ final class AppViewModel: ObservableObject {
                 apply(finalSnapshot)
             }
         } catch {
-            presentError("HealthKitデータを読み込めませんでした。Apple Watchでの記録後にもう一度お試しください。")
+            presentError("HealthKitデータを読み込めませんでした。次を確認して再試行してください。1. Apple Watchを装着してHRVが記録されるまで待つ 2. ヘルスケアアプリの共有設定でHRVTrackerの読み取りを確認する 3. iPhoneとApple Watchを通信可能な状態にする")
         }
     }
 
