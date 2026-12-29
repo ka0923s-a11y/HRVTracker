@@ -12,7 +12,6 @@ public enum HealthServiceError: Error, Sendable {
 public protocol HealthDataServicing: Sendable {
     func requestAuthorization() async throws -> Bool
     func fetchHRVSamples(days: Int) async throws -> [HRVSample]
-    func latestRestingHeartRate() async throws -> Double?
     func latestRespiratoryRate() async throws -> Double?
     func mindfulMinutes(days: Int) async throws -> Double?
     func fetchRestingHeartRateSeries(days: Int) async throws -> [MetricPoint]
@@ -85,10 +84,6 @@ public actor HealthKitService: HealthDataServicing {
                 sourceName: quantity.sourceRevision.source.name
             )
         }
-    }
-
-    public func latestRestingHeartRate() async throws -> Double? {
-        try await latestQuantity(identifier: .restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()))
     }
 
     public func latestRespiratoryRate() async throws -> Double? {
@@ -219,7 +214,6 @@ public actor HealthKitService: HealthDataServicing {
     public init() {}
     public func requestAuthorization() async throws -> Bool { false }
     public func fetchHRVSamples(days: Int) async throws -> [HRVSample] { [] }
-    public func latestRestingHeartRate() async throws -> Double? { nil }
     public func latestRespiratoryRate() async throws -> Double? { nil }
     public func mindfulMinutes(days: Int) async throws -> Double? { nil }
     public func fetchRestingHeartRateSeries(days: Int) async throws -> [MetricPoint] { [] }

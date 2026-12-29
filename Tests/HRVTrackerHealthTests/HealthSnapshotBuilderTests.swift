@@ -19,7 +19,7 @@ final class HealthSnapshotBuilderTests: XCTestCase {
 
     func testSecondaryMetricFailureKeepsHRVSnapshotAndMarksMetricUnavailable() async throws {
         let result = try await HealthSnapshotBuilder.makeSnapshot(
-            service: MockHealthService(failingMetrics: ["restingHeartRate", "sleepNights"]),
+            service: MockHealthService(failingMetrics: ["restingHeartRateSeries", "sleepNights"]),
             days: 30,
             referenceDate: Date(timeIntervalSince1970: 1_700_019_600)
         )
@@ -29,6 +29,7 @@ final class HealthSnapshotBuilderTests: XCTestCase {
         XCTAssertNil(result.snapshot.sleepNights)
         XCTAssertEqual(result.snapshot.respiratoryRate, 13.5)
         XCTAssertTrue(result.unavailableMetrics.contains(.restingHeartRate))
+        XCTAssertTrue(result.unavailableMetrics.contains(.restingHeartRateSeries))
         XCTAssertTrue(result.unavailableMetrics.contains(.sleepNights))
         XCTAssertTrue(result.unavailableMetrics.contains(.sleepHours))
         XCTAssertFalse(result.unavailableMetrics.contains(.respiratoryRate))
@@ -62,10 +63,6 @@ private actor MockHealthService: HealthDataServicing {
     func fetchHRVSamples(days: Int) async throws -> [HRVSample] {
         if throwsHRV { throw MockHealthServiceError.failed }
         return [HRVSample(date: Date(timeIntervalSince1970: 1_700_000_000), milliseconds: 52)]
-    }
-
-    func latestRestingHeartRate() async throws -> Double? {
-        try value(for: "restingHeartRate", returning: 55.0)
     }
 
     func latestRespiratoryRate() async throws -> Double? {

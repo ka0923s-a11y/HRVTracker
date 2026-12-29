@@ -643,6 +643,20 @@ final class AnalyticsEngineTests: XCTestCase {
 
 
 
+
+    func testLatestMetricValueUsesNewestValidPositiveSample() {
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let series = [
+            MetricPoint(date: reference, value: 56),
+            MetricPoint(date: reference.addingTimeInterval(60), value: .nan),
+            MetricPoint(date: reference.addingTimeInterval(120), value: -1),
+            MetricPoint(date: reference.addingTimeInterval(30), value: 55)
+        ]
+
+        XCTAssertEqual(AnalyticsEngine.latestMetricValue(series), 55)
+        XCTAssertNil(AnalyticsEngine.latestMetricValue([]))
+    }
+
     func testLatestSleepHoursUsesOnlyNightsEndingOnWakeDay() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

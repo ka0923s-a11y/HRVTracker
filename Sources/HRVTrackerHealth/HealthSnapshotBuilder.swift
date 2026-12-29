@@ -9,7 +9,6 @@ private enum MetricOutcome<T: Sendable>: Sendable {
 public enum HealthSnapshotBuilder {
     public static func makeSnapshot(service: any HealthDataServicing, days: Int = 180, referenceDate: Date = Date()) async throws -> HRVSnapshotFetchResult {
         async let samplesFetch = service.fetchHRVSamples(days: days)
-        async let restingFetch = outcome { try await service.latestRestingHeartRate() }
         async let respiratoryFetch = outcome { try await service.latestRespiratoryRate() }
         async let mindfulFetch = outcome { try await service.mindfulMinutes(days: 7) }
         async let restingSeriesFetch = outcome { try await service.fetchRestingHeartRateSeries(days: days) }
@@ -18,12 +17,6 @@ public enum HealthSnapshotBuilder {
 
         let samples = try await samplesFetch
         var unavailableMetrics: Set<SnapshotMetricKind> = []
-
-        var resting: Double?
-        switch await restingFetch {
-        case .success(let value): resting = value
-        case .failure: unavailableMetrics.insert(.restingHeartRate)
-        }
 
         var respiratory: Double?
         switch await respiratoryFetch {
@@ -37,10 +30,15 @@ public enum HealthSnapshotBuilder {
         case .failure: unavailableMetrics.insert(.mindfulMinutes)
         }
 
+        var resting: Double?
         var restingSeries: [MetricPoint]?
         switch await restingSeriesFetch {
-        case .success(let value): restingSeries = value
-        case .failure: unavailableMetrics.insert(.restingHeartRateSeries)
+        case .success(let value):
+            restingSeries = value
+            resting = AnalyticsEngine.latestMetricValue(value)
+        case .failure:
+            unavailableMetrics.insert(.restingHeartRateSeries)
+            unavailableMetrics.insert(.restingHeartRate)
         }
 
         var sleep: Double?
