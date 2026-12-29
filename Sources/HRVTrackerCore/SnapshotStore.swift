@@ -36,7 +36,7 @@ public struct SnapshotStore: Sendable {
         defaults.set(snapshot.generatedAt.timeIntervalSince1970, forKey: generatedAtDefaultsKey)
         if let snapshotURL {
             do {
-                try data.write(to: snapshotURL, options: .atomic)
+                try data.write(to: snapshotURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
                 defaults.removeObject(forKey: legacyDefaultsKey)
             } catch {
                 defaults.set(data, forKey: legacyDefaultsKey)
@@ -51,6 +51,9 @@ public struct SnapshotStore: Sendable {
         if let snapshotURL,
            let data = try? Data(contentsOf: snapshotURL) {
             fileSnapshot = try? JSONDecoder.hrvDecoder.decode(HRVSnapshot.self, from: data)
+            if fileSnapshot == nil {
+                try? FileManager.default.removeItem(at: snapshotURL)
+            }
         }
 
         var defaultsSnapshot: HRVSnapshot?

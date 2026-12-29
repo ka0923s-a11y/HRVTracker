@@ -3,6 +3,7 @@ import HRVTrackerUI
 
 struct RootView: View {
     @EnvironmentObject private var model: AppViewModel
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
 
     var body: some View {
@@ -12,6 +13,9 @@ struct RootView: View {
                 MainTabView()
             } else {
                 OnboardingView()
+            }
+            if scenePhase != .active {
+                privacyOverlay
             }
         }
         .alert("データを読み込めません", isPresented: $model.showingError) {
@@ -27,6 +31,25 @@ struct RootView: View {
         } message: {
             Text(model.errorMessage ?? "不明なエラーが発生しました")
         }
+    }
+
+    private var privacyOverlay: some View {
+        ZStack {
+            HRVPremiumBackground().ignoresSafeArea()
+            VStack(spacing: 12) {
+                PremiumIconBadge(systemImage: "lock.shield.fill", tint: HRVTheme.mint, size: 54)
+                Text("HRVデータを保護しています")
+                    .font(.headline)
+                Text("アプリに戻ると表示を再開します")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(24)
+            .premiumCard(accent: HRVTheme.mint)
+            .padding()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("HRVデータを保護しています")
     }
 }
 

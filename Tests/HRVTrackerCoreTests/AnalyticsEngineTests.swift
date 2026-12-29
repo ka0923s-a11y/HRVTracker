@@ -854,6 +854,22 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
 
+    func testSnapshotStoreRemovesUndecodableSnapshotFile() throws {
+        let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+            UserDefaults().removePersistentDomain(forName: suiteName)
+        }
+        let snapshotURL = directory.appendingPathComponent(HRVConstants.snapshotFilename)
+        try Data("corrupted".utf8).write(to: snapshotURL)
+        let store = SnapshotStore(suiteName: suiteName, storageDirectory: directory)
+
+        XCTAssertNil(store.load())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: snapshotURL.path))
+    }
+
     func testSnapshotStorePrefersNewerDefaultsCopyOverStaleFile() throws {
         let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
