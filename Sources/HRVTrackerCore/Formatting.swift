@@ -3,7 +3,7 @@ import Foundation
 public enum HRVFormatting {
     public static func milliseconds(_ value: Double?, maximumFractionDigits: Int = 0) -> String {
         guard let value else { return "—" }
-        return value.formatted(.number.precision(.fractionLength(0...maximumFractionDigits))) + " ms"
+        return value.formatted(.number.precision(.fractionLength(0...maximumFractionDigits))) + " ミリ秒"
     }
 
     public static func percent(_ value: Double?, signed: Bool = true) -> String {
