@@ -102,6 +102,7 @@ public enum HRVExport {
         - 週末平均（直近28日）: \(HRVFormatting.milliseconds(rhythm.weekendMean))
         - 週末−平日: \(rhythm.hasEnoughData ? HRVFormatting.percent(rhythm.deltaPercent) : "—")
         - 比較に使えた記録日数: 平日\(rhythm.weekdayDayCount)日・週末\(rhythm.weekendDayCount)日
+        - 平日/週末の範囲: 未完了の当日は除外します
 
         ## 測定条件
         - 午前帯で比較できる日: \(measurement.morningDayCount)/\(measurement.recordedDayCount)日（\(measurementCoverage)）

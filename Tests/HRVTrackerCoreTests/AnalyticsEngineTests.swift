@@ -1002,6 +1002,7 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("## 週次比較"))
         XCTAssertTrue(report.contains("直近7日の範囲: 記録済みの当日を含みます"))
         XCTAssertTrue(report.contains("## 平日/週末リズム"))
+        XCTAssertTrue(report.contains("平日/週末の範囲: 未完了の当日は除外します"))
         XCTAssertTrue(report.contains("## データ信頼性の内訳"))
         XCTAssertTrue(report.contains("## 睡眠履歴"))
         XCTAssertTrue(report.contains("## エクスポート情報"))

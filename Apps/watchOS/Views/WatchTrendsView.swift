@@ -41,6 +41,9 @@ struct WatchTrendsView: View {
                     }
                     WatchMetricLine(title: "直近7日", value: HRVFormatting.milliseconds(weeklyComparison.currentMean))
                     WatchMetricLine(title: "前の7日", value: HRVFormatting.milliseconds(weeklyComparison.previousMean))
+                    Text("直近7日は記録済みの当日を含む")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                     if !weeklyComparison.hasEnoughData {
                         Text("両方の7日間で4日以上必要（直近\(weeklyComparison.currentDayCount)日・前週\(weeklyComparison.previousDayCount)日）")
                             .font(.caption2)

@@ -81,7 +81,7 @@ struct TrendsView: View {
             }
             weeklyComparisonSection
             weekdayWeekendSection
-            Text("週平均は睡眠・運動量の違いによる一日の変動を平滑化し、生活習慣の変化を確認しやすくします。週次比較は記録済みの当日を含む直近7日とその前7日を比べた変化率で、体調や測定条件の差も考えて解釈してください。")
+            Text("週平均は睡眠・運動量の違いによる一日の変動を平滑化し、生活習慣の変化を確認しやすくします。週次比較は記録済みの当日を含む直近7日とその前7日を比べた変化率です。平日/週末リズムは未完了の当日を除きます。体調や測定条件の差も考えて解釈してください。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -139,11 +139,11 @@ struct TrendsView: View {
                     .background(HRVTheme.cyan.opacity(0.14), in: Capsule())
             }
             if comparison.hasEnoughData {
-                Text("直近28日で、週末は平日より\(HRVFormatting.percent(abs(comparison.deltaPercent ?? 0), signed: false))\(comparison.deltaPercent ?? 0 >= 0 ? "高め" : "低め")です。生活リズムの差を示すもので、高低だけで良し悪しは判断できません。")
+                Text("直近28日の完了日で、週末は平日より\(HRVFormatting.percent(abs(comparison.deltaPercent ?? 0), signed: false))\(comparison.deltaPercent ?? 0 >= 0 ? "高め" : "低め")です。生活リズムの差を示すもので、高低だけで良し悪しは判断できません。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             } else {
-                Text("平日/週末の比較には、直近28日の各3日以上の記録が必要です。現在は平日\(comparison.weekdayDayCount)日・週末\(comparison.weekendDayCount)日です。")
+                Text("平日/週末の比較には、直近28日の完了日で各3日以上の記録が必要です。現在は平日\(comparison.weekdayDayCount)日・週末\(comparison.weekendDayCount)日です。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
