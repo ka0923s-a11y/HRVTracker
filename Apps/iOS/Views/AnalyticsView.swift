@@ -153,9 +153,9 @@ struct AnalyticsView: View {
                 icon: "dot.scope",
                 tint: HRVTheme.cyan
             )
-            Label(measurementConditionNote, systemImage: measurementUsesMixedModes ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+            Label(measurementConditionNote, systemImage: measurementConditionIcon)
                 .font(.caption)
-                .foregroundStyle(measurementUsesMixedModes ? HRVTheme.amber : HRVTheme.mint)
+                .foregroundStyle(measurementConditionColor)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .premiumCard()
@@ -180,7 +180,27 @@ struct AnalyticsView: View {
         measurementConsistency.mixedMeasurementModes || (measurementConsistency.morningCoverage ?? 1) < 0.5
     }
 
+    private var measurementHasInsufficientData: Bool {
+        measurementConsistency.recordedDayCount < 2
+    }
+
+    private var measurementConditionIcon: String {
+        if measurementHasInsufficientData { return "info.circle.fill" }
+        return measurementUsesMixedModes ? "exclamationmark.triangle.fill" : "checkmark.circle.fill"
+    }
+
+    private var measurementConditionColor: Color {
+        if measurementHasInsufficientData { return .secondary }
+        return measurementUsesMixedModes ? HRVTheme.amber : HRVTheme.mint
+    }
+
     private var measurementConditionNote: String {
+        if measurementConsistency.recordedDayCount == 0 {
+            return "直近14日の記録がないため、測定条件がそろっているかを判定できません。記録が増えると自動で判定します。"
+        }
+        if measurementConsistency.recordedDayCount == 1 {
+            return "直近14日の記録が1日だけのため、日ごとの比較条件はまだ判定できません。数日分そろうまで短期的な差は参考程度にしてください。"
+        }
         if measurementConsistency.mixedMeasurementModes {
             return "日によって午前帯優先と全日平均が混在しています。短期の上下は測定時間の差として現れている可能性があります。"
         }
