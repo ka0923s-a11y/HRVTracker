@@ -350,7 +350,21 @@ public enum AnalyticsEngine {
             ))
         }
 
-        return Array(insights.prefix(5))
+        let prioritized = insights.enumerated().sorted { lhs, rhs in
+            let leftRank = insightSeverityRank(lhs.element.severity)
+            let rightRank = insightSeverityRank(rhs.element.severity)
+            return leftRank == rightRank ? lhs.offset < rhs.offset : leftRank < rightRank
+        }
+        return Array(prioritized.prefix(5).map { $0.element })
+    }
+
+    private static func insightSeverityRank(_ severity: Insight.Severity) -> Int {
+        switch severity {
+        case .warning: return 0
+        case .attention: return 1
+        case .positive: return 2
+        case .neutral: return 3
+        }
     }
 
     public static func makeSnapshot(

@@ -9,6 +9,7 @@ struct InsightsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    insightPrioritySummary
                     ForEach(model.snapshot.insights) { insight in
                         InsightCard(insight: insight)
                     }
@@ -21,6 +22,24 @@ struct InsightsView: View {
             .scrollIndicators(.hidden)
             .navigationTitle("洞察")
         }
+    }
+
+
+    private var insightPrioritySummary: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Label("重要な順に最大5件", systemImage: "arrow.down.circle.fill")
+                    .font(.headline)
+                Spacer()
+                Text("\(model.snapshot.insights.count)件")
+                    .font(.caption.monospacedDigit().weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            Text("まず対応を検討したい注意を上に、良い変化はその下に表示します。記録不足で判断しにくい場合は件数を絞ります。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .premiumCard()
     }
 
     private var educationSection: some View {

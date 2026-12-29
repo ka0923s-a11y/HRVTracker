@@ -145,6 +145,27 @@ final class AnalyticsEngineTests: XCTestCase {
 
 
 
+
+    func testInsightsArePrioritizedBySeverity() {
+        var analysis = HRVAnalysis(
+            generatedAt: Date(),
+            latestMilliseconds: 50,
+            baseline28: 60,
+            deltaPercent: 0,
+            trend: .rising,
+            recoveryScore: 40,
+            stressScore: 60,
+            sampleCount: 10,
+            dayCount: 10
+        )
+        analysis.dataQualityScore = 50
+
+        let insights = AnalyticsEngine.insights(for: analysis, restingHeartRate: 75, daily: [])
+
+        XCTAssertEqual(insights.map(\.severity), [.warning, .attention, .positive, .neutral])
+        XCTAssertEqual(insights.first?.title, "安静時心拍も高め")
+    }
+
     func testMixedMeasurementModesProduceCautionInsight() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
