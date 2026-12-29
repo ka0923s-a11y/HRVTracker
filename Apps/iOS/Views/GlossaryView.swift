@@ -55,6 +55,12 @@ struct GlossaryView: View {
                 icon: "ruler.fill",
                 tint: HRVTheme.rose
             )
+            GlossaryTermRow(
+                title: "負荷の目安",
+                detail: "100−回復スコアで求める逆指標です。心理的ストレスの直接測定ではなく、回復余裕が少ない度合いとして読みます。",
+                icon: "brain.head.profile",
+                tint: HRVTheme.amber
+            )
         }
     }
 
