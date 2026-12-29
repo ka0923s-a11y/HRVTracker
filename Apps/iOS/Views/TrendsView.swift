@@ -91,7 +91,16 @@ struct TrendsView: View {
         VStack(alignment: .leading, spacing: 14) {
             Label("10週ヒートマップ", systemImage: "square.grid.3x3.fill")
                 .font(.headline)
-            HRVHeatmap(daily: AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 70))
+            HRVHeatmap(daily: heatmapDaily)
+            DisclosureGroup("10週の日別記録を確認") {
+                VStack(spacing: 0) {
+                    ForEach(heatmapDayStatuses) { status in
+                        HeatmapDayStatusRow(status: status)
+                    }
+                }
+                .padding(.top, 8)
+            }
+            .font(.caption.weight(.medium))
             HStack(spacing: 8) {
                 Text("低い")
                 RoundedRectangle(cornerRadius: 2, style: .continuous)
@@ -112,6 +121,30 @@ struct TrendsView: View {
                 .foregroundStyle(.secondary)
         }
         .premiumCard()
+    }
+
+    private var heatmapDaily: [DailyHRV] {
+        AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 70)
+    }
+
+    private var heatmapDayStatuses: [HeatmapDayStatus] {
+        let calendar = Calendar.current
+        let end = calendar.startOfDay(for: Date())
+        var days: [Date: DailyHRV] = [:]
+        for day in heatmapDaily {
+            days[calendar.startOfDay(for: day.date)] = day
+        }
+        let statuses = (0..<70).compactMap { offset -> HeatmapDayStatus? in
+            guard let date = calendar.date(byAdding: .day, value: offset - 69, to: end) else { return nil }
+            let day = days[date]
+            return HeatmapDayStatus(
+                id: offset,
+                date: date,
+                value: day?.preferredMean,
+                sampleCount: day?.sampleCount ?? 0
+            )
+        }
+        return Array(statuses.reversed())
     }
 
     private var dailyDetailCard: some View {
@@ -248,6 +281,39 @@ private struct HRVHeatmap: View {
         return HRVTheme.mint.opacity(0.24 + normalized * 0.76)
     }
 
+}
+
+private struct HeatmapDayStatus: Identifiable {
+    let id: Int
+    let date: Date
+    let value: Double?
+    let sampleCount: Int
+}
+
+private struct HeatmapDayStatusRow: View {
+    let status: HeatmapDayStatus
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(status.date.formatted(date: .abbreviated, time: .omitted))
+                .font(.caption)
+            Spacer()
+            if let value = status.value {
+                Text("\(status.sampleCount)件")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                Text(HRVFormatting.milliseconds(value))
+                    .font(.caption.monospacedDigit().weight(.semibold))
+                    .foregroundStyle(HRVTheme.mint)
+            } else {
+                Text("記録なし")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 5)
+        .accessibilityElement(children: .combine)
+    }
 }
 
 private struct DailyRecordRow: View {
