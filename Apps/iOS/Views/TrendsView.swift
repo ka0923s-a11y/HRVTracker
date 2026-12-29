@@ -183,12 +183,12 @@ struct TrendsView: View {
                     .frame(width: 18, height: 8)
                 Text("高い")
                 Spacer()
-                Text("色なし＝記録なし")
+                Text("色なし＝過去の未記録")
             }
             .font(.caption2)
             .foregroundStyle(.secondary)
             .accessibilityElement(children: .combine)
-            Text("濃いほど午前帯優先のHRVが高い日です。色のない日は記録がありません。")
+            Text("濃いほど午前帯優先のHRVが高い日です。色のない日は記録がなく、今日だけは薄い水色で記録待ちを示します。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -212,7 +212,8 @@ struct TrendsView: View {
                 id: index,
                 date: date,
                 value: day?.preferredMean,
-                sampleCount: day?.sampleCount ?? 0
+                sampleCount: day?.sampleCount ?? 0,
+                isPendingToday: date == end && day == nil
             )
         }
     }
@@ -244,7 +245,7 @@ struct TrendsView: View {
         Array(filteredDaily.suffix(10).reversed())
     }
 
-    private var missingDayStats: (count: Int, longestRun: Int) {
+    private var missingDayStats: (count: Int, longestRun: Int, pendingToday: Bool) {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         var recordedDays: Set<Date> = []
@@ -254,28 +255,41 @@ struct TrendsView: View {
         var missingCount = 0
         var currentRun = 0
         var longestRun = 0
+        var pendingToday = false
         for date in AnalyticsEngine.trailingDayStarts(count: selectedRange, endingAt: today, calendar: calendar).reversed() {
             if recordedDays.contains(date) {
                 currentRun = 0
+            } else if date == today {
+                pendingToday = true
             } else {
                 missingCount += 1
                 currentRun += 1
                 longestRun = max(longestRun, currentRun)
             }
         }
-        return (missingCount, longestRun)
+        return (missingCount, longestRun, pendingToday)
     }
 
     private var missingDaySummaryText: String {
         let stats = missingDayStats
-        guard stats.count > 0 else { return "なし" }
-        return "\(stats.count)日・最長連続\(stats.longestRun)日"
+        if stats.count == 0 {
+            return stats.pendingToday ? "今日は記録待ち" : "なし"
+        }
+        let pastText = "\(stats.count)日・最長連続\(stats.longestRun)日"
+        return stats.pendingToday ? pastText + "・今日は記録待ち" : pastText
     }
 
     private var missingDayChartNote: String {
         let stats = missingDayStats
-        guard stats.count > 0 else { return "" }
-        return "未記録\(stats.count)日（最長連続\(stats.longestRun)日）は実測値がないため、線がつながっていても空白期間として読んでください。"
+        guard stats.count > 0 || stats.pendingToday else { return "" }
+        var sentences: [String] = []
+        if stats.count > 0 {
+            sentences.append("過去の未記録\(stats.count)日（最長連続\(stats.longestRun)日）は実測値がないため、線がつながっていても空白期間として読んでください。")
+        }
+        if stats.pendingToday {
+            sentences.append("今日はまだ記録待ちのため未記録日数には含めていません。")
+        }
+        return sentences.joined(separator: "")
     }
 
     private var statisticsCard: some View {
@@ -283,7 +297,7 @@ struct TrendsView: View {
             Label("期間サマリー", systemImage: "list.number")
                 .font(.headline)
             SummaryRow(title: "平均", value: HRVFormatting.milliseconds(Statistics.mean(filteredDaily.map(\.preferredMean))))
-            SummaryRow(title: "記録日数", value: "\(filteredDaily.count)/\(selectedRange) 日")
+            SummaryRow(title: "記録日数", value: recordedDayCountText)
             SummaryRow(title: "記録カバー率", value: coverageText)
             SummaryRow(title: "未記録", value: missingDaySummaryText)
             SummaryRow(title: "最高の日", value: extremeDayText(isMaximum: true))
@@ -316,8 +330,17 @@ struct TrendsView: View {
         return slope.formatted(.number.precision(.fractionLength(2))) + " ミリ秒/日"
     }
 
+    private var completedDayCount: Int {
+        max(1, selectedRange - (missingDayStats.pendingToday ? 1 : 0))
+    }
+
+    private var recordedDayCountText: String {
+        let suffix = missingDayStats.pendingToday ? "（今日は記録待ち）" : ""
+        return "\(filteredDaily.count)/\(completedDayCount) 日" + suffix
+    }
+
     private var coverageText: String {
-        HRVFormatting.percent(Double(filteredDaily.count) / Double(selectedRange) * 100, signed: false)
+        HRVFormatting.percent(Double(filteredDaily.count) / Double(completedDayCount) * 100, signed: false)
     }
 
     private func extremeDayText(isMaximum: Bool) -> String {
@@ -385,6 +408,7 @@ private struct HRVHeatmap: View {
         let id: Int
         let date: Date
         let value: Double?
+        let isPendingToday: Bool
     }
 
     var body: some View {
@@ -394,7 +418,7 @@ private struct HRVHeatmap: View {
                 VStack(spacing: 4) {
                     ForEach(columns[columnIndex]) { cell in
                         RoundedRectangle(cornerRadius: scaledCellSize * 0.2, style: .continuous)
-                            .fill(color(for: cell.value))
+                            .fill(color(for: cell.value, isPendingToday: cell.isPendingToday))
                             .overlay {
                                 if differentiateWithoutColor {
                                     RoundedRectangle(cornerRadius: scaledCellSize * 0.2, style: .continuous)
@@ -403,7 +427,7 @@ private struct HRVHeatmap: View {
                             }
                             .overlay {
                                 if differentiateWithoutColor && cell.value == nil {
-                                    Image(systemName: "minus")
+                                    Image(systemName: cell.isPendingToday ? "clock" : "minus")
                                         .font(.system(size: scaledMissingSymbolSize, weight: .bold))
                                         .foregroundStyle(.secondary)
                                 }
@@ -433,7 +457,14 @@ private struct HRVHeatmap: View {
         guard !values.isEmpty, let mean = Statistics.mean(values), let latest = daily.last?.preferredMean else {
             return "記録なし"
         }
-        return "\(values.count)日分、平均\(mean.formatted(.number.precision(.fractionLength(0))))ミリ秒、最新\(latest.formatted(.number.precision(.fractionLength(0))))ミリ秒"
+        var text = "\(values.count)日分、平均\(mean.formatted(.number.precision(.fractionLength(0))))ミリ秒、最新\(latest.formatted(.number.precision(.fractionLength(0))))ミリ秒"
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let hasToday = daily.contains { calendar.startOfDay(for: $0.date) == today }
+        if !hasToday {
+            text += "、今日は記録待ち"
+        }
+        return text
     }
 
     private func makeColumns() -> [[Cell]] {
@@ -445,16 +476,16 @@ private struct HRVHeatmap: View {
         }
         let dates = Array(AnalyticsEngine.trailingDayStarts(count: 70, endingAt: end, calendar: calendar).reversed())
         let cells = dates.enumerated().map { index, date in
-            Cell(id: index, date: date, value: values[date])
+            Cell(id: index, date: date, value: values[date], isPendingToday: date == end && values[date] == nil)
         }
         return stride(from: 0, to: cells.count, by: 7).map { start in
             Array(cells[start..<min(start + 7, cells.count)])
         }
     }
 
-    private func color(for value: Double?) -> Color {
+    private func color(for value: Double?, isPendingToday: Bool) -> Color {
         guard let value else {
-            return Color.primary.opacity(0.07)
+            return isPendingToday ? HRVTheme.cyan.opacity(0.2) : Color.primary.opacity(0.07)
         }
         guard let minimum = daily.map(\.preferredMean).min(), let maximum = daily.map(\.preferredMean).max(), maximum > minimum else {
             return HRVTheme.mint.opacity(0.68)
@@ -470,6 +501,7 @@ private struct HeatmapDayStatus: Identifiable {
     let date: Date
     let value: Double?
     let sampleCount: Int
+    let isPendingToday: Bool
 }
 
 private struct HeatmapDayStatusRow: View {
@@ -492,9 +524,9 @@ private struct HeatmapDayStatusRow: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
             } else {
-                Text("記録なし")
+                Text(status.isPendingToday ? "記録待ち" : "記録なし")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(status.isPendingToday ? HRVTheme.cyan : Color.secondary)
             }
         }
         .padding(.vertical, 5)

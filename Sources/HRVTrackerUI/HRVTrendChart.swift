@@ -90,7 +90,6 @@ public struct HRVTrendChart: View {
     }
 
     private var accessibilitySummary: String {
-        let values = daily.map(\.preferredMean)
         var parts = ["\(daily.count)日分"]
         if let latest = daily.last?.preferredMean {
             parts.append("最新\(latest.formatted(.number.precision(.fractionLength(0))))ミリ秒")
@@ -104,7 +103,8 @@ public struct HRVTrendChart: View {
         let recordedDays = Set(daily.map { calendar.startOfDay(for: $0.date) })
         let missing: Int
         if let expectedDayCount {
-            let expectedDays = Set(AnalyticsEngine.trailingDayStarts(count: expectedDayCount, endingAt: Date(), calendar: calendar))
+            let today = calendar.startOfDay(for: Date())
+            let expectedDays = Set(AnalyticsEngine.trailingDayStarts(count: expectedDayCount, endingAt: Date(), calendar: calendar).filter { $0 < today })
             missing = expectedDays.subtracting(recordedDays).count
         } else if let first = daily.first, let last = daily.last {
             let firstDay = calendar.startOfDay(for: first.date)
@@ -118,7 +118,10 @@ public struct HRVTrendChart: View {
             missing = 0
         }
         if missing > 0 {
-            parts.append("欠測\(missing)日")
+            parts.append("過去の欠測\(missing)日")
+        }
+        if !recordedDays.contains(calendar.startOfDay(for: Date())) {
+            parts.append("今日は記録待ち")
         }
         if let baseline {
             parts.append("ベースライン\(baseline.formatted(.number.precision(.fractionLength(0))))ミリ秒")
