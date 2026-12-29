@@ -33,7 +33,7 @@ public enum HRVExport {
         let recoveryText = analysis.hasData ? "\(HRVFormatting.score(analysis.recoveryScore)) / 100 (\(analysis.recoveryBand.displayName))" : "—"
         let insights = snapshot.insights.isEmpty ? "- インサイトはまだありません。記録を続けると表示されます。" : snapshot.insights.map { "- **\($0.title)**: \($0.message)" }.joined(separator: "\n")
         let measurement = AnalyticsEngine.measurementConsistency(daily: snapshot.daily, withinDays: 14, endingAt: snapshot.generatedAt)
-        let latestMeasurementMode = measurement.latestUsesMorningMeasurement.map { $0 ? "午前4〜10時優先" : "全日平均" } ?? "—"
+        let latestMeasurementMode = snapshot.daily.last.map { $0.morningMean == nil ? "全日平均" : "午前4〜10時優先" } ?? "—"
         let measurementCoverage = measurement.morningCoverage.map { HRVFormatting.percent($0 * 100, signed: false) } ?? "—"
         return """
         # HRVTracker 詳細レポート

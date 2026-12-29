@@ -537,6 +537,24 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("相関係数は因果関係を示しません"))
     }
 
+
+    func testMarkdownReportKeepsLatestMeasurementModeOutsideRecentWindow() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let generatedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let oldDay = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -30, to: generatedAt)!)
+        let snapshot = HRVSnapshot(
+            generatedAt: generatedAt,
+            analysis: HRVAnalysis(sampleCount: 1, dayCount: 1),
+            daily: [DailyHRV(date: oldDay, mean: 48, minimum: 44, maximum: 52, sampleCount: 1, morningMean: 50)]
+        )
+
+        let report = HRVExport.analysisMarkdown(snapshot: snapshot)
+
+        XCTAssertTrue(report.contains("最新値の比較方法: 午前4〜10時優先"))
+        XCTAssertTrue(report.contains("午前帯で比較できる日: 0/0日"))
+    }
+
     func testMarkdownReportMarksFallbackMetricValues() {
         let snapshot = HRVSnapshot(
             analysis: HRVAnalysis(sampleCount: 4, dayCount: 2),
