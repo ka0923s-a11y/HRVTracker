@@ -399,28 +399,42 @@ struct AnalyticsView: View {
     }
 
     private var exportSection: some View {
-        HStack(spacing: 10) {
-            ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
-                Label("CSV", systemImage: "tablecells")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(HRVTheme.onAccent)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(HRVTheme.accentGradient(for: HRVTheme.mint), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                    .shadow(color: HRVTheme.mint.opacity(0.20), radius: 10, x: 0, y: 5)
+        VStack(alignment: .leading, spacing: 9) {
+            LazyVGrid(columns: exportColumns, spacing: 10) {
+                ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
+                    ExportButtonLabel(title: "日別CSV", systemImage: "tablecells", tint: HRVTheme.mint)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("日単位に集計したHRVをCSVファイルで共有します")
+                if hasMeasurementSamples {
+                    ShareLink(item: ExportService.measurementCSVFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
+                        ExportButtonLabel(title: "測定CSV", systemImage: "list.bullet.rectangle", tint: HRVTheme.violet)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("個別HRV測定の正確な記録時刻をCSVファイルで共有します")
+                }
+                ShareLink(item: ExportService.markdownReportFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
+                    ExportButtonLabel(title: "レポート", systemImage: "doc.richtext", tint: HRVTheme.cyan)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("解釈と注意を含む詳細レポートを共有します")
             }
-            .buttonStyle(.plain)
-            ShareLink(item: ExportService.markdownReportFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
-                Label("レポート", systemImage: "doc.richtext")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(HRVTheme.onAccent)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(HRVTheme.accentGradient(for: HRVTheme.cyan), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                    .shadow(color: HRVTheme.cyan.opacity(0.20), radius: 10, x: 0, y: 5)
-            }
-            .buttonStyle(.plain)
+            Text("測定CSVには個別HRVの正確な記録時刻と提供元が含まれます。共有先での保管に注意してください。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private var exportColumns: [GridItem] {
+        if dynamicTypeSize >= .xLarge {
+            return [GridItem(.flexible(), spacing: 10)]
+        }
+        return [GridItem(.adaptive(minimum: 100), spacing: 10)]
+    }
+
+    private var hasMeasurementSamples: Bool {
+        model.snapshot.samples?.isEmpty == false
     }
 
     private var methodologySection: some View {
@@ -497,6 +511,24 @@ struct AnalyticsView: View {
     }
 }
 
+
+private struct ExportButtonLabel: View {
+    let title: String
+    let systemImage: String
+    let tint: Color
+
+    var body: some View {
+        Label(title, systemImage: systemImage)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(HRVTheme.onAccent)
+            .lineLimit(1)
+            .minimumScaleFactor(0.78)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(HRVTheme.accentGradient(for: tint), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .shadow(color: tint.opacity(0.20), radius: 10, x: 0, y: 5)
+    }
+}
 
 private struct MethodologyRow: View {
     let title: String

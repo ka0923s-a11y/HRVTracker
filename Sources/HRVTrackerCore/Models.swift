@@ -364,9 +364,9 @@ public enum SnapshotMetricKind: String, Codable, Hashable, Sendable {
     }
 }
 
-public struct HRVSnapshotFetchResult: Sendable {
-    public var snapshot: HRVSnapshot
-    public var unavailableMetrics: Set<SnapshotMetricKind>
+public final class HRVSnapshotFetchResult: @unchecked Sendable {
+    public let snapshot: HRVSnapshot
+    public let unavailableMetrics: Set<SnapshotMetricKind>
 
     public init(snapshot: HRVSnapshot, unavailableMetrics: Set<SnapshotMetricKind>) {
         self.snapshot = snapshot
@@ -378,6 +378,8 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
     public var generatedAt: Date
     public var analysis: HRVAnalysis
     public var daily: [DailyHRV]
+    /// Individual HRV measurements retained for detailed export. Widgets must not use this large payload.
+    public var samples: [HRVSample]?
     public var restingHeartRate: Double?
     public var respiratoryRate: Double?
     public var respiratoryRateRecordedAt: Date?
@@ -396,6 +398,7 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
         generatedAt: Date = Date(),
         analysis: HRVAnalysis,
         daily: [DailyHRV],
+        samples: [HRVSample]? = nil,
         restingHeartRate: Double? = nil,
         respiratoryRate: Double? = nil,
         respiratoryRateRecordedAt: Date? = nil,
@@ -411,6 +414,7 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
         self.generatedAt = generatedAt
         self.analysis = analysis
         self.daily = daily
+        self.samples = samples
         self.restingHeartRate = restingHeartRate
         self.respiratoryRate = respiratoryRate
         self.respiratoryRateRecordedAt = respiratoryRateRecordedAt
@@ -516,6 +520,7 @@ public extension HRVSnapshot {
         let normalizationDate = Date(timeIntervalSince1970: 0)
         copy.generatedAt = normalizationDate
         copy.analysis.generatedAt = normalizationDate
+        copy.samples = nil
         for index in copy.insights.indices { copy.insights[index].id = normalizationID }
         return copy
     }

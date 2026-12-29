@@ -34,6 +34,41 @@ public enum HRVExport {
         return rows.joined(separator: "\n") + "\n"
     }
 
+    public static func measurementsCsv(snapshot: HRVSnapshot, isDemoData: Bool = false, timeZone: TimeZone = .current) -> String {
+        let aggregationTimeZone = snapshot.aggregationTimeZoneIdentifier.flatMap(TimeZone.init(identifier:)) ?? timeZone
+        var rows = ["recorded_at_local,recorded_at_utc,day_key,hrv_ms,source,data_mode,timezone"]
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = aggregationTimeZone
+        let localFormatter = DateFormatter()
+        localFormatter.calendar = calendar
+        localFormatter.locale = Locale(identifier: "en_US_POSIX")
+        localFormatter.timeZone = aggregationTimeZone
+        localFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        let posix = Locale(identifier: "en_US_POSIX")
+        let isoFormatter = ISO8601DateFormatter()
+        isoFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+
+        for sample in (snapshot.samples ?? []).sorted(by: { $0.date < $1.date }) where sample.milliseconds.isFinite && sample.milliseconds > 0 {
+            rows.append([
+                csvField(localFormatter.string(from: sample.date)),
+                csvField(isoFormatter.string(from: sample.date)),
+                csvField(AnalyticsEngine.isoDayKey(for: sample.date, calendar: calendar)),
+                String(format: "%.2f", locale: posix, sample.milliseconds),
+                csvField(sample.sourceName),
+                isDemoData ? "demo" : "measured",
+                csvField(aggregationTimeZone.identifier)
+            ].joined(separator: ","))
+        }
+        return rows.joined(separator: "\n") + "\n"
+    }
+
+    private static func csvField(_ rawValue: String) -> String {
+        guard rawValue.contains(",") || rawValue.contains("\"") || rawValue.contains("\n") || rawValue.contains("\r") else {
+            return rawValue
+        }
+        return "\"" + rawValue.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+    }
+
     public static func analysisMarkdown(snapshot: HRVSnapshot, isDemoData: Bool = false) -> String {
         let analysis = snapshot.analysis
         let recoveryText = analysis.hasData ? "\(HRVFormatting.score(analysis.recoveryScore)) / 100 (\(analysis.recoveryBand.displayName))" : "—"
@@ -71,6 +106,7 @@ public enum HRVExport {
         - タイムゾーン: \(snapshot.aggregationTimeZoneIdentifier ?? TimeZone.current.identifier)
         - 集計期間: \(firstRecordDate.map { HRVFormatting.dayDate($0) } ?? "—") 〜 \(lastRecordDate.map { HRVFormatting.dayDate($0) } ?? "—")
         - CSVの空欄: 午前帯の記録がない日の `morning_mean_ms` は空欄です
+        - 測定CSV: 個別HRVの正確な記録時刻と提供元を含みます
         - 注意: 共有ファイルには健康関連の集計値が含まれます。共有先での保管・転送に注意してください
 
         ## 概要

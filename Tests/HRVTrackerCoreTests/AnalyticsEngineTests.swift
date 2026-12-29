@@ -815,8 +815,10 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
     func testSnapshotContainsInsightsAndDailySeries() {
-        let snapshot = AnalyticsEngine.makeSnapshot(samples: SampleData.samples(days: 35), sleepHours: 7.5)
+        let sampleValues = SampleData.samples(days: 35)
+        let snapshot = AnalyticsEngine.makeSnapshot(samples: sampleValues, sleepHours: 7.5)
         XCTAssertFalse(snapshot.daily.isEmpty)
+        XCTAssertEqual(snapshot.samples?.count, sampleValues.count)
         XCTAssertFalse(snapshot.insights.isEmpty)
         XCTAssertGreaterThan(snapshot.analysis.recoveryScore, 0)
         XCTAssertLessThanOrEqual(snapshot.analysis.recoveryScore, 100)
@@ -1126,6 +1128,7 @@ final class AnalyticsEngineTests: XCTestCase {
         regenerated.mindfulMinutes = 20
         regenerated.restingHeartRateSeries = []
         regenerated.sleepNights = []
+        regenerated.samples = []
 
         XCTAssertTrue(regenerated.hasSameWidgetContent(as: original))
 
@@ -1282,6 +1285,29 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(csv.hasSuffix("\n"))
     }
 
+    func testMeasurementCSVExportsIndividualSamplesWithStableTimezoneAndEscaping() {
+        var calendar = Calendar(identifier: .gregorian)
+        let timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        calendar.timeZone = timeZone
+        let recordedAt = calendar.date(from: DateComponents(year: 2024, month: 3, day: 2, hour: 15, minute: 4, second: 5))!
+        let snapshot = HRVSnapshot(
+            analysis: HRVAnalysis(),
+            daily: [],
+            samples: [
+                HRVSample(date: recordedAt, milliseconds: 55.234, sourceName: "Apple Watch, Series 9"),
+                HRVSample(date: recordedAt.addingTimeInterval(60), milliseconds: 0, sourceName: "Invalid")
+            ],
+            aggregationTimeZoneIdentifier: timeZone.identifier
+        )
+
+        let csv = HRVExport.measurementsCsv(snapshot: snapshot, timeZone: TimeZone(identifier: "America/Los_Angeles")!)
+
+        XCTAssertTrue(csv.contains("recorded_at_local,recorded_at_utc,day_key,hrv_ms,source,data_mode,timezone"))
+        XCTAssertTrue(csv.contains("2024-03-02 15:04:05,2024-03-02T06:04:05Z,2024-03-02,55.23,\"Apple Watch, Series 9\",measured,Asia/Tokyo"))
+        XCTAssertFalse(csv.contains("Invalid"))
+        XCTAssertTrue(csv.hasSuffix("\n"))
+    }
+
     func testMarkdownReportUsesDateOnlyAggregationRangeAndClearInsufficientPoints() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -1435,6 +1461,7 @@ final class AnalyticsEngineTests: XCTestCase {
         let decoded = try JSONDecoder.hrvDecoder.decode(HRVSnapshot.self, from: data)
         XCTAssertEqual(decoded.analysis.sampleCount, original.analysis.sampleCount)
         XCTAssertEqual(decoded.daily.count, original.daily.count)
+        XCTAssertEqual(decoded.samples?.count, original.samples?.count)
         XCTAssertEqual(decoded.workoutMinutes7, original.workoutMinutes7)
         XCTAssertEqual(decoded.analysis.dataQualityScore, original.analysis.dataQualityScore)
         XCTAssertEqual(decoded.aggregationTimeZoneIdentifier, original.aggregationTimeZoneIdentifier)

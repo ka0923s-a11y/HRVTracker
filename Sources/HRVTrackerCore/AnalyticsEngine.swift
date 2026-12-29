@@ -640,6 +640,9 @@ public enum AnalyticsEngine {
     ) -> HRVSnapshot {
         var analysis = analyse(samples: samples, referenceDate: referenceDate, calendar: calendar)
         let daily = dailyAggregates(from: samples, calendar: calendar)
+        let validSamples = samples
+            .filter { $0.milliseconds.isFinite && $0.milliseconds > 0 }
+            .sorted { $0.date < $1.date }
 
         if let sleepNights {
             analysis.sleepCorrelation = sleepCorrelation(daily: daily, sleepNights: sleepNights, calendar: calendar)
@@ -660,6 +663,7 @@ public enum AnalyticsEngine {
             generatedAt: referenceDate,
             analysis: analysis,
             daily: daily,
+            samples: validSamples,
             restingHeartRate: restingHeartRate,
             respiratoryRate: respiratoryRate,
             respiratoryRateRecordedAt: respiratoryRateRecordedAt,
