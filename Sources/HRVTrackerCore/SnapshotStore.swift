@@ -2,7 +2,7 @@ import Foundation
 
 public struct SnapshotStore: Sendable {
     private let suiteName: String
-    private let key = "HRVSnapshot.v1"
+    private let legacyDefaultsKey = "HRVSnapshot.v1"
 
     public init(suiteName: String = HRVConstants.appGroupIdentifier) {
         self.suiteName = suiteName
@@ -12,18 +12,46 @@ public struct SnapshotStore: Sendable {
         UserDefaults(suiteName: suiteName) ?? .standard
     }
 
+    private var snapshotURL: URL? {
+        #if canImport(Darwin)
+        return FileManager.default.containerURL(forSecurityApplicationGroup: suiteName)?
+            .appendingPathComponent(HRVConstants.snapshotFilename, isDirectory: false)
+        #else
+        return nil
+        #endif
+    }
+
     public func save(_ snapshot: HRVSnapshot) {
         guard let data = try? JSONEncoder.hrvEncoder.encode(snapshot) else { return }
-        defaults.set(data, forKey: key)
+        if let snapshotURL {
+            do {
+                try data.write(to: snapshotURL, options: .atomic)
+                defaults.removeObject(forKey: legacyDefaultsKey)
+            } catch {
+                defaults.set(data, forKey: legacyDefaultsKey)
+            }
+        } else {
+            defaults.set(data, forKey: legacyDefaultsKey)
+        }
     }
 
     public func load() -> HRVSnapshot? {
-        guard let data = defaults.data(forKey: key) else { return nil }
-        return try? JSONDecoder.hrvDecoder.decode(HRVSnapshot.self, from: data)
+        if let snapshotURL,
+           let data = try? Data(contentsOf: snapshotURL),
+           let snapshot = try? JSONDecoder.hrvDecoder.decode(HRVSnapshot.self, from: data) {
+            return snapshot
+        }
+        guard let data = defaults.data(forKey: legacyDefaultsKey),
+              let snapshot = try? JSONDecoder.hrvDecoder.decode(HRVSnapshot.self, from: data) else { return nil }
+        save(snapshot)
+        return snapshot
     }
 
     public func clear() {
-        defaults.removeObject(forKey: key)
+        if let snapshotURL {
+            try? FileManager.default.removeItem(at: snapshotURL)
+        }
+        defaults.removeObject(forKey: legacyDefaultsKey)
     }
 }
 

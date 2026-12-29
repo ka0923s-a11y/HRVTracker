@@ -283,6 +283,19 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
 
+
+    func testSnapshotStoreRoundTripsAndClearsSnapshot() {
+        let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
+        let store = SnapshotStore(suiteName: suiteName)
+
+        store.save(SampleData.snapshot)
+        XCTAssertEqual(store.load()?.analysis.sampleCount, SampleData.snapshot.analysis.sampleCount)
+
+        store.clear()
+        XCTAssertNil(store.load())
+        UserDefaults().removePersistentDomain(forName: suiteName)
+    }
+
     func testSnapshotRoundTripsThroughJSON() throws {
         let original = SampleData.snapshot
         let data = try JSONEncoder.hrvEncoder.encode(original)
