@@ -91,12 +91,13 @@ final class AppViewModel: ObservableObject {
     }
 
     func apply(_ refreshed: HRVSnapshot, isDemoData: Bool = false) {
+        let previousSnapshot = snapshot
         withAnimation(stateAnimation) {
             snapshot = refreshed
             usesDemoData = isDemoData
             UserDefaults.standard.set(isDemoData, forKey: demoModeKey)
         }
-        let shouldReloadWidgets = !refreshed.hasSameDisplayContent(as: snapshot)
+        let shouldReloadWidgets = !refreshed.hasSameDisplayContent(as: previousSnapshot)
         snapshotStore.save(refreshed)
         if shouldReloadWidgets {
             WidgetCenter.shared.reloadAllTimelines()
