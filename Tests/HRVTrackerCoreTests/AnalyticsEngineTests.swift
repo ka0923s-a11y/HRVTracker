@@ -255,12 +255,27 @@ final class AnalyticsEngineTests: XCTestCase {
             calendar: calendar
         )
 
-        let merged = emptyRefresh.preservingHRVAndFillingMissingMetrics(from: cached)
+        let merged = emptyRefresh.preservingHRVAndFillingMissingMetrics(from: cached, unavailableMetrics: [.restingHeartRateSeries, .sleepNights])
 
         XCTAssertEqual(merged.analysis.sampleCount, cached.analysis.sampleCount)
         XCTAssertEqual(merged.analysis.sleepCorrelation, cached.analysis.sleepCorrelation)
         XCTAssertEqual(merged.analysis.restingHeartRateCorrelation, cached.analysis.restingHeartRateCorrelation)
         XCTAssertEqual(merged.sleepNights?.count, cached.sleepNights?.count)
+    }
+
+
+    func testAutomaticMergeClearsMetricsWhenRefreshSucceedsEmpty() {
+        let cached = SampleData.snapshot
+        let emptyRefresh = AnalyticsEngine.makeSnapshot(samples: [], restingHeartRateSeries: [], sleepNights: [])
+
+        let merged = emptyRefresh.preservingHRVAndFillingMissingMetrics(from: cached)
+
+        XCTAssertEqual(merged.analysis.sampleCount, cached.analysis.sampleCount)
+        XCTAssertNil(merged.sleepHours)
+        XCTAssertTrue(merged.sleepNights?.isEmpty ?? false)
+        XCTAssertTrue(merged.restingHeartRateSeries?.isEmpty ?? false)
+        XCTAssertNil(merged.analysis.sleepCorrelation)
+        XCTAssertNil(merged.analysis.restingHeartRateCorrelation)
     }
 
     func testAutomaticMergeRecomputesCorrelationsFromRefreshedMetricHistory() {

@@ -47,10 +47,11 @@ final class WatchViewModel: ObservableObject {
         isRefreshing = true
         defer { isRefreshing = false }
         do {
-            let refreshed = try await HealthSnapshotBuilder.makeSnapshot(service: service)
+            let fetchResult = try await HealthSnapshotBuilder.makeSnapshot(service: service)
+            let refreshed = fetchResult.snapshot
             let finalSnapshot: HRVSnapshot
             if preservingNonEmptySnapshotOnEmptyResult && !refreshed.analysis.hasData && snapshot.analysis.hasData {
-                finalSnapshot = refreshed.preservingHRVAndFillingMissingMetrics(from: snapshot)
+                finalSnapshot = refreshed.preservingHRVAndFillingMissingMetrics(from: snapshot, unavailableMetrics: fetchResult.unavailableMetrics)
             } else {
                 finalSnapshot = refreshed
             }

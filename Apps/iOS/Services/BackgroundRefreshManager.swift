@@ -26,11 +26,12 @@ enum BackgroundRefreshManager {
         let refreshOperation = Task {
             do {
                 let service = HealthKitService()
-                let snapshot = try await HealthSnapshotBuilder.makeSnapshot(service: service)
+                let fetchResult = try await HealthSnapshotBuilder.makeSnapshot(service: service)
+                let snapshot = fetchResult.snapshot
                 let existing = SnapshotStore().load()
                 let finalSnapshot: HRVSnapshot
                 if !snapshot.analysis.hasData, let existing, existing.analysis.hasData {
-                    finalSnapshot = snapshot.preservingHRVAndFillingMissingMetrics(from: existing)
+                    finalSnapshot = snapshot.preservingHRVAndFillingMissingMetrics(from: existing, unavailableMetrics: fetchResult.unavailableMetrics)
                 } else {
                     finalSnapshot = snapshot
                 }

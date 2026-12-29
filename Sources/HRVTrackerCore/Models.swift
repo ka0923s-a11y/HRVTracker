@@ -234,6 +234,26 @@ public struct Insight: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
+public enum SnapshotMetricKind: String, Hashable, Sendable {
+    case restingHeartRate
+    case respiratoryRate
+    case sleepHours
+    case mindfulMinutes
+    case workoutMinutes
+    case restingHeartRateSeries
+    case sleepNights
+}
+
+public struct HRVSnapshotFetchResult: Sendable {
+    public var snapshot: HRVSnapshot
+    public var unavailableMetrics: Set<SnapshotMetricKind>
+
+    public init(snapshot: HRVSnapshot, unavailableMetrics: Set<SnapshotMetricKind>) {
+        self.snapshot = snapshot
+        self.unavailableMetrics = unavailableMetrics
+    }
+}
+
 public struct HRVSnapshot: Codable, Hashable, Sendable {
     public var generatedAt: Date
     public var analysis: HRVAnalysis
@@ -275,19 +295,29 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
 }
 
 public extension HRVSnapshot {
-    func preservingHRVAndFillingMissingMetrics(from cached: HRVSnapshot) -> HRVSnapshot {
+    func preservingHRVAndFillingMissingMetrics(from cached: HRVSnapshot, unavailableMetrics: Set<SnapshotMetricKind> = []) -> HRVSnapshot {
         var merged = self
         merged.analysis = cached.analysis
         merged.daily = cached.daily
-        merged.restingHeartRate = merged.restingHeartRate ?? cached.restingHeartRate
-        merged.respiratoryRate = merged.respiratoryRate ?? cached.respiratoryRate
-        merged.sleepHours = merged.sleepHours ?? cached.sleepHours
-        merged.mindfulMinutes = merged.mindfulMinutes ?? cached.mindfulMinutes
-        merged.workoutMinutes7 = merged.workoutMinutes7 ?? cached.workoutMinutes7
-        if merged.restingHeartRateSeries?.isEmpty ?? true {
+        if unavailableMetrics.contains(.restingHeartRate) {
+            merged.restingHeartRate = cached.restingHeartRate
+        }
+        if unavailableMetrics.contains(.respiratoryRate) {
+            merged.respiratoryRate = cached.respiratoryRate
+        }
+        if unavailableMetrics.contains(.sleepHours) {
+            merged.sleepHours = cached.sleepHours
+        }
+        if unavailableMetrics.contains(.mindfulMinutes) {
+            merged.mindfulMinutes = cached.mindfulMinutes
+        }
+        if unavailableMetrics.contains(.workoutMinutes) {
+            merged.workoutMinutes7 = cached.workoutMinutes7
+        }
+        if unavailableMetrics.contains(.restingHeartRateSeries) {
             merged.restingHeartRateSeries = cached.restingHeartRateSeries
         }
-        if merged.sleepNights?.isEmpty ?? true {
+        if unavailableMetrics.contains(.sleepNights) {
             merged.sleepNights = cached.sleepNights
         }
         if let sleepNights = merged.sleepNights {
