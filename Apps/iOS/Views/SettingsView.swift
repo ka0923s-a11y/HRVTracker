@@ -6,7 +6,9 @@ import HRVTrackerUI
 struct SettingsView: View {
     @EnvironmentObject private var model: AppViewModel
     @AppStorage("morningNotificationsEnabled") private var morningNotificationsEnabled = false
-    @AppStorage("morningNotificationTime") private var morningNotificationTime = Calendar.current.date(bySettingHour: 7, minute: 15, second: 0, of: Date()) ?? Date()
+    @AppStorage("morningNotificationHour") private var morningNotificationHour = 7
+    @AppStorage("morningNotificationMinute") private var morningNotificationMinute = 15
+    @AppStorage("morningNotificationTimeMigrated") private var morningNotificationTimeMigrated = false
     @AppStorage("appearancePreference") private var appearancePreference = "system"
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = true
 
@@ -48,7 +50,7 @@ struct SettingsView: View {
                             }
                         }
                     if morningNotificationsEnabled {
-                        DatePicker("通知時刻", selection: $morningNotificationTime, displayedComponents: .hourAndMinute)
+                        DatePicker("通知時刻", selection: morningNotificationTimeBinding, displayedComponents: .hourAndMinute)
                             .onChange(of: morningNotificationTime) { _, time in
                                 Task { await NotificationManager.scheduleMorningInsight(at: time) }
                             }
@@ -104,6 +106,31 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .background(Color.clear)
             .navigationTitle("設定")
+            .task {
+                guard !morningNotificationTimeMigrated else { return }
+                if let legacyTime = UserDefaults.standard.object(forKey: "morningNotificationTime") as? Date {
+                    let components = Calendar.current.dateComponents([.hour, .minute], from: legacyTime)
+                    morningNotificationHour = components.hour ?? 7
+                    morningNotificationMinute = components.minute ?? 15
+                    UserDefaults.standard.removeObject(forKey: "morningNotificationTime")
+                }
+                morningNotificationTimeMigrated = true
+            }
         }
+    }
+
+    private var morningNotificationTime: Date {
+        Calendar.current.date(bySettingHour: morningNotificationHour, minute: morningNotificationMinute, second: 0, of: Date()) ?? Date()
+    }
+
+    private var morningNotificationTimeBinding: Binding<Date> {
+        Binding(
+            get: { morningNotificationTime },
+            set: { time in
+                let components = Calendar.current.dateComponents([.hour, .minute], from: time)
+                morningNotificationHour = components.hour ?? morningNotificationHour
+                morningNotificationMinute = components.minute ?? morningNotificationMinute
+            }
+        )
     }
 }
