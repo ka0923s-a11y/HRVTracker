@@ -72,11 +72,12 @@ final class AppViewModel: ObservableObject {
         isRefreshing = true
         defer { isRefreshing = false }
         let wasUsingDemoData = usesDemoData
+        let snapshotAtRefreshStart = snapshot
 
         do {
             let fetchResult = try await HealthSnapshotBuilder.makeSnapshot(service: service)
             let refreshed = fetchResult.snapshot
-            let cachedSnapshot: HRVSnapshot? = wasUsingDemoData ? snapshotStore.load() : snapshot
+            let cachedSnapshot: HRVSnapshot? = wasUsingDemoData ? snapshotStore.load() : snapshotAtRefreshStart
             let finalSnapshot = refreshed.fillingUnavailableMetrics(from: cachedSnapshot ?? refreshed, unavailableMetrics: fetchResult.unavailableMetrics)
             let shouldKeepDemoData = wasUsingDemoData && !refreshed.analysis.hasData && !applyEmptyResultInDemo
             if !shouldKeepDemoData {
