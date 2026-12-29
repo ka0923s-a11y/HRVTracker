@@ -291,6 +291,7 @@ struct AnalyticsView: View {
                     SleepSummaryValue(title: "7夜平均", value: HRVFormatting.hours(averageRecentSleepHours))
                     SleepSummaryValue(title: "6時間未満", value: "\(recentSleepNights.filter { $0.hours < 6 }.count)夜")
                     SleepSummaryValue(title: "就寝ばらつき", value: bedtimeVariabilityText)
+                    SleepSummaryValue(title: "睡眠時間ばらつき", value: sleepDurationVariabilityText)
                     if let latest = recentSleepNights.last {
                         SleepSummaryValue(title: "最新", value: HRVFormatting.hours(latest.hours))
                     }

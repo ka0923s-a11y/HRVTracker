@@ -156,6 +156,12 @@ public enum AnalyticsEngine {
         return Statistics.standardDeviation(values)
     }
 
+    public static func sleepDurationVariabilityHours(sleepNights: [SleepNight], count: Int = 7) -> Double? {
+        let recent = sleepNights.sorted { $0.end < $1.end }.suffix(count)
+        guard recent.count >= 3 else { return nil }
+        return Statistics.standardDeviation(recent.map(\.hours))
+    }
+
     public static func previousSleepBaseline(sleepNights: [SleepNight], latestHours: Double? = nil, count: Int = 7) -> Double? {
         let sorted = sleepNights.sorted { $0.end < $1.end }
         guard sorted.count > 1 else { return nil }
@@ -420,6 +426,15 @@ public enum AnalyticsEngine {
                     systemImage: "heart.fill"
                 ))
             }
+        }
+
+        if let sleepNights, let durationVariability = sleepDurationVariabilityHours(sleepNights: sleepNights), durationVariability >= 1.5 {
+            insights.append(Insight(
+                title: "睡眠時間のばらつきが大きめ",
+                message: "直近7夜の睡眠時間ばらつきは約\(durationVariability.formatted(.number.precision(.fractionLength(1))))時間です。HRV低下時は睡眠量の波もあわせて確認しましょう。",
+                severity: .attention,
+                systemImage: "bed.double.circle.fill"
+            ))
         }
 
         if let sleepNights, let variability = bedtimeVariabilityMinutes(sleepNights: sleepNights, calendar: calendar), variability >= 90 {

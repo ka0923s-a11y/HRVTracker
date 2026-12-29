@@ -351,6 +351,17 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(variability ?? 0, 105.36, accuracy: 1.0)
     }
 
+    func testSleepDurationVariabilityUsesRecentNights() {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let nights = [5.0, 7.0, 9.0].enumerated().map { index, hours in
+            SleepNight(start: start.addingTimeInterval(Double(index) * 86_400), end: start.addingTimeInterval(Double(index) * 86_400 + 8 * 3_600), hours: hours)
+        }
+
+        let variability = AnalyticsEngine.sleepDurationVariabilityHours(sleepNights: nights)
+
+        XCTAssertEqual(variability ?? 0, 2.0, accuracy: 0.01)
+    }
+
     func testInsightsSurfaceLargeBedtimeVariability() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
