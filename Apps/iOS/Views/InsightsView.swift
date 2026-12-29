@@ -9,7 +9,7 @@ struct InsightsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    if model.snapshot.insights.isEmpty {
+                    if model.snapshot.insights.isEmpty || !model.snapshot.analysis.hasData {
                         emptyInsightSection
                     } else {
                         insightPrioritySummary
