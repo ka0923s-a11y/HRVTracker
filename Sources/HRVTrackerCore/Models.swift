@@ -234,7 +234,7 @@ public struct Insight: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-public enum SnapshotMetricKind: String, Hashable, Sendable {
+public enum SnapshotMetricKind: String, Codable, Hashable, Sendable {
     case restingHeartRate
     case respiratoryRate
     case sleepHours
@@ -242,6 +242,18 @@ public enum SnapshotMetricKind: String, Hashable, Sendable {
     case workoutMinutes
     case restingHeartRateSeries
     case sleepNights
+
+    public var displayName: String {
+        switch self {
+        case .restingHeartRate: return "安静時心拍"
+        case .respiratoryRate: return "呼吸数"
+        case .sleepHours: return "睡眠"
+        case .mindfulMinutes: return "マインドフルネス"
+        case .workoutMinutes: return "運動時間"
+        case .restingHeartRateSeries: return "安静時心拍の履歴"
+        case .sleepNights: return "睡眠履歴"
+        }
+    }
 }
 
 public struct HRVSnapshotFetchResult: Sendable {
@@ -265,6 +277,8 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
     public var workoutMinutes7: Double?
     public var restingHeartRateSeries: [MetricPoint]?
     public var sleepNights: [SleepNight]?
+    /// Metrics whose latest HealthKit fetch failed. Values shown for them may be cached fallback values.
+    public var unavailableMetrics: [SnapshotMetricKind]?
     public var insights: [Insight]
 
     public init(
@@ -278,6 +292,7 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
         workoutMinutes7: Double? = nil,
         restingHeartRateSeries: [MetricPoint]? = nil,
         sleepNights: [SleepNight]? = nil,
+        unavailableMetrics: [SnapshotMetricKind]? = nil,
         insights: [Insight] = []
     ) {
         self.generatedAt = generatedAt
@@ -290,6 +305,7 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
         self.workoutMinutes7 = workoutMinutes7
         self.restingHeartRateSeries = restingHeartRateSeries
         self.sleepNights = sleepNights
+        self.unavailableMetrics = unavailableMetrics
         self.insights = insights
     }
 }
@@ -298,6 +314,7 @@ public extension HRVSnapshot {
 
     func fillingUnavailableMetrics(from cached: HRVSnapshot, unavailableMetrics: Set<SnapshotMetricKind>) -> HRVSnapshot {
         var merged = self
+        merged.unavailableMetrics = unavailableMetrics.sorted { $0.rawValue < $1.rawValue }
         if unavailableMetrics.contains(.restingHeartRate) {
             merged.restingHeartRate = cached.restingHeartRate
         }
@@ -331,6 +348,10 @@ public extension HRVSnapshot {
         }
         merged.insights = AnalyticsEngine.insights(for: merged.analysis, sleepHours: merged.sleepHours, restingHeartRate: merged.restingHeartRate)
         return merged
+    }
+
+    public func isMetricUnavailable(_ kind: SnapshotMetricKind) -> Bool {
+        unavailableMetrics?.contains(kind) ?? false
     }
 
 }

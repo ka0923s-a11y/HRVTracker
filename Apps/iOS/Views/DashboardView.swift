@@ -11,6 +11,9 @@ struct DashboardView: View {
                 VStack(spacing: 18) {
                     heroSection
                     quickMetrics
+                    if !unavailableMetricNames.isEmpty {
+                        metricFallbackNotice
+                    }
                     if model.snapshot.analysis.hasData {
                         if latestMeasurementIsStale {
                             staleGuidanceSection
@@ -133,14 +136,14 @@ struct DashboardView: View {
             MetricCard(
                 title: "睡眠",
                 value: HRVFormatting.hours(model.snapshot.sleepHours),
-                detail: model.snapshot.sleepHours == nil ? "昨夜の記録なし" : "昨夜の推定睡眠時間",
+                detail: sleepMetricDetail,
                 systemImage: "bed.double.fill",
                 tint: HRVTheme.violet
             )
             MetricCard(
                 title: "安静時心拍",
                 value: model.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " bpm" } ?? "—",
-                detail: model.snapshot.restingHeartRate == nil ? "直近14日の記録なし" : "直近14日の最新値",
+                detail: restingHeartRateMetricDetail,
                 systemImage: "heart.fill",
                 tint: HRVTheme.rose
             )
@@ -152,6 +155,19 @@ struct DashboardView: View {
                 tint: HRVTheme.amber
             )
         }
+    }
+
+    private var metricFallbackNotice: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("一部の指標は前回値です", systemImage: "arrow.triangle.2.circlepath.circle.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(HRVTheme.amber)
+            Text("\(unavailableMetricNames.joined(separator: "・"))は直前の更新で取得できなかったため、利用可能な前回値を表示しています。次回更新に成功すると最新値へ戻ります。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .premiumCard(padding: 14)
     }
 
     private var trendSection: some View {
@@ -246,6 +262,24 @@ struct DashboardView: View {
                 .foregroundStyle(.secondary)
         }
         .premiumCard()
+    }
+
+    private var unavailableMetricNames: [String] {
+        (model.snapshot.unavailableMetrics ?? []).map(\.displayName)
+    }
+
+    private var sleepMetricDetail: String {
+        if model.snapshot.isMetricUnavailable(.sleepHours) {
+            return model.snapshot.sleepHours == nil ? "直前の更新で取得失敗" : "取得失敗・前回値を表示"
+        }
+        return model.snapshot.sleepHours == nil ? "昨夜の記録なし" : "昨夜の推定睡眠時間"
+    }
+
+    private var restingHeartRateMetricDetail: String {
+        if model.snapshot.isMetricUnavailable(.restingHeartRate) {
+            return model.snapshot.restingHeartRate == nil ? "直前の更新で取得失敗" : "取得失敗・前回値を表示"
+        }
+        return model.snapshot.restingHeartRate == nil ? "直近14日の記録なし" : "直近14日の最新値"
     }
 
     private var recoveryBand: RecoveryBand { model.snapshot.analysis.recoveryBand }

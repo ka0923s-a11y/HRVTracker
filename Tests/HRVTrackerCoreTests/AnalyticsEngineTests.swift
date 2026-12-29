@@ -296,6 +296,9 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(merged.analysis.restingHeartRateCorrelation, cached.analysis.restingHeartRateCorrelation)
         XCTAssertEqual(merged.sleepNights?.count, cached.sleepNights?.count)
         XCTAssertEqual(merged.restingHeartRateSeries?.count, cached.restingHeartRateSeries?.count)
+        XCTAssertEqual(merged.unavailableMetrics?.count, 2)
+        XCTAssertTrue(merged.isMetricUnavailable(.restingHeartRateSeries))
+        XCTAssertTrue(merged.isMetricUnavailable(.sleepNights))
     }
 
 
@@ -311,6 +314,7 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(merged.restingHeartRateSeries?.isEmpty ?? false)
         XCTAssertNil(merged.analysis.sleepCorrelation)
         XCTAssertNil(merged.analysis.restingHeartRateCorrelation)
+        XCTAssertEqual(merged.unavailableMetrics, [])
     }
 
 
