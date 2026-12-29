@@ -3,6 +3,19 @@ import Foundation
 
 enum HRVAppCommand {
     static let mainTabSelectionKey = "mainTabSelection"
+    static let todayTab = 0
+    static let analyticsTab = 1
+    static let trendsTab = 2
+    static let insightsTab = 3
+
+    static func tabIndex(forURLHost host: String?) -> Int {
+        switch host {
+        case "analytics": return analyticsTab
+        case "trends": return trendsTab
+        case "insights": return insightsTab
+        default: return todayTab
+        }
+    }
 }
 
 struct OpenRecoveryDashboardIntent: AppIntent {
@@ -11,7 +24,7 @@ struct OpenRecoveryDashboardIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        UserDefaults.standard.set(0, forKey: HRVAppCommand.mainTabSelectionKey)
+        UserDefaults.standard.set(HRVAppCommand.todayTab, forKey: HRVAppCommand.mainTabSelectionKey)
         return .result()
     }
 }
@@ -23,7 +36,7 @@ struct OpenDetailedAnalyticsIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        UserDefaults.standard.set(1, forKey: HRVAppCommand.mainTabSelectionKey)
+        UserDefaults.standard.set(HRVAppCommand.analyticsTab, forKey: HRVAppCommand.mainTabSelectionKey)
         return .result()
     }
 }
@@ -34,7 +47,7 @@ struct OpenTrendsIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        UserDefaults.standard.set(2, forKey: HRVAppCommand.mainTabSelectionKey)
+        UserDefaults.standard.set(HRVAppCommand.trendsTab, forKey: HRVAppCommand.mainTabSelectionKey)
         return .result()
     }
 }
@@ -45,7 +58,7 @@ struct OpenInsightsIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        UserDefaults.standard.set(3, forKey: HRVAppCommand.mainTabSelectionKey)
+        UserDefaults.standard.set(HRVAppCommand.insightsTab, forKey: HRVAppCommand.mainTabSelectionKey)
         return .result()
     }
 }

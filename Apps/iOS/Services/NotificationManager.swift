@@ -11,7 +11,7 @@ final class HRVNotificationDelegate: NSObject, @preconcurrency UNUserNotificatio
         withCompletionHandler completionHandler: @escaping @Sendable () -> Void
     ) {
         if response.notification.request.identifier == "hrv.morning-insight" {
-            UserDefaults.standard.set(0, forKey: HRVAppCommand.mainTabSelectionKey)
+            UserDefaults.standard.set(HRVAppCommand.todayTab, forKey: HRVAppCommand.mainTabSelectionKey)
         }
         completionHandler()
     }

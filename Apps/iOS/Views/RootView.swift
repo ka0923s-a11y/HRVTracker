@@ -53,12 +53,7 @@ struct MainTabView: View {
         }
         .tint(HRVTheme.mint)
         .onOpenURL { url in
-            switch url.host {
-            case "analytics": selectedTab = 1
-            case "trends": selectedTab = 2
-            case "insights": selectedTab = 3
-            default: selectedTab = 0
-            }
+            selectedTab = HRVAppCommand.tabIndex(forURLHost: url.host)
         }
     }
 }
