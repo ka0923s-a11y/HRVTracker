@@ -186,6 +186,26 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(insights.first?.title, "データの信頼性が不足")
     }
 
+    func testWarningInsightsPrecedeAttentionAndPositiveInsights() {
+        var analysis = HRVAnalysis(
+            generatedAt: Date(),
+            latestMilliseconds: 42,
+            baseline28: 60,
+            deltaPercent: -12,
+            trend: .rising,
+            recoveryScore: 40,
+            stressScore: 60,
+            sampleCount: 10,
+            dayCount: 10
+        )
+        analysis.dataQualityScore = 50
+
+        let insights = AnalyticsEngine.insights(for: analysis, daily: [])
+
+        XCTAssertEqual(insights.map(\.severity), [.warning, .attention, .positive])
+        XCTAssertEqual(insights.first?.title, "いつもより負荷が高めです")
+    }
+
     func testMixedMeasurementModesProduceCautionInsight() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
