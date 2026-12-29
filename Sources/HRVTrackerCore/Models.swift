@@ -286,7 +286,17 @@ public extension HRVSnapshot {
         merged.workoutMinutes7 = merged.workoutMinutes7 ?? cached.workoutMinutes7
         merged.restingHeartRateSeries = merged.restingHeartRateSeries ?? cached.restingHeartRateSeries
         merged.sleepNights = merged.sleepNights ?? cached.sleepNights
-        merged.insights = AnalyticsEngine.insights(for: cached.analysis, sleepHours: merged.sleepHours, restingHeartRate: merged.restingHeartRate)
+        if let sleepNights = merged.sleepNights {
+            merged.analysis.sleepCorrelation = AnalyticsEngine.sleepCorrelation(daily: cached.daily, sleepNights: sleepNights)
+        } else {
+            merged.analysis.sleepCorrelation = nil
+        }
+        if let restingHeartRateSeries = merged.restingHeartRateSeries {
+            merged.analysis.restingHeartRateCorrelation = AnalyticsEngine.restingHeartRateCorrelation(daily: cached.daily, series: restingHeartRateSeries)
+        } else {
+            merged.analysis.restingHeartRateCorrelation = nil
+        }
+        merged.insights = AnalyticsEngine.insights(for: merged.analysis, sleepHours: merged.sleepHours, restingHeartRate: merged.restingHeartRate)
         return merged
     }
 }

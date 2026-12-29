@@ -276,21 +276,11 @@ public enum AnalyticsEngine {
         let daily = dailyAggregates(from: samples, calendar: calendar)
 
         if let sleepNights {
-            let pairs = alignedPairs(
-                daily: daily,
-                values: sleepNights.map { (date: $0.end, value: $0.hours) },
-                calendar: calendar
-            )
-            analysis.sleepCorrelation = Statistics.pearson(pairs.map { $0.hrv }, pairs.map { $0.metric })
+            analysis.sleepCorrelation = sleepCorrelation(daily: daily, sleepNights: sleepNights, calendar: calendar)
         }
 
         if let restingHeartRateSeries {
-            let pairs = alignedPairs(
-                daily: daily,
-                values: restingHeartRateSeries.map { (date: $0.date, value: $0.value) },
-                calendar: calendar
-            )
-            analysis.restingHeartRateCorrelation = Statistics.pearson(pairs.map { $0.hrv }, pairs.map { $0.metric })
+            analysis.restingHeartRateCorrelation = restingHeartRateCorrelation(daily: daily, series: restingHeartRateSeries, calendar: calendar)
         }
 
         let quality = assessDataQuality(daily: daily, referenceDate: referenceDate, calendar: calendar)
@@ -310,6 +300,24 @@ public enum AnalyticsEngine {
             sleepNights: sleepNights,
             insights: insights(for: analysis, sleepHours: sleepHours, restingHeartRate: restingHeartRate)
         )
+    }
+
+    public static func sleepCorrelation(daily: [DailyHRV], sleepNights: [SleepNight], calendar: Calendar = .current) -> Double? {
+        let pairs = alignedPairs(
+            daily: daily,
+            values: sleepNights.map { (date: $0.end, value: $0.hours) },
+            calendar: calendar
+        )
+        return Statistics.pearson(pairs.map { $0.hrv }, pairs.map { $0.metric })
+    }
+
+    public static func restingHeartRateCorrelation(daily: [DailyHRV], series: [MetricPoint], calendar: Calendar = .current) -> Double? {
+        let pairs = alignedPairs(
+            daily: daily,
+            values: series.map { (date: $0.date, value: $0.value) },
+            calendar: calendar
+        )
+        return Statistics.pearson(pairs.map { $0.hrv }, pairs.map { $0.metric })
     }
 
     private static func alignedPairs(daily: [DailyHRV], values: [(date: Date, value: Double)], calendar: Calendar) -> [(hrv: Double, metric: Double)] {
