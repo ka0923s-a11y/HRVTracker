@@ -28,7 +28,17 @@ public struct InsightCard: View {
             Spacer(minLength: 0)
         }
         .premiumCard(padding: compact ? 12 : 16)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(severityText + "、" + insight.title)
+        .accessibilityValue(insight.message)
+    }
+    private var severityText: String {
+        switch insight.severity {
+        case .positive: return "良い変化"
+        case .neutral: return "通常"
+        case .attention: return "注意"
+        case .warning: return "警告"
+        }
     }
 }
 
