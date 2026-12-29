@@ -199,9 +199,9 @@ struct TrendsView: View {
                 .frame(minHeight: 120)
             } else {
                 ForEach(recentDaily) { day in
-                    DailyRecordRow(day: day)
+                    DailyRecordRow(day: day, baseline: model.snapshot.analysis.baseline28)
                 }
-                Text("午前4〜10時の記録がある日は「午前優先」、ない日は「全日平均」を表示します。")
+                Text("午前4〜10時の記録がある日は「午前優先」、ない日は「全日平均」を表示します。28日差はその日の比較値がいつもの28日平均よりどれだけ高い/低いかです。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -395,6 +395,7 @@ private struct HeatmapDayStatusRow: View {
 
 private struct DailyRecordRow: View {
     let day: DailyHRV
+    let baseline: Double?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -413,6 +414,9 @@ private struct DailyRecordRow: View {
                 Text(rangeText)
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
+                Text("28日差 \(baselineDeltaText)")
+                    .font(.caption2.monospacedDigit().weight(.semibold))
+                    .foregroundStyle(baselineDeltaColor)
             }
         }
         .padding(.vertical, 4)
@@ -421,6 +425,20 @@ private struct DailyRecordRow: View {
 
     private var measurementBasis: String {
         day.morningMean == nil ? "全日平均" : "午前優先"
+    }
+
+
+    private var baselineDeltaText: String {
+        guard let baseline, baseline > 0 else { return "—" }
+        return HRVFormatting.percent((day.preferredMean - baseline) / baseline * 100)
+    }
+
+    private var baselineDeltaColor: Color {
+        guard let baseline, baseline > 0 else { return .secondary }
+        let delta = (day.preferredMean - baseline) / baseline * 100
+        if delta >= 5 { return HRVTheme.mint }
+        if delta <= -5 { return HRVTheme.amber }
+        return .secondary
     }
 
     private var rangeText: String {
