@@ -56,8 +56,10 @@ struct RecoveryComplicationView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("回復 \(recoveryText)")
                         .font(.headline)
-                    Text(entry.latestMeasurementIsStale ? "記録が古い可能性" : "HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
+                    Text("HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
                         .font(.caption)
+                    Text((entry.latestMeasurementIsStale ? "古い可能性・" : "") + "28日差 \(HRVFormatting.percent(entry.snapshot.analysis.deltaPercent))")
+                        .font(.caption2)
                         .foregroundStyle(entry.latestMeasurementIsStale ? HRVTheme.amber : Color.secondary)
                 }
             }
@@ -131,11 +133,17 @@ struct TrendComplicationView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.snapshot.analysis.trend.displayName)
                     .font(.headline)
-                Text("睡眠 \(entry.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) + "h" } ?? "—")")
+                Text(sleepLineText)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(entry.snapshot.isMetricUnavailable(.sleepHours) ? HRVTheme.amber : Color.secondary)
             }
         }
+    }
+
+
+    private var sleepLineText: String {
+        let value = entry.snapshot.sleepHours.map { $0.formatted(.number.precision(.fractionLength(1))) + "h" } ?? "—"
+        return "睡眠 \(value)" + (entry.snapshot.isMetricUnavailable(.sleepHours) ? "・前回値" : "")
     }
 
     private var trendIcon: String {
@@ -219,9 +227,9 @@ struct SleepComplicationView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("睡眠 \(sleepText)")
                         .font(.headline)
-                    Text("回復 \(recoveryText)")
+                    Text("回復 \(recoveryText)" + (entry.snapshot.isMetricUnavailable(.sleepHours) ? "・睡眠前回値" : ""))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(entry.snapshot.isMetricUnavailable(.sleepHours) ? HRVTheme.amber : Color.secondary)
                 }
             }
         }
