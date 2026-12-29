@@ -19,6 +19,7 @@ final class AppViewModel: ObservableObject {
     @Published private(set) var authorizationState: AuthorizationState = .unknown
     @Published var isRefreshing = false
     @Published var errorMessage: String?
+    @Published var errorTitle = "データを読み込めません"
     @Published var showingError = false
 
     private let service: any HealthDataServicing
@@ -52,10 +53,10 @@ final class AppViewModel: ObservableObject {
             return true
         } catch HealthServiceError.healthDataUnavailable {
             authorizationState = .unavailable
-            presentError("このデバイスではHealthKitを利用できません。")
+            presentError(title: "HealthKitを利用できません", message: "このデバイスではHealthKitを利用できません。")
         } catch {
             authorizationState = .failed
-            presentError("HealthKitへのアクセス許可を確認できませんでした。ヘルスケアアプリの共有設定でHRVTrackerの許可状態を確認してください。")
+            presentError(title: "HealthKitアクセスを確認", message: "HealthKitへのアクセス許可を確認できませんでした。ヘルスケアアプリの共有設定でHRVTrackerの許可状態を確認してください。")
         }
         return false
     }
@@ -87,7 +88,7 @@ final class AppViewModel: ObservableObject {
                 apply(finalSnapshot)
             }
         } catch {
-            presentError("HealthKitデータを読み込めませんでした。次を確認して再試行してください。1. Apple Watchを装着してHRVが記録されるまで待つ 2. ヘルスケアアプリの共有設定でHRVTrackerの読み取りを確認する 3. iPhoneとApple Watchを通信可能な状態にする")
+            presentError(title: "データを読み込めません", message: "HealthKitデータを読み込めませんでした。次を確認して再試行してください。1. Apple Watchを装着してHRVが記録されるまで待つ 2. ヘルスケアアプリの共有設定でHRVTrackerの読み取りを確認する 3. iPhoneとApple Watchを通信可能な状態にする")
         }
     }
 
@@ -149,7 +150,8 @@ final class AppViewModel: ObservableObject {
         UIAccessibility.isReduceMotionEnabled ? nil : .spring(response: 0.45, dampingFraction: 0.82)
     }
 
-    private func presentError(_ message: String) {
+    private func presentError(title: String, message: String) {
+        errorTitle = title
         errorMessage = message
         showingError = true
     }

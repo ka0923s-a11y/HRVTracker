@@ -18,12 +18,14 @@ struct RootView: View {
                 privacyOverlay
             }
         }
-        .alert("データを読み込めません", isPresented: $model.showingError) {
-            Button("再試行") {
-                Task {
-                    let connected = await model.requestAccessAndRefresh()
-                    if connected {
-                        hasCompletedOnboarding = true
+        .alert(model.errorTitle, isPresented: $model.showingError) {
+            if model.authorizationState != .unavailable {
+                Button("再試行") {
+                    Task {
+                        let connected = await model.requestAccessAndRefresh()
+                        if connected {
+                            hasCompletedOnboarding = true
+                        }
                     }
                 }
             }
