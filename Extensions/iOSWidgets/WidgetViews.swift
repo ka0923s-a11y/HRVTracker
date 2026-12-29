@@ -161,6 +161,8 @@ struct BaselineWidgetView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))
                         .font(.system(.title, design: .rounded, weight: .bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
                     Text("最新")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -353,6 +355,8 @@ struct LockScreenWidgetView: View {
                     .font(.headline)
                 Text("HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
                     .font(.caption)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 Text((entry.latestMeasurementIsStale ? "古い可能性・" : "") + "28日差 \(HRVFormatting.percent(entry.snapshot.analysis.deltaPercent))")
                     .font(.caption2)
                     .foregroundStyle(entry.latestMeasurementIsStale ? HRVTheme.amber : Color.secondary)
@@ -386,6 +390,8 @@ private struct WidgetMetric: View {
             Text(value)
                 .font(.subheadline.monospacedDigit().weight(.bold))
                 .foregroundStyle(tint)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
     }
 }
