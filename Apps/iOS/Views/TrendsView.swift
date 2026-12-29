@@ -434,7 +434,10 @@ private struct HRVHeatmap: View {
     private var heatmapAccessibilityValue: String {
         let values = daily.map(\.preferredMean)
         guard !values.isEmpty, let mean = Statistics.mean(values), let latest = daily.last?.preferredMean else {
-            return "記録なし"
+            let calendar = Calendar.current
+            let today = calendar.startOfDay(for: Date())
+            let hasToday = daily.contains { calendar.startOfDay(for: $0.date) == today }
+            return hasToday ? "記録なし" : "記録なし、今日は記録待ち"
         }
         var text = "\(values.count)日分、平均\(mean.formatted(.number.precision(.fractionLength(0))))ミリ秒、最新\(latest.formatted(.number.precision(.fractionLength(0))))ミリ秒"
         let calendar = Calendar.current
