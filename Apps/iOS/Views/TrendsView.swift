@@ -345,8 +345,13 @@ struct TrendsView: View {
                 Text(title)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
                 Text(HRVFormatting.milliseconds(value))
                     .font(.subheadline.monospacedDigit().weight(.semibold))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -453,6 +458,8 @@ private struct HeatmapDayStatusRow: View {
         HStack(spacing: 10) {
             Text(status.date.formatted(date: .abbreviated, time: .omitted))
                 .font(.caption)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
             Spacer()
             if let value = status.value {
                 Text("\(status.sampleCount)件")
@@ -461,6 +468,8 @@ private struct HeatmapDayStatusRow: View {
                 Text(HRVFormatting.milliseconds(value))
                     .font(.caption.monospacedDigit().weight(.semibold))
                     .foregroundStyle(HRVTheme.mint)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
             } else {
                 Text("記録なし")
                     .font(.caption)
