@@ -162,7 +162,7 @@ struct BaselineWidgetView: View {
             HStack {
                 Label("傾向 \(entry.snapshot.analysis.trend.displayName)", systemImage: trendIcon(entry.snapshot.analysis.trend))
                 Spacer()
-                Text("午前優先")
+                Text(entry.snapshot.analysis.dayCount < 28 ? "午前優先・暫定\(entry.snapshot.analysis.dayCount)/28" : "午前優先")
             }
             .font(.caption2.weight(.medium))
             .foregroundStyle(.secondary)
