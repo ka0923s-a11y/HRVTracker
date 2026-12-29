@@ -17,6 +17,8 @@ final class WatchViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var errorTitle = "読み込みエラー"
 
+    var canRetryFailedOperation: Bool { retryAction != nil }
+
     private let service: any HealthDataServicing
     private let snapshotStore: SnapshotStore
     private var retryAction: RetryAction?
@@ -42,8 +44,12 @@ final class WatchViewModel: ObservableObject {
             if errorMessage == nil {
                 retryAction = nil
             }
+        } catch HealthServiceError.healthDataUnavailable {
+            retryAction = nil
+            errorTitle = "HealthKitを利用できません"
+            errorMessage = "このデバイスではHealthKitを利用できません。"
         } catch {
-            errorTitle = "読み込みエラー"
+            errorTitle = "HealthKitアクセスを確認"
             errorMessage = "HealthKitへのアクセスを確認できませんでした。iPhoneのヘルスケア設定を確認してください。"
         }
     }
@@ -73,6 +79,11 @@ final class WatchViewModel: ObservableObject {
             retryAction = nil
             errorTitle = "保存エラー"
             errorMessage = "呼吸セッションの時刻が不正だったため保存しませんでした。もう一度実施してください。"
+            return false
+        } catch HealthServiceError.mindfulWritingUnsupported {
+            retryAction = nil
+            errorTitle = "保存エラー"
+            errorMessage = "このデバイスでは呼吸セッションをHealthKitへ保存できません。"
             return false
         } catch {
             retryAction = .mindfulSession(start: start, end: end)

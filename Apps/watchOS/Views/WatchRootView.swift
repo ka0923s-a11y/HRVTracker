@@ -20,8 +20,10 @@ struct WatchRootView: View {
             get: { model.errorMessage != nil },
             set: { if !$0 { model.errorMessage = nil } }
         )) {
-            Button("再試行") {
-                Task { await model.retryFailedOperation() }
+            if model.canRetryFailedOperation {
+                Button("再試行") {
+                    Task { await model.retryFailedOperation() }
+                }
             }
             Button("閉じる", role: .cancel) {}
         } message: {
