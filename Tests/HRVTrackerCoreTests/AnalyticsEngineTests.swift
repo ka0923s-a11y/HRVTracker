@@ -123,6 +123,33 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(duration, 6_300, accuracy: 0.001)
     }
 
+
+    func testScoreBreakdownExplainsRecoveryScore() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        var samples: [HRVSample] = []
+        for offset in stride(from: -30, through: 0, by: 1) {
+            let day = calendar.date(byAdding: .day, value: offset, to: reference)!
+            let noon = calendar.date(bySettingHour: 7, minute: 0, second: 0, of: day)!
+            let value: Double = offset == 0 ? 75 : (offset.isMultiple(of: 2) ? 40 : 70)
+            samples.append(HRVSample(date: noon, milliseconds: value))
+        }
+
+        let analysis = AnalyticsEngine.analyse(samples: samples, referenceDate: reference, calendar: calendar)
+
+        XCTAssertNotNil(analysis.baselineDeltaPoints)
+        XCTAssertNotNil(analysis.zScorePoints)
+        XCTAssertNotNil(analysis.trendSlopePoints)
+        XCTAssertNotNil(analysis.volatilityPenaltyPoints)
+        if let baseline = analysis.baselineDeltaPoints,
+           let zScore = analysis.zScorePoints,
+           let slope = analysis.trendSlopePoints,
+           let volatilityPenalty = analysis.volatilityPenaltyPoints {
+            XCTAssertEqual(analysis.recoveryScore, Statistics.clamped(52 + baseline + zScore + slope + volatilityPenalty), accuracy: 0.001)
+        }
+    }
+
     func testSparseRecentMeasurementsDoNotReportStableTrend() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

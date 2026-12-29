@@ -155,6 +155,10 @@ public struct HRVAnalysis: Codable, Hashable, Sendable {
     public var restingHeartRateCorrelation: Double?
     public var dataQualityScore: Double?
     public var dataQualityReasons: [String]?
+    public var baselineDeltaPoints: Double?
+    public var zScorePoints: Double?
+    public var trendSlopePoints: Double?
+    public var volatilityPenaltyPoints: Double?
 
     public init(
         generatedAt: Date = Date(),
@@ -180,7 +184,11 @@ public struct HRVAnalysis: Codable, Hashable, Sendable {
         sleepCorrelation: Double? = nil,
         restingHeartRateCorrelation: Double? = nil,
         dataQualityScore: Double? = nil,
-        dataQualityReasons: [String]? = nil
+        dataQualityReasons: [String]? = nil,
+        baselineDeltaPoints: Double? = nil,
+        zScorePoints: Double? = nil,
+        trendSlopePoints: Double? = nil,
+        volatilityPenaltyPoints: Double? = nil
     ) {
         self.generatedAt = generatedAt
         self.latestMilliseconds = latestMilliseconds
@@ -206,6 +214,10 @@ public struct HRVAnalysis: Codable, Hashable, Sendable {
         self.restingHeartRateCorrelation = restingHeartRateCorrelation
         self.dataQualityScore = dataQualityScore
         self.dataQualityReasons = dataQualityReasons
+        self.baselineDeltaPoints = baselineDeltaPoints
+        self.zScorePoints = zScorePoints
+        self.trendSlopePoints = trendSlopePoints
+        self.volatilityPenaltyPoints = volatilityPenaltyPoints
     }
 
     public var hasData: Bool {

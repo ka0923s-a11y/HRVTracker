@@ -21,6 +21,9 @@ struct AnalyticsView: View {
                     baselineSection
                     distributionSection
                     detailGrid
+                    if analysis.hasData {
+                        scoreBreakdownSection
+                    }
                     dataQualitySection
                     correlationSection
                     exportSection
@@ -99,6 +102,22 @@ struct AnalyticsView: View {
             MetricCard(title: "通常との差", value: analysis.zScore.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—", detail: "Zスコア。0に近いほど通常範囲", systemImage: "ruler.fill", tint: HRVTheme.rose)
             MetricCard(title: "2週間の変化量", value: analysis.slopePerDay.map { $0.formatted(.number.precision(.fractionLength(2))) + " ms/日" } ?? "—", detail: "14日トレンドの傾き", systemImage: "arrow.up.forward", tint: HRVTheme.cyan)
         }
+    }
+
+    private var scoreBreakdownSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("回復スコアの内訳", systemImage: "list.bullet.circle.fill")
+                .font(.headline)
+            Text("52点の基準値に、次の要素を加減して0〜100に収めています。各要素は診断ではなく、スコアが動いた理由を把握するための目安です。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ScoreContributionRow(title: "ベースライン差", detail: "いつもの28日より高い/低い", points: analysis.baselineDeltaPoints, tint: HRVTheme.mint)
+            ScoreContributionRow(title: "通常との差", detail: "Zスコアに基づく異常度", points: analysis.zScorePoints, tint: HRVTheme.cyan)
+            ScoreContributionRow(title: "14日の傾き", detail: "継続的な上向き/下向き", points: analysis.trendSlopePoints, tint: HRVTheme.violet)
+            ScoreContributionRow(title: "ばらつき", detail: "不安定さによる減点", points: analysis.volatilityPenaltyPoints, tint: HRVTheme.amber)
+        }
+        .premiumCard()
     }
 
     private var dataQualitySection: some View {
@@ -208,6 +227,47 @@ struct AnalyticsView: View {
     private var quartileRange: String {
         guard let p25 = analysis.percentile25, let p75 = analysis.percentile75 else { return "—" }
         return "\(p25.formatted(.number.precision(.fractionLength(0))))–\(p75.formatted(.number.precision(.fractionLength(0)))) ms"
+    }
+}
+
+private struct ScoreContributionRow: View {
+    let title: String
+    let detail: String
+    let points: Double?
+    let tint: Color
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Circle()
+                .fill(tint.opacity(0.85))
+                .frame(width: 8, height: 8)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                Text(detail)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text(pointsText)
+                .font(.subheadline.monospacedDigit().weight(.bold))
+                .foregroundStyle(pointsColor)
+                .frame(width: 66, alignment: .trailing)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var pointsText: String {
+        guard let points else { return "不足" }
+        let number = points.formatted(.number.precision(.fractionLength(1)))
+        return points > 0 ? "+" + number + "点" : number + "点"
+    }
+
+    private var pointsColor: Color {
+        guard let points else { return .secondary }
+        if points > 0.5 { return HRVTheme.mint }
+        if points < -0.5 { return HRVTheme.amber }
+        return .secondary
     }
 }
 

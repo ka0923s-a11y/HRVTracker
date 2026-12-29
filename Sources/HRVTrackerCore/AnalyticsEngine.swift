@@ -146,7 +146,11 @@ public enum AnalyticsEngine {
             percentile25: Statistics.percentile(sortedDailyValues, percentile: 0.25),
             median: Statistics.median(sortedDailyValues),
             percentile75: Statistics.percentile(sortedDailyValues, percentile: 0.75),
-            consistencyPercent: consistency
+            consistencyPercent: consistency,
+            baselineDeltaPoints: deltaPercent == nil ? nil : deltaComponent,
+            zScorePoints: zScore == nil ? nil : zComponent,
+            trendSlopePoints: slope == nil ? nil : slopeComponent,
+            volatilityPenaltyPoints: volatility == nil ? nil : -volatilityPenalty
         )
     }
 
