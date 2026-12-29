@@ -578,7 +578,8 @@ final class AnalyticsEngineTests: XCTestCase {
 
         let csv = HRVExport.csv(snapshot: snapshot, timeZone: timeZone)
 
-        XCTAssertTrue(csv.contains("2024-03-02,55.23,48.10,62.00,3,57.89,morning,measured"))
+        XCTAssertTrue(csv.contains("date,mean_ms,min_ms,max_ms,sample_count,morning_mean_ms,measurement_mode,data_mode,timezone,generated_at_utc"))
+        XCTAssertTrue(csv.contains("2024-03-02,55.23,48.10,62.00,3,57.89,morning,measured,Asia/Tokyo"))
     }
 
     func testMarkdownReportExplainsDemoDataAndCoverage() {
@@ -654,6 +655,7 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("## 週次比較"))
         XCTAssertTrue(report.contains("## データ信頼性の内訳"))
         XCTAssertTrue(report.contains("## 睡眠履歴"))
+        XCTAssertTrue(report.contains("## エクスポート情報"))
         XCTAssertTrue(report.contains("午前帯で比較できる日: 1/2日"))
         XCTAssertTrue(report.contains("午前優先と全日平均の混在: あり"))
         XCTAssertTrue(report.contains("相関係数は因果関係を示しません"))

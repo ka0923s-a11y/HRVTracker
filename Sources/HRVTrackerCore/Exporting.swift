@@ -2,7 +2,7 @@ import Foundation
 
 public enum HRVExport {
     public static func csv(snapshot: HRVSnapshot, isDemoData: Bool = false, timeZone: TimeZone = .current) -> String {
-        var rows = ["date,mean_ms,min_ms,max_ms,sample_count,morning_mean_ms,measurement_mode,data_mode"]
+        var rows = ["date,mean_ms,min_ms,max_ms,sample_count,morning_mean_ms,measurement_mode,data_mode,timezone,generated_at_utc"]
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let formatter = DateFormatter()
@@ -11,6 +11,9 @@ public enum HRVExport {
         formatter.timeZone = timeZone
         formatter.dateFormat = "yyyy-MM-dd"
         let posix = Locale(identifier: "en_US_POSIX")
+        let isoFormatter = ISO8601DateFormatter()
+        isoFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+        let generatedAtUTC = isoFormatter.string(from: snapshot.generatedAt)
 
         for day in snapshot.daily {
             let morning = day.morningMean.map { String(format: "%.2f", locale: posix, $0) } ?? ""
@@ -22,7 +25,9 @@ public enum HRVExport {
                 String(day.sampleCount),
                 morning,
                 day.morningMean == nil ? "all_day" : "morning",
-                isDemoData ? "demo" : "measured"
+                isDemoData ? "demo" : "measured",
+                timeZone.identifier,
+                generatedAtUTC
             ].joined(separator: ","))
         }
         return rows.joined(separator: "\n")
@@ -39,11 +44,22 @@ public enum HRVExport {
         let recentSleep = Array((snapshot.sleepNights ?? []).sorted { $0.end < $1.end }.suffix(7))
         let recentSleepAverage = Statistics.mean(recentSleep.map(\.hours))
         let latestSleep = recentSleep.last
+        let firstRecordDate = snapshot.daily.first?.date
+        let lastRecordDate = snapshot.daily.last?.date
+        let isoFormatter = ISO8601DateFormatter()
+        isoFormatter.timeZone = TimeZone(secondsFromGMT: 0)
         return """
         # HRVTracker 詳細レポート
 
         生成日時: \(HRVFormatting.compactDate(snapshot.generatedAt))
         \(isDemoData ? "\n> **デモデータ**: このレポートの数値は架空のサンプルであり、実測値ではありません。\n" : "")
+
+        ## エクスポート情報
+        - 生成日時（UTC）: \(isoFormatter.string(from: snapshot.generatedAt))
+        - タイムゾーン: \(TimeZone.current.identifier)
+        - 集計期間: \(firstRecordDate.map { HRVFormatting.compactDate($0) } ?? "—") 〜 \(lastRecordDate.map { HRVFormatting.compactDate($0) } ?? "—")
+        - CSVの空欄: 午前帯の記録がない日の `morning_mean_ms` は空欄です
+        - 注意: 共有ファイルには健康関連の集計値が含まれます。共有先での保管・転送に注意してください
 
         ## 概要
         - データモード: \(isDemoData ? "デモ" : "実測")
