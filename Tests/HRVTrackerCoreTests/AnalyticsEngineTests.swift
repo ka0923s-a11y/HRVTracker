@@ -428,6 +428,20 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertNil(variability)
     }
 
+    func testBedtimeVariabilityIsZeroForIdenticalTimes() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let day = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
+        let nights = (0..<4).map { index in
+            let start = calendar.date(byAdding: .day, value: index, to: day)!.addingTimeInterval(23 * 3_600)
+            return SleepNight(start: start, end: start.addingTimeInterval(7 * 3_600), hours: 7)
+        }
+
+        let variability = AnalyticsEngine.bedtimeVariabilityMinutes(sleepNights: nights, calendar: calendar)
+
+        XCTAssertEqual(variability ?? -1, 0, accuracy: 0.001)
+    }
+
     func testInsightsSurfaceLargeBedtimeVariability() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

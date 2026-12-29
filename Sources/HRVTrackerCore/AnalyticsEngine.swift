@@ -158,7 +158,7 @@ public enum AnalyticsEngine {
         }
         let cosineSum = angles.reduce(0) { $0 + cos($1) }
         let sineSum = angles.reduce(0) { $0 + sin($1) }
-        let resultantLength = sqrt(cosineSum * cosineSum + sineSum * sineSum) / Double(angles.count)
+        let resultantLength = min(1, sqrt(cosineSum * cosineSum + sineSum * sineSum) / Double(angles.count))
         guard resultantLength > 0 else { return 12 * 60 }
         return sqrt(-2 * log(resultantLength)) / (2 * .pi) * 24 * 60
     }
