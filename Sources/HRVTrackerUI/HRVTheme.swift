@@ -37,6 +37,16 @@ public enum HRVTheme {
         #endif
     }
 
+    public static var solidCardBackground: Color {
+        #if os(watchOS)
+        Color(white: 0.13)
+        #elseif canImport(UIKit)
+        Color(.secondarySystemBackground)
+        #else
+        Color(white: 0.16)
+        #endif
+    }
+
     public static var primaryText: Color {
         #if os(watchOS)
         Color.white
@@ -107,46 +117,56 @@ public extension HRVTheme {
 
 public extension View {
     func premiumCard(padding: CGFloat = 16, accent: Color? = nil) -> some View {
-        let radius = HRVTheme.cardCornerRadius
-        let strokeColors = accent.map { [$0.opacity(0.42), Color.primary.opacity(0.10)] } ?? [Color.white.opacity(0.22), Color.primary.opacity(0.10)]
-        return self
-            .padding(padding)
-            .background {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: radius, style: .continuous)
-                            .fill(HRVTheme.cardHighlight)
-                    }
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(colors: strokeColors, startPoint: .topLeading, endPoint: .bottomTrailing),
-                        lineWidth: 1
-                    )
-            }
-            .shadow(color: Color.black.opacity(0.11), radius: 18, x: 0, y: 10)
+        modifier(PremiumCardModifier(padding: padding, accent: accent, compact: false))
     }
 
     func compactCard(padding: CGFloat = 12, accent: Color? = nil) -> some View {
-        let radius = HRVTheme.compactCornerRadius
-        let strokeColor = accent?.opacity(0.22) ?? Color.primary.opacity(0.08)
-        return self
+        modifier(PremiumCardModifier(padding: padding, accent: accent, compact: true))
+    }
+}
+
+private struct PremiumCardModifier: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    let padding: CGFloat
+    let accent: Color?
+    let compact: Bool
+
+    func body(content: Content) -> some View {
+        let radius = compact ? HRVTheme.compactCornerRadius : HRVTheme.cardCornerRadius
+        let material: Material = compact ? .thin : .ultraThin
+        return content
             .padding(padding)
             .background {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(.thinMaterial)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: radius, style: .continuous)
-                            .fill(HRVTheme.cardSubtleHighlight)
-                    }
+                if reduceTransparency {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(HRVTheme.solidCardBackground)
+                } else {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(material)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                                .fill(compact ? HRVTheme.cardSubtleHighlight : HRVTheme.cardHighlight)
+                        }
+                }
             }
             .overlay {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(strokeColor, lineWidth: 1)
+                    .strokeBorder(strokeStyle, lineWidth: 1)
             }
-            .shadow(color: Color.black.opacity(0.07), radius: 10, x: 0, y: 5)
+            .shadow(color: Color.black.opacity(compact ? 0.07 : 0.11), radius: compact ? 10 : 18, x: 0, y: compact ? 5 : 10)
+    }
+
+    private var strokeStyle: AnyShapeStyle {
+        if let accent {
+            if compact {
+                return AnyShapeStyle(accent.opacity(0.22))
+            }
+            return AnyShapeStyle(LinearGradient(colors: [accent.opacity(0.42), Color.primary.opacity(0.10)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        }
+        if compact {
+            return AnyShapeStyle(Color.primary.opacity(0.08))
+        }
+        return AnyShapeStyle(LinearGradient(colors: [Color.white.opacity(0.22), Color.primary.opacity(0.10)], startPoint: .topLeading, endPoint: .bottomTrailing))
     }
 }
 
@@ -201,6 +221,7 @@ public struct PremiumIconBadge: View {
                 Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
             }
             .shadow(color: tint.opacity(0.26), radius: size * 0.16, x: 0, y: size * 0.07)
+            .accessibilityHidden(true)
     }
 }
 

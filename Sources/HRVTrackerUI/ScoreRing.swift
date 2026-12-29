@@ -4,6 +4,7 @@ import HRVTrackerCore
 public struct ScoreRing: View {
     @ScaledMetric private var accessibilityTextScale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     public var score: Double
     public var title: String
@@ -22,9 +23,15 @@ public struct ScoreRing: View {
             Circle()
                 .fill(HRVTheme.scoreColor(score).opacity(0.12))
                 .blur(radius: size * 0.08)
-            Circle()
-                .fill(.ultraThinMaterial)
-                .padding(size * 0.095)
+            if reduceTransparency {
+                Circle()
+                    .fill(HRVTheme.solidCardBackground)
+                    .padding(size * 0.095)
+            } else {
+                Circle()
+                    .fill(.ultraThinMaterial)
+                    .padding(size * 0.095)
+            }
             Circle()
                 .stroke(Color.primary.opacity(0.12), lineWidth: size * 0.075)
             Circle()
