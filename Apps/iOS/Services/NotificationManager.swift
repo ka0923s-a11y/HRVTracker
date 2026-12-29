@@ -34,6 +34,21 @@ enum NotificationManager {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
     }
 
+
+    static func refreshMorningInsight(snapshot: HRVSnapshot, isDemoData: Bool) async {
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: "morningNotificationsEnabled") else { return }
+        let hour = defaults.object(forKey: "morningNotificationHour") == nil ? 7 : defaults.integer(forKey: "morningNotificationHour")
+        let minute = defaults.object(forKey: "morningNotificationMinute") == nil ? 15 : defaults.integer(forKey: "morningNotificationMinute")
+        await scheduleMorningInsight(
+            hour: hour,
+            minute: minute,
+            snapshot: snapshot,
+            isDemoData: isDemoData,
+            includeMetrics: defaults.bool(forKey: "morningNotificationIncludesMetrics")
+        )
+    }
+
     static func scheduleMorningInsight(hour: Int, minute: Int, snapshot: HRVSnapshot? = nil, isDemoData: Bool = false, includeMetrics: Bool = false) async {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ["hrv.morning-insight"])

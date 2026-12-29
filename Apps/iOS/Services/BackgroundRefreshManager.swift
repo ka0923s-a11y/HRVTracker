@@ -34,6 +34,7 @@ enum BackgroundRefreshManager {
                 } ?? snapshot
                 let shouldReloadWidgets = existing.map { !finalSnapshot.hasSameDisplayContent(as: $0) } ?? true
                 SnapshotStore().save(finalSnapshot)
+                await NotificationManager.refreshMorningInsight(snapshot: finalSnapshot, isDemoData: false)
                 if shouldReloadWidgets {
                     await MainActor.run {
                         WidgetCenter.shared.reloadAllTimelines()

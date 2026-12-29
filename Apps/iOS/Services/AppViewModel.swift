@@ -137,12 +137,8 @@ final class AppViewModel: ObservableObject {
 
 
     private func updateScheduledMorningNotification(snapshot: HRVSnapshot, isDemoData: Bool) {
-        let defaults = UserDefaults.standard
-        guard defaults.bool(forKey: "morningNotificationsEnabled") else { return }
-        let hour = defaults.object(forKey: "morningNotificationHour") == nil ? 7 : defaults.integer(forKey: "morningNotificationHour")
-        let minute = defaults.object(forKey: "morningNotificationMinute") == nil ? 15 : defaults.integer(forKey: "morningNotificationMinute")
         Task {
-            await NotificationManager.scheduleMorningInsight(hour: hour, minute: minute, snapshot: snapshot, isDemoData: isDemoData, includeMetrics: defaults.bool(forKey: "morningNotificationIncludesMetrics"))
+            await NotificationManager.refreshMorningInsight(snapshot: snapshot, isDemoData: isDemoData)
         }
     }
 
