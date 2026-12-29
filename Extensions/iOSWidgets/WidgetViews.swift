@@ -45,6 +45,17 @@ struct Sparkline: View {
     var trend: TrendDirection? = nil
     var daily: [DailyHRV]? = nil
 
+    init(values: [Double], tint: Color, trend: TrendDirection? = nil, daily: [DailyHRV]? = nil) {
+        self.values = values
+        self.tint = tint
+        self.trend = trend
+        self.daily = daily
+    }
+
+    init(daily windowedDaily: [DailyHRV], tint: Color, trend: TrendDirection? = nil) {
+        self.init(values: windowedDaily.map(\.preferredMean), tint: tint, trend: trend, daily: windowedDaily)
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let normalized = normalizedValues
@@ -164,7 +175,7 @@ struct BaselineWidgetView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 14).map(\.preferredMean), tint: HRVTheme.cyan, trend: entry.snapshot.analysis.trend, daily: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 14))
+            Sparkline(daily: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 14), tint: HRVTheme.cyan, trend: entry.snapshot.analysis.trend)
                 .frame(height: 42)
             HStack {
                 Label("傾向 \(entry.snapshot.analysis.trend.displayName)", systemImage: trendIcon(entry.snapshot.analysis.trend))
@@ -224,7 +235,7 @@ struct DetailWidgetView: View {
                     WidgetMetric(title: "睡眠", value: HRVFormatting.hours(entry.snapshot.sleepHours), tint: HRVTheme.violet)
                 }
             }
-            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30).map(\.preferredMean), tint: HRVTheme.mint, trend: AnalyticsEngine.assessTrend(daily: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30)).direction, daily: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30))
+            Sparkline(daily: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30), tint: HRVTheme.mint, trend: AnalyticsEngine.assessTrend(daily: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30)).direction)
                 .frame(height: 56)
             WidgetDataStatusNote(entry: entry)
             if let insight = entry.snapshot.insights.first {
