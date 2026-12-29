@@ -1048,4 +1048,14 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(decoded.workoutMinutes7, original.workoutMinutes7)
         XCTAssertEqual(decoded.analysis.dataQualityScore, original.analysis.dataQualityScore)
     }
+
+    func testUserFacingFormattingUsesJapaneseUnits() {
+        XCTAssertTrue(HRVFormatting.milliseconds(62.4).contains("ミリ秒"))
+        XCTAssertFalse(HRVFormatting.milliseconds(62.4).contains("ms"))
+        XCTAssertTrue(HRVFormatting.hours(6.5).contains("時間"))
+        XCTAssertFalse(HRVFormatting.hours(6.5).contains("h"))
+        XCTAssertEqual(HRVFormatting.milliseconds(nil), "—")
+        XCTAssertEqual(HRVFormatting.hours(nil), "—")
+        XCTAssertTrue(HRVFormatting.percent(3.2).hasPrefix("+"))
+    }
 }
