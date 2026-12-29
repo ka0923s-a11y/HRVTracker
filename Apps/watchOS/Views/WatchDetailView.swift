@@ -22,6 +22,9 @@ struct WatchDetailView: View {
                     }
                     ProgressView(value: (model.snapshot.analysis.dataQualityScore ?? 0) / 100)
                         .tint(qualityColor)
+                    DetailLine(title: "記録カバー率", value: qualityPoints(model.snapshot.analysis.dataCoveragePoints, maximum: 45))
+                    DetailLine(title: "測定頻度", value: qualityPoints(model.snapshot.analysis.dataFrequencyPoints, maximum: 25))
+                    DetailLine(title: "新しさ", value: qualityPoints(model.snapshot.analysis.dataRecencyPoints, maximum: 30))
                 }
                 .padding(10)
                 .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
@@ -79,6 +82,12 @@ struct WatchDetailView: View {
         guard let score = model.snapshot.analysis.dataQualityScore else { return "—" }
         let level = score >= 75 ? "高い" : score >= 55 ? "中" : "低い"
         return "\(level)・" + HRVFormatting.percent(score, signed: false)
+    }
+
+
+    private func qualityPoints(_ points: Double?, maximum: Double) -> String {
+        guard let points else { return "—/\(Int(maximum))" }
+        return "\(points.formatted(.number.precision(.fractionLength(0...1))))/\(Int(maximum))"
     }
 
     private func correlation(_ value: Double?) -> String {

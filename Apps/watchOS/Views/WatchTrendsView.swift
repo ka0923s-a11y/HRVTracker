@@ -26,6 +26,25 @@ struct WatchTrendsView: View {
                     WatchMetricLine(title: "28日", value: HRVFormatting.milliseconds(model.snapshot.analysis.baseline28))
                     WatchMetricLine(title: "変動", value: HRVFormatting.percent(model.snapshot.analysis.volatilityPercent, signed: false))
                 }
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("今週 vs 先週")
+                            .font(.caption.weight(.semibold))
+                        Spacer()
+                        Text(weeklyComparison.hasEnoughData ? HRVFormatting.percent(weeklyComparison.deltaPercent) : "不足")
+                            .font(.caption.monospacedDigit().weight(.bold))
+                            .foregroundStyle(weeklyComparisonColor)
+                    }
+                    WatchMetricLine(title: "直近7日", value: HRVFormatting.milliseconds(weeklyComparison.currentMean))
+                    WatchMetricLine(title: "前の7日", value: HRVFormatting.milliseconds(weeklyComparison.previousMean))
+                    if !weeklyComparison.hasEnoughData {
+                        Text("両方の7日間で4日以上必要（直近\(weeklyComparison.currentDayCount)日・前週\(weeklyComparison.previousDayCount)日）")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(10)
+                .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
                 if let insight = model.snapshot.insights.first {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(insight.title)
@@ -40,6 +59,17 @@ struct WatchTrendsView: View {
             }
             .padding(.horizontal, 4)
         }
+    }
+
+    private var weeklyComparison: WeeklyHRVComparison {
+        AnalyticsEngine.weeklyComparison(daily: model.snapshot.daily)
+    }
+
+    private var weeklyComparisonColor: Color {
+        guard weeklyComparison.hasEnoughData, let delta = weeklyComparison.deltaPercent else { return HRVTheme.cyan }
+        if delta >= 3 { return HRVTheme.mint }
+        if delta <= -3 { return HRVTheme.amber }
+        return HRVTheme.cyan
     }
 }
 
