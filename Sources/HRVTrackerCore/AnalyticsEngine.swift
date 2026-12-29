@@ -142,6 +142,13 @@ public enum AnalyticsEngine {
         return Statistics.mean(dailyMeans)
     }
 
+
+    public static func previousSleepBaseline(sleepNights: [SleepNight], count: Int = 7) -> Double? {
+        let sorted = sleepNights.sorted { $0.end < $1.end }
+        guard sorted.count > 1 else { return nil }
+        return Statistics.mean(sorted.dropLast().suffix(count).map(\.hours))
+    }
+
     public static func measurementConsistency(daily: [DailyHRV], withinDays days: Int = 14, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> MeasurementConsistency {
         let window = windowedDaily(daily, withinDays: days, endingAt: referenceDate, calendar: calendar)
         let morningCount = window.filter { $0.morningMean != nil }.count

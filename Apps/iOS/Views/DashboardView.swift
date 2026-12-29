@@ -329,7 +329,13 @@ struct DashboardView: View {
         if model.snapshot.isMetricUnavailable(.sleepHours) {
             return model.snapshot.sleepHours == nil ? "直前の更新で取得失敗" : "取得失敗・前回値を表示"
         }
-        return model.snapshot.sleepHours == nil ? "昨夜の記録なし" : "昨夜の推定睡眠時間"
+        guard let hours = model.snapshot.sleepHours else { return "昨夜の記録なし" }
+        guard let baseline = AnalyticsEngine.previousSleepBaseline(sleepNights: model.snapshot.sleepNights ?? []) else {
+            return "昨夜の推定睡眠時間"
+        }
+        let delta = hours - baseline
+        let sign = delta >= 0 ? "+" : ""
+        return "7夜平均比 " + sign + delta.formatted(.number.precision(.fractionLength(0...1))) + " 時間"
     }
 
     private var restingHeartRateMetricDetail: String {
