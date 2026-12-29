@@ -79,8 +79,10 @@ public struct HRVTrendChart: View {
         if let latest = daily.last?.preferredMean {
             parts.append("最新\(latest.formatted(.number.precision(.fractionLength(0))))ミリ秒")
         }
-        if let minimum = values.min(), let maximum = values.max() {
-            parts.append("期間内\(minimum.formatted(.number.precision(.fractionLength(0))))から\(maximum.formatted(.number.precision(.fractionLength(0))))ミリ秒")
+        if let minimumDay = daily.min(by: { $0.preferredMean < $1.preferredMean }),
+           let maximumDay = daily.max(by: { $0.preferredMean < $1.preferredMean }) {
+            let dateText: (Date) -> String = { $0.formatted(.dateTime.month(.abbreviated).day()) }
+            parts.append("最低\(minimumDay.preferredMean.formatted(.number.precision(.fractionLength(0))))ミリ秒は\(dateText(minimumDay.date))、最高\(maximumDay.preferredMean.formatted(.number.precision(.fractionLength(0))))ミリ秒は\(dateText(maximumDay.date))")
         }
         if let baseline {
             parts.append("ベースライン\(baseline.formatted(.number.precision(.fractionLength(0))))ミリ秒")
