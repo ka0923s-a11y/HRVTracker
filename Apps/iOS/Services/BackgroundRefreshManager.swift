@@ -23,6 +23,7 @@ enum BackgroundRefreshManager {
 
     private static func handle(_ task: BGAppRefreshTask) {
         schedule()
+        let completionState = BackgroundTaskCompletionState()
         let refreshOperation = Task {
             do {
                 let service = HealthKitService()
@@ -40,13 +41,27 @@ enum BackgroundRefreshManager {
                         WidgetCenter.shared.reloadAllTimelines()
                     }
                 }
-                task.setTaskCompleted(success: true)
+                completionState.complete(task, success: true)
             } catch {
-                task.setTaskCompleted(success: false)
+                completionState.complete(task, success: false)
             }
         }
         task.expirationHandler = {
             refreshOperation.cancel()
+            completionState.complete(task, success: false)
         }
+    }
+}
+
+private final class BackgroundTaskCompletionState: @unchecked Sendable {
+    private let lock = NSLock()
+    private var completed = false
+
+    func complete(_ task: BGAppRefreshTask, success: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !completed else { return }
+        completed = true
+        task.setTaskCompleted(success: success)
     }
 }
