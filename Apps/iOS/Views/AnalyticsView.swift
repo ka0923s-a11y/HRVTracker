@@ -306,6 +306,9 @@ struct AnalyticsView: View {
                     .foregroundStyle(.secondary)
                 }
             }
+            Text("就寝ばらつきは90分未満、睡眠時間ばらつきは1.5時間未満なら比較的安定した目安です。これは健康目標ではなく、HRVとあわせて生活リズムを見る参考値です。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
             Text("睡眠時間は夜またぎの記録を重複なく結合した合計です。睡眠ステージではないため、浅い睡眠・深い睡眠の内訳ではなく、HRV低下時の生活要因を探る補助として使います。")
                 .font(.caption)
                 .foregroundStyle(.secondary)

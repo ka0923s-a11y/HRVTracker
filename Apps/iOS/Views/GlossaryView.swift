@@ -79,6 +79,12 @@ struct GlossaryView: View {
                 tint: HRVTheme.amber
             )
             GlossaryTermRow(
+                title: "睡眠リズムのばらつき",
+                detail: "直近7夜の就寝時刻または睡眠時間がどれだけ動くかです。就寝90分・睡眠時間1.5時間以上のばらつきは生活リズムの波としてHRVとあわせて確認します。",
+                icon: "bed.double.circle.fill",
+                tint: HRVTheme.violet
+            )
+            GlossaryTermRow(
                 title: "相関係数",
                 detail: "2つの指標が同じ方向に動く傾向です。因果関係ではないため、睡眠とHRVに相関があっても睡眠だけが原因とは限りません。",
                 icon: "link.circle.fill",
