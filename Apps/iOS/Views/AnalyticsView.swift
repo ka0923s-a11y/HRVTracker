@@ -10,6 +10,7 @@ struct AnalyticsView: View {
 
     var body: some View {
         let measurementSourceInfo = measurementSourceSummaryInfo
+        let latestMeasurementSamples = latestMeasurements
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
@@ -34,8 +35,8 @@ struct AnalyticsView: View {
                         if !measurementSourceInfo.sources.isEmpty {
                             measurementSourceSection(sources: measurementSourceInfo.sources, duplicatedNames: measurementSourceInfo.duplicatedNames)
                         }
-                        if !latestMeasurements.isEmpty {
-                            measurementTimelineSection
+                        if !latestMeasurementSamples.isEmpty {
+                            measurementTimelineSection(samples: latestMeasurementSamples)
                         }
                     }
                     dataQualitySection
@@ -65,7 +66,7 @@ struct AnalyticsView: View {
     }
 
     private var latestMeasurements: [HRVSample] {
-        Array((model.snapshot.samples ?? []).sorted { $0.date > $1.date }.prefix(8))
+        AnalyticsEngine.latestSamples(model.snapshot.samples ?? [], count: 8)
     }
 
     private var aggregationTimeZone: TimeZone {
@@ -257,7 +258,7 @@ struct AnalyticsView: View {
         .premiumCard(accent: HRVTheme.mint)
     }
 
-    private var measurementTimelineSection: some View {
+    private func measurementTimelineSection(samples: [HRVSample]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("最近の個別測定", systemImage: "list.bullet.rectangle")
                 .font(.headline)
@@ -267,9 +268,9 @@ struct AnalyticsView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 0) {
-                ForEach(latestMeasurements.indices, id: \.self) { index in
-                    MeasurementSampleRow(sample: latestMeasurements[index], timeZone: aggregationTimeZone)
-                    if index < latestMeasurements.count - 1 {
+                ForEach(samples.indices, id: \.self) { index in
+                    MeasurementSampleRow(sample: samples[index], timeZone: aggregationTimeZone)
+                    if index < samples.count - 1 {
                         Divider()
                             .padding(.leading, 42)
                     }

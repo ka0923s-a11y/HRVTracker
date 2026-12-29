@@ -314,6 +314,25 @@ public enum AnalyticsEngine {
         }
     }
 
+    /// Returns the newest valid samples in deterministic date order without sorting the full measurement history.
+    public static func latestSamples(_ samples: [HRVSample], count: Int) -> [HRVSample] {
+        guard count > 0 else { return [] }
+        var latest: [HRVSample] = []
+        latest.reserveCapacity(count + 1)
+        for sample in samples where sample.milliseconds.isFinite && sample.milliseconds > 0 {
+            let insertionIndex = latest.firstIndex { existing in
+                if sample.date != existing.date { return sample.date > existing.date }
+                return sample.id.uuidString > existing.id.uuidString
+            } ?? latest.count
+            guard insertionIndex < count else { continue }
+            latest.insert(sample, at: insertionIndex)
+            if latest.count > count {
+                latest.removeLast()
+            }
+        }
+        return latest
+    }
+
     public static func measurementSourceDistribution(samples: [HRVSample]) -> [MeasurementSourceSummary] {
         let validSamples = samples.filter { $0.milliseconds.isFinite && $0.milliseconds > 0 }
         guard !validSamples.isEmpty else { return [] }

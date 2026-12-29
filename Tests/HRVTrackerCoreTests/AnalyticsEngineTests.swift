@@ -715,6 +715,21 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(AnalyticsEngine.measurementTimeDistribution(samples: [HRVSample(date: day, milliseconds: 0)], calendar: calendar).isEmpty)
     }
 
+    func testLatestSamplesReturnsNewestValidSamplesWithoutFullHistoryOrderDependency() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let day = calendar.date(from: DateComponents(year: 2024, month: 3, day: 2))!
+        let samples = (0...9).map { hour in
+            HRVSample(date: calendar.date(byAdding: .hour, value: hour, to: day)!, milliseconds: Double(50 + hour))
+        } + [HRVSample(date: calendar.date(byAdding: .hour, value: 20, to: day)!, milliseconds: -1)]
+
+        let latest = AnalyticsEngine.latestSamples(Array(samples.reversed()), count: 3)
+
+        XCTAssertEqual(latest.map(\.milliseconds), [59, 58, 57])
+        XCTAssertEqual(latest.count, 3)
+        XCTAssertEqual(AnalyticsEngine.latestSamples(samples, count: 0), [])
+    }
+
     func testMeasurementSourceDistributionGroupsValidSamplesAndSortsByCount() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
