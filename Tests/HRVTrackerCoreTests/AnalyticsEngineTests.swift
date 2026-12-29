@@ -162,8 +162,8 @@ final class AnalyticsEngineTests: XCTestCase {
 
         let insights = AnalyticsEngine.insights(for: analysis, restingHeartRate: 75, daily: [])
 
-        XCTAssertEqual(insights.map(\.severity), [.warning, .attention, .positive, .neutral])
-        XCTAssertEqual(insights.first?.title, "安静時心拍も高め")
+        XCTAssertEqual(insights.map(\.severity), [.attention, .positive, .neutral])
+        XCTAssertEqual(insights.first?.title, "データの信頼性が不足")
     }
 
     func testMixedMeasurementModesProduceCautionInsight() {

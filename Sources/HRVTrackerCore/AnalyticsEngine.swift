@@ -303,8 +303,8 @@ public enum AnalyticsEngine {
             }
         }
 
-        if let restingHeartRate, let latest = analysis.latestMilliseconds, restingHeartRate > 0, latest > 0 {
-            if restingHeartRate >= 70 && analysis.recoveryScore < 50 {
+        if let restingHeartRate, let latest = analysis.latestMilliseconds, let delta = analysis.deltaPercent, restingHeartRate > 0, latest > 0 {
+            if restingHeartRate >= 70 && analysis.recoveryScore < 50 && delta <= -5 {
                 insights.append(Insight(
                     title: "安静時心拍も高め",
                     message: "HRV低下と安静時心拍の高さが重なっています。無理のない活動量に調整しましょう。",
