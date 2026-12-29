@@ -5,6 +5,7 @@ import HRVTrackerUI
 
 struct BreathSessionView: View {
     @EnvironmentObject private var model: WatchViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isRunning = false
     @State private var elapsed = 0
     @State private var sessionStart: Date?
@@ -26,7 +27,7 @@ struct BreathSessionView: View {
                     .trim(from: 0, to: Double(elapsed) / Double(duration))
                     .stroke(breathColor, style: StrokeStyle(lineWidth: 9, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .animation(.linear(duration: 0.3), value: elapsed)
+                    .animation(reduceMotion ? nil : .linear(duration: 0.3), value: elapsed)
                 VStack(spacing: 3) {
                     Text(breathPhase)
                         .font(.title3.weight(.bold))
