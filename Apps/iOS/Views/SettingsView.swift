@@ -32,6 +32,9 @@ struct SettingsView: View {
                         Label("HealthKitデータを更新", systemImage: "arrow.clockwise")
                     }
                     .disabled(model.isRefreshing)
+                    Text("データが表示されない場合は、ヘルスケアアプリの共有設定でHRV・睡眠・心拍などの読み取り許可を確認してください。許可がない場合も、プライバシー保護のため「記録なし」と同じ見え方になります。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
 
                 Section("通知") {

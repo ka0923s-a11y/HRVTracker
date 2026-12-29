@@ -109,16 +109,37 @@ struct DashboardView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 4)
-                Button {
-                    Task { await model.requestAccessAndRefresh() }
-                } label: {
-                    Text(model.isRefreshing ? "更新中…" : "HealthKitに接続して更新")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(HRVTheme.onAccent)
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("表示されない主な理由", systemImage: "questionmark.circle")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(HRVTheme.cyan)
+                    Text("・ヘルスケアの共有設定でHRVの読み取りが許可されていない")
+                    Text("・Apple WatchがまだHRVを記録していない")
+                    Text("許可状態はヘルスケアアプリの共有設定で確認できます。プライバシー保護のため、許可がない場合も「データなし」と同じ見え方になります。")
+                        .foregroundStyle(.tertiary)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(HRVTheme.mint)
-                .disabled(model.isRefreshing)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+                .background(Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                VStack(spacing: 8) {
+                    Button {
+                        Task { await model.requestAccessAndRefresh() }
+                    } label: {
+                        Text(model.isRefreshing ? "更新中…" : "HealthKitに接続して更新")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(HRVTheme.onAccent)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(HRVTheme.mint)
+                    .disabled(model.isRefreshing)
+                    Button("デモで画面構成を確認") {
+                        model.useDemoData()
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(HRVTheme.cyan)
+                }
             }
         }
         .frame(maxWidth: .infinity)
