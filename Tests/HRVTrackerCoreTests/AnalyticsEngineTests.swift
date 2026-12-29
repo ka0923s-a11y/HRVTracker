@@ -219,6 +219,20 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(snapshot.analysis.dataQualityScore ?? 0, 57, accuracy: 0.001)
     }
 
+    func testMorningNotificationOmitsPersonalMetricsWhenRecordingIsStale() {
+        var analysis = HRVAnalysis(sampleCount: 4, dayCount: 4)
+        analysis.recoveryScore = 74
+        analysis.latestMilliseconds = 62
+        analysis.latestDate = Date(timeIntervalSince1970: 1_700_000_000)
+        let snapshot = HRVSnapshot(generatedAt: analysis.latestDate!, analysis: analysis, daily: [])
+        let now = analysis.latestDate!.addingTimeInterval(40 * 3_600)
+
+        let body = NotificationCopy.morningBody(snapshot: snapshot, isDemoData: false, now: now)
+
+        XCTAssertFalse(body.contains("回復74"))
+        XCTAssertTrue(body.contains("古い数値を今日の状態と判断せず"))
+    }
+
     func testWeeklyComparisonComparesCurrentAndPreviousSevenDayMeans() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
