@@ -92,11 +92,15 @@ struct HRVValueComplicationView: View {
                 Text("ミリ秒")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 3) {
                 Text("HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
                     .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 Text("ベースライン差 \(HRVFormatting.percent(entry.snapshot.analysis.deltaPercent))")
                     .font(.caption)
                     .foregroundStyle(deltaColor)
@@ -227,6 +231,8 @@ struct SleepComplicationView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("睡眠 \(sleepText)")
                         .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     Text("回復 \(recoveryText)" + (entry.snapshot.isMetricUnavailable(.sleepHours) ? "・睡眠前回値" : ""))
                         .font(.caption)
                         .foregroundStyle(entry.snapshot.isMetricUnavailable(.sleepHours) ? HRVTheme.amber : Color.secondary)
