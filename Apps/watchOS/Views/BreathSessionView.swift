@@ -17,63 +17,71 @@ struct BreathSessionView: View {
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        VStack(spacing: 12) {
-            Text("1分呼吸")
-                .font(.headline)
-            ZStack {
-                Circle()
-                    .stroke(Color.white.opacity(0.12), lineWidth: 9)
-                Circle()
-                    .trim(from: 0, to: Double(elapsed) / Double(duration))
-                    .stroke(breathColor, style: StrokeStyle(lineWidth: 9, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .animation(reduceMotion ? nil : .linear(duration: 0.3), value: elapsed)
+        ScrollView {
+            VStack(spacing: 12) {
+                Text("1分呼吸")
+                    .font(.headline)
+                ZStack {
+                    Circle()
+                        .stroke(Color.white.opacity(0.12), lineWidth: 9)
+                    Circle()
+                        .trim(from: 0, to: Double(elapsed) / Double(duration))
+                        .stroke(breathColor, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .animation(reduceMotion ? nil : .linear(duration: 0.3), value: elapsed)
+                    VStack(spacing: 3) {
+                        Text(breathPhase)
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(breathColor)
+                        Text("\(max(0, duration - elapsed))秒")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(width: 118, height: 118)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("1分呼吸セッション")
+                .accessibilityValue("\(breathPhase)、残り\(max(0, duration - elapsed))秒")
+
                 VStack(spacing: 3) {
-                    Text(breathPhase)
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(breathColor)
-                    Text("\(max(0, duration - elapsed))秒")
-                        .font(.caption.monospacedDigit())
+                    Text(isRunning ? "画面に合わせて無理なく呼吸してください" : "終了後に回復行動として記録できます")
+                    if isRunning {
+                        Text("20秒未満で終えると記録しません")
+                    } else {
+                        Text("HRVをすぐ記録する場合は純正マインドフルネスの呼吸を使ってください")
+                    }
+                    Text("めまいや息苦しさがあるときは中止してください")
+                        .foregroundStyle(HRVTheme.amber)
+                }
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+                Button(isRunning ? "終了" : "開始") {
+                    toggleSession()
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(isRunning ? HRVTheme.rose : HRVTheme.mint)
+                .accessibilityLabel(isRunning ? "呼吸セッションを終了" : "呼吸セッションを開始")
+                .accessibilityHint(isRunning ? "20秒以上で回復行動として記録します" : "1分間の呼吸ガイドを開始します")
+
+                if saved {
+                    VStack(spacing: 3) {
+                        Label("\(recordedSeconds)秒を記録しました", systemImage: "checkmark.circle.fill")
+                            .font(.caption2)
+                            .foregroundStyle(HRVTheme.mint)
+                        Text("次回更新で7日マインドフルネスに反映されます")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                } else if let completionMessage {
+                    Text(completionMessage)
+                        .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
             }
-            .frame(width: 118, height: 118)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("1分呼吸セッション")
-            .accessibilityValue("\(breathPhase)、残り\(max(0, duration - elapsed))秒")
-
-            VStack(spacing: 3) {
-                Text(isRunning ? "画面に合わせて無理なく呼吸してください" : "終了後に回復行動として記録できます")
-                Text("HRVをすぐ記録する場合は純正マインドフルネスの呼吸を使ってください")
-                Text("めまいや息苦しさがあるときは中止してください")
-                    .foregroundStyle(HRVTheme.amber)
-            }
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
-
-            Button(isRunning ? "停止" : "開始") {
-                toggleSession()
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(isRunning ? HRVTheme.rose : HRVTheme.mint)
-
-            if saved {
-                VStack(spacing: 3) {
-                    Label("\(recordedSeconds)秒を記録しました", systemImage: "checkmark.circle.fill")
-                        .font(.caption2)
-                        .foregroundStyle(HRVTheme.mint)
-                    Text("次回更新で7日マインドフルネスに反映されます")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            } else if let completionMessage {
-                Text(completionMessage)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
+            .padding(.horizontal, 5)
         }
-        .padding(.horizontal, 5)
         .onReceive(timer) { _ in
             guard isRunning, let start = sessionStart else { return }
             let previousPhase = breathPhase
