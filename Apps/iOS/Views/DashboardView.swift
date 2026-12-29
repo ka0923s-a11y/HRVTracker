@@ -38,7 +38,7 @@ struct DashboardView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        Task { await model.refresh() }
+                        Task { await refreshFromDashboard() }
                     } label: {
                         if model.isRefreshing {
                             ProgressView()
@@ -46,11 +46,19 @@ struct DashboardView: View {
                             Image(systemName: "arrow.clockwise")
                         }
                     }
-                    .accessibilityLabel("最新データに更新")
+                    .accessibilityLabel(model.usesDemoData ? "デモを終了してHealthKitに接続" : "最新データに更新")
                     .accessibilityValue(model.isRefreshing ? "更新中" : "待機中")
                 }
             }
-            .refreshable { await model.refresh() }
+            .refreshable { await refreshFromDashboard() }
+        }
+    }
+
+    private func refreshFromDashboard() async {
+        if model.usesDemoData {
+            await model.disableDemoDataAndConnect()
+        } else {
+            await model.refresh()
         }
     }
 
@@ -64,6 +72,19 @@ struct DashboardView: View {
                 )
                 if model.usesDemoData {
                     PremiumStatusPill("デモデータを表示中", systemImage: "eye.fill", tint: HRVTheme.amber)
+                    Text("デモは画面確認用で、健康データとして保存されません")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    Button {
+                        Task { await model.disableDemoDataAndConnect() }
+                    } label: {
+                        Text(model.isRefreshing ? "接続中…" : "実データに接続")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(HRVTheme.onAccent)
+                    }
+                    .buttonStyle(PremiumPrimaryButtonStyle(tint: HRVTheme.mint))
+                    .disabled(model.isRefreshing)
                 }
                 if baselineRecordCount < 28 {
                     PremiumStatusPill("ベースライン作成中 \(baselineRecordCount)/28日", systemImage: "calendar.badge.clock", tint: HRVTheme.cyan)

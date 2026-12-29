@@ -228,6 +228,12 @@ for target, source_dir in target_sources.items():
         if f"product: {product}" not in block:
             fail(f"{target} imports {product} but project.yml does not depend on that package product")
 
+dashboard_source = (ROOT / "Apps/iOS/Views/DashboardView.swift").read_text()
+if ".refreshable" not in dashboard_source:
+    fail("Dashboard must keep pull-to-refresh available")
+if "disableDemoDataAndConnect" not in dashboard_source:
+    fail("Demo dashboard must keep a direct path back to real HealthKit data")
+
 ios_source_text = "\n".join(path.read_text() for path in (ROOT / "Apps/iOS").rglob("*.swift"))
 if "forKey: HRVAppCommand.mainTabSelectionKey" in ios_source_text or "forKey: DeepLinkRouter.mainTabSelectionKey" in ios_source_text:
     fail("iOS must request tab navigation through DeepLinkRouter.requestTab instead of writing mainTabSelection directly")
