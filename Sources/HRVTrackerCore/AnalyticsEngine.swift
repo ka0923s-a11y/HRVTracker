@@ -43,6 +43,25 @@ public enum AnalyticsEngine {
         return dates
     }
 
+    public static func assessTrend(daily: [DailyHRV]) -> TrendAssessment {
+        let sortedDaily = daily.sorted { $0.date < $1.date }
+        let epoch = sortedDaily.first?.date.timeIntervalSince1970 ?? 0
+        let slope = Statistics.linearSlope(points: sortedDaily.map {
+            (x: ($0.date.timeIntervalSince1970 - epoch) / 86_400, y: $0.preferredMean)
+        })
+        let direction: TrendDirection
+        if sortedDaily.count < 4 {
+            direction = .insufficient
+        } else if let slope, slope > 0.45 {
+            direction = .rising
+        } else if let slope, slope < -0.45 {
+            direction = .falling
+        } else {
+            direction = .stable
+        }
+        return TrendAssessment(direction: direction, slopePerDay: slope)
+    }
+
     public static func measurementConsistency(daily: [DailyHRV], withinDays days: Int = 14, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> MeasurementConsistency {
         let window = windowedDaily(daily, withinDays: days, endingAt: referenceDate, calendar: calendar)
         let morningCount = window.filter { $0.morningMean != nil }.count
@@ -100,20 +119,9 @@ public enum AnalyticsEngine {
         }
 
         let recentDaily = windowedDaily(daily, withinDays: 14, endingAt: referenceDate, calendar: calendar)
-        let epoch = calendar.startOfDay(for: recentDaily.first?.date ?? referenceDate).timeIntervalSince1970
-        let slope = Statistics.linearSlope(points: recentDaily.map {
-            (x: ($0.date.timeIntervalSince1970 - epoch) / 86_400, y: $0.preferredMean)
-        })
-        let trend: TrendDirection
-        if recentDaily.count < 4 {
-            trend = .insufficient
-        } else if let slope, slope > 0.45 {
-            trend = .rising
-        } else if let slope, slope < -0.45 {
-            trend = .falling
-        } else {
-            trend = .stable
-        }
+        let trendAssessment = assessTrend(daily: recentDaily)
+        let slope = trendAssessment.slopePerDay
+        let trend = trendAssessment.direction
 
         let allDayValues = daily.map(\.preferredMean)
         let volatility: Double?

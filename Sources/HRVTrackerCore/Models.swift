@@ -110,6 +110,16 @@ public enum TrendDirection: String, Codable, Sendable {
     }
 }
 
+public struct TrendAssessment: Codable, Hashable, Sendable {
+    public var direction: TrendDirection
+    public var slopePerDay: Double?
+
+    public init(direction: TrendDirection, slopePerDay: Double?) {
+        self.direction = direction
+        self.slopePerDay = slopePerDay
+    }
+}
+
 public enum RecoveryBand: String, Codable, Sendable {
     case prime
     case ready

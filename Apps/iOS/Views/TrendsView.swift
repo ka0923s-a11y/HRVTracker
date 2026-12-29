@@ -44,7 +44,7 @@ struct TrendsView: View {
                 Label("HRVは増えている？減っている？", systemImage: "chart.xyaxis.line")
                     .font(.headline)
                 Spacer()
-                Text(model.snapshot.analysis.trend.displayName)
+                Text(rangeTrend.direction.displayName)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(trendColor)
                     .padding(.horizontal, 9)
@@ -52,7 +52,7 @@ struct TrendsView: View {
                     .background(trendColor.opacity(0.14), in: Capsule())
             }
             HRVTrendChart(daily: filteredDaily, baseline: model.snapshot.analysis.baseline28, height: 245)
-            Text("午前4〜10時の記録を優先しているため、測定時間の差による見誤りを減らせます。")
+            Text("\(selectedRange)日範囲の傾き: \(rangeSlopeText)。午前4〜10時の記録を優先しているため、測定時間の差による見誤りを減らせます。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -177,9 +177,10 @@ struct TrendsView: View {
             Label("期間サマリー", systemImage: "list.number")
                 .font(.headline)
             SummaryRow(title: "平均", value: HRVFormatting.milliseconds(Statistics.mean(filteredDaily.map(\.preferredMean))))
-            SummaryRow(title: "最高", value: HRVFormatting.milliseconds(filteredDaily.map(\.preferredMean).max()))
-            SummaryRow(title: "最低", value: HRVFormatting.milliseconds(filteredDaily.map(\.preferredMean).min()))
-            SummaryRow(title: "記録日数", value: "\(filteredDaily.count) 日")
+            SummaryRow(title: "記録日数", value: "\(filteredDaily.count)/\(selectedRange) 日")
+            SummaryRow(title: "記録カバー率", value: coverageText)
+            SummaryRow(title: "最高の日", value: extremeDayText(isMaximum: true))
+            SummaryRow(title: "最低の日", value: extremeDayText(isMaximum: false))
             SummaryRow(title: "総サンプル数", value: "\(filteredDaily.reduce(0) { $0 + $1.sampleCount }) 件")
         }
         .premiumCard()
@@ -199,8 +200,29 @@ struct TrendsView: View {
         return "\(weeklyAverages.count)週分、最新週\(latest.value.formatted(.number.precision(.fractionLength(0))))ミリ秒"
     }
 
+    private var rangeTrend: TrendAssessment {
+        AnalyticsEngine.assessTrend(daily: filteredDaily)
+    }
+
+    private var rangeSlopeText: String {
+        guard let slope = rangeTrend.slopePerDay else { return "判定中" }
+        return slope.formatted(.number.precision(.fractionLength(2))) + " ms/日"
+    }
+
+    private var coverageText: String {
+        HRVFormatting.percent(Double(filteredDaily.count) / Double(selectedRange) * 100, signed: false)
+    }
+
+    private func extremeDayText(isMaximum: Bool) -> String {
+        let extremeDay = isMaximum
+            ? filteredDaily.max(by: { $0.preferredMean < $1.preferredMean })
+            : filteredDaily.min(by: { $0.preferredMean < $1.preferredMean })
+        guard let day = extremeDay else { return "—" }
+        return day.date.formatted(.dateTime.month(.abbreviated).day()) + "・" + HRVFormatting.milliseconds(day.preferredMean)
+    }
+
     private var trendColor: Color {
-        switch model.snapshot.analysis.trend {
+        switch rangeTrend.direction {
         case .rising: return HRVTheme.mint
         case .stable: return HRVTheme.cyan
         case .insufficient: return HRVTheme.cyan
