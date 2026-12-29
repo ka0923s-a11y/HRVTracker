@@ -109,6 +109,10 @@ final class AppViewModel: ObservableObject {
         updateScheduledMorningNotification(snapshot: refreshed, isDemoData: isDemoData)
     }
 
+    func snapshotForNotificationPreview() -> HRVSnapshot? {
+        usesDemoData ? snapshotStore.load() : snapshot
+    }
+
     func useDemoData() {
         withAnimation(stateAnimation) {
             snapshot = SampleData.snapshot

@@ -115,10 +115,15 @@ struct SettingsView: View {
                     .foregroundStyle(HRVTheme.amber)
                 Text("今日のコンディションを確認")
                     .font(.caption.weight(.semibold))
-                Text(NotificationCopy.morningBody(snapshot: morningNotificationIncludesMetrics ? model.snapshot : nil, isDemoData: model.usesDemoData))
+                Text(NotificationCopy.morningBody(snapshot: morningNotificationIncludesMetrics ? model.snapshotForNotificationPreview() : nil, isDemoData: false))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if model.usesDemoData {
+                    Text("デモ表示中も通知には実データだけが使われます")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
             }
             .compactCard(padding: 10, accent: HRVTheme.amber)
             .accessibilityElement(children: .combine)
