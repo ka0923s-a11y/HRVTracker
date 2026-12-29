@@ -76,20 +76,180 @@ public enum HRVTheme {
     }
 }
 
-public extension View {
-    func premiumCard(padding: CGFloat = 16) -> some View {
-        self
-            .padding(padding)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.10), lineWidth: 1)
-            }
+public extension HRVTheme {
+    static let cardCornerRadius: CGFloat = 26
+    static let compactCornerRadius: CGFloat = 18
+
+    static func accentGradient(for tint: Color) -> LinearGradient {
+        LinearGradient(
+            colors: [tint, tint.opacity(0.72), cyan.opacity(0.88)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
     }
 
-    func compactCard(padding: CGFloat = 12) -> some View {
-        self
+    static var cardHighlight: LinearGradient {
+        LinearGradient(
+            colors: [Color.white.opacity(0.16), Color.white.opacity(0.025), Color.clear],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    static var cardSubtleHighlight: LinearGradient {
+        LinearGradient(
+            colors: [Color.white.opacity(0.10), Color.white.opacity(0.015), Color.clear],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+}
+
+public extension View {
+    func premiumCard(padding: CGFloat = 16, accent: Color? = nil) -> some View {
+        let radius = HRVTheme.cardCornerRadius
+        let strokeColors = accent.map { [$0.opacity(0.42), Color.primary.opacity(0.10)] } ?? [Color.white.opacity(0.22), Color.primary.opacity(0.10)]
+        return self
             .padding(padding)
-            .background(HRVTheme.cardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: radius, style: .continuous)
+                            .fill(HRVTheme.cardHighlight)
+                    }
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(colors: strokeColors, startPoint: .topLeading, endPoint: .bottomTrailing),
+                        lineWidth: 1
+                    )
+            }
+            .shadow(color: Color.black.opacity(0.11), radius: 18, x: 0, y: 10)
+    }
+
+    func compactCard(padding: CGFloat = 12, accent: Color? = nil) -> some View {
+        let radius = HRVTheme.compactCornerRadius
+        let strokeColor = accent?.opacity(0.22) ?? Color.primary.opacity(0.08)
+        return self
+            .padding(padding)
+            .background {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(.thinMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: radius, style: .continuous)
+                            .fill(HRVTheme.cardSubtleHighlight)
+                    }
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(strokeColor, lineWidth: 1)
+            }
+            .shadow(color: Color.black.opacity(0.07), radius: 10, x: 0, y: 5)
+    }
+}
+
+public struct HRVPremiumBackground: View {
+    public init() {}
+
+    public var body: some View {
+        GeometryReader { proxy in
+            let width = max(proxy.size.width, 180)
+            let height = max(proxy.size.height, 180)
+            let glowRadius = min(width * 0.12, 56)
+            ZStack {
+                HRVTheme.appGradient
+                Circle()
+                    .fill(HRVTheme.mint.opacity(0.18))
+                    .frame(width: width * 0.86)
+                    .blur(radius: glowRadius)
+                    .position(x: width * 0.06, y: height * 0.10)
+                Circle()
+                    .fill(HRVTheme.cyan.opacity(0.16))
+                    .frame(width: width * 0.92)
+                    .blur(radius: glowRadius * 1.08)
+                    .position(x: width * 0.98, y: height * 0.28)
+                Circle()
+                    .fill(HRVTheme.violet.opacity(0.10))
+                    .frame(width: width * 0.78)
+                    .blur(radius: glowRadius)
+                    .position(x: width * 0.36, y: height * 1.02)
+            }
+        }
+    }
+}
+
+public struct PremiumIconBadge: View {
+    public let systemImage: String
+    public let tint: Color
+    public let size: CGFloat
+
+    public init(systemImage: String, tint: Color, size: CGFloat = 34) {
+        self.systemImage = systemImage
+        self.tint = tint
+        self.size = size
+    }
+
+    public var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: size * 0.42, weight: .semibold))
+            .foregroundStyle(HRVTheme.onAccent)
+            .frame(width: size, height: size)
+            .background(HRVTheme.accentGradient(for: tint), in: Circle())
+            .overlay {
+                Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
+            }
+            .shadow(color: tint.opacity(0.26), radius: size * 0.16, x: 0, y: size * 0.07)
+    }
+}
+
+public struct PremiumStatusPill: View {
+    public let title: String
+    public let systemImage: String
+    public let tint: Color
+
+    public init(_ title: String, systemImage: String, tint: Color) {
+        self.title = title
+        self.systemImage = systemImage
+        self.tint = tint
+    }
+
+    public var body: some View {
+        Label(title, systemImage: systemImage)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(tint.opacity(0.13), in: Capsule())
+            .overlay {
+                Capsule().strokeBorder(tint.opacity(0.20), lineWidth: 0.8)
+            }
+            .accessibilityElement(children: .combine)
+    }
+}
+
+public struct PremiumPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let tint: Color
+
+    public init(tint: Color = HRVTheme.mint) {
+        self.tint = tint
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(HRVTheme.onAccent)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 13)
+            .background(HRVTheme.accentGradient(for: tint), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
+            }
+            .shadow(color: tint.opacity(0.24), radius: 12, x: 0, y: 6)
+            .scaleEffect(!reduceMotion && configuration.isPressed ? 0.985 : 1)
+            .opacity(configuration.isPressed ? 0.92 : 1)
     }
 }

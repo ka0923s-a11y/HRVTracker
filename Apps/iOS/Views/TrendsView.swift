@@ -44,19 +44,14 @@ struct TrendsView: View {
                 Label("HRVは増えている？減っている？", systemImage: "chart.xyaxis.line")
                     .font(.headline)
                 Spacer()
-                Text(rangeTrend.direction.displayName)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(trendColor)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 5)
-                    .background(trendColor.opacity(0.14), in: Capsule())
+                PremiumStatusPill(rangeTrend.direction.displayName, systemImage: trendIcon, tint: trendColor)
             }
             HRVTrendChart(daily: filteredDaily, baseline: model.snapshot.analysis.baseline28, height: 245, expectedDayCount: selectedRange)
             Text("\(selectedRange)日範囲の傾き: \(rangeSlopeText)。午前4〜10時の記録を優先しているため、測定時間の差による見誤りを減らせます。\(missingDayChartNote)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .premiumCard()
+        .premiumCard(accent: trendColor)
     }
 
     private var weeklyAverageCard: some View {
@@ -86,7 +81,7 @@ struct TrendsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.cyan)
     }
 
 
@@ -117,8 +112,7 @@ struct TrendsView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(11)
-        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .compactCard(padding: 11, accent: weeklyComparisonColor(comparison))
         .accessibilityElement(children: .combine)
     }
 
@@ -150,8 +144,7 @@ struct TrendsView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(11)
-        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .compactCard(padding: 11, accent: HRVTheme.cyan)
         .accessibilityElement(children: .combine)
     }
 
@@ -195,7 +188,7 @@ struct TrendsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.mint)
     }
 
     private var heatmapDaily: [DailyHRV] {
@@ -240,7 +233,7 @@ struct TrendsView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.violet)
     }
 
     private var recentDaily: [DailyHRV] {
@@ -293,7 +286,7 @@ struct TrendsView: View {
             SummaryRow(title: "最低の日", value: extremeDayText(isMaximum: false))
             SummaryRow(title: "総サンプル数", value: "\(filteredDaily.reduce(0) { $0 + $1.sampleCount }) 件")
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.amber)
     }
 
     private var weeklyAverages: [WeekAverage] {

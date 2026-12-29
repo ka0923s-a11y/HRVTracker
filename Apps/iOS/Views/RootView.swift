@@ -7,7 +7,7 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            HRVTheme.appGradient.ignoresSafeArea()
+            HRVPremiumBackground().ignoresSafeArea()
             if hasCompletedOnboarding {
                 MainTabView()
             } else {

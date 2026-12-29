@@ -13,7 +13,7 @@ struct WatchRootView: View {
             BreathSessionView()
         }
         .tabViewStyle(.verticalPage)
-        .background(HRVTheme.appGradient.ignoresSafeArea())
+        .background(HRVPremiumBackground().ignoresSafeArea())
         .onAppear { model.reduceMotionEnabled = reduceMotion }
         .onChange(of: reduceMotion) { _, newValue in model.reduceMotionEnabled = newValue }
         .alert("読み込みエラー", isPresented: Binding(

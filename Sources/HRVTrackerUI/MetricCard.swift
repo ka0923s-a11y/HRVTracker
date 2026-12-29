@@ -16,15 +16,22 @@ public struct MetricCard: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(title, systemImage: systemImage)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(tint)
-                .labelStyle(.titleAndIcon)
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(spacing: 9) {
+                PremiumIconBadge(systemImage: systemImage, tint: tint, size: 30)
+                Text(title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+            }
             Text(value)
                 .font(.system(.title2, design: .rounded, weight: .bold))
                 .monospacedDigit()
-                .minimumScaleFactor(0.7)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
             if !detail.isEmpty {
                 Text(detail)
                     .font(.caption)
@@ -33,7 +40,7 @@ public struct MetricCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .compactCard()
+        .compactCard(accent: tint)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(accessibilityValue)

@@ -60,32 +60,17 @@ struct DashboardView: View {
                     size: 198
                 )
                 if model.usesDemoData {
-                    Label("デモデータを表示中", systemImage: "eye.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(HRVTheme.amber)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(HRVTheme.amber.opacity(0.14), in: Capsule())
+                    PremiumStatusPill("デモデータを表示中", systemImage: "eye.fill", tint: HRVTheme.amber)
                 }
                 if baselineRecordCount < 28 {
-                    Label("ベースライン作成中 \(baselineRecordCount)/28日", systemImage: "calendar.badge.clock")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(HRVTheme.cyan)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(HRVTheme.cyan.opacity(0.13), in: Capsule())
+                    PremiumStatusPill("ベースライン作成中 \(baselineRecordCount)/28日", systemImage: "calendar.badge.clock", tint: HRVTheme.cyan)
                     Text("記録が増えるほど「いつもの自分」との比較精度が上がります。開始直後のスコアは暫定的な目安です。")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
                 if hasLowDataQuality {
-                    Label("データ信頼性が低め", systemImage: "exclamationmark.shield.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(HRVTheme.amber)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(HRVTheme.amber.opacity(0.14), in: Capsule())
+                    PremiumStatusPill("データ信頼性が低め", systemImage: "exclamationmark.shield.fill", tint: HRVTheme.amber)
                     Text(dataQualityReasonSummary)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -101,11 +86,7 @@ struct DashboardView: View {
                     .multilineTextAlignment(.center)
                 VStack(spacing: 8) {
                     HStack(spacing: 8) {
-                        Label("\(dashboardTrendDays)日・\(dashboardTrend.direction.displayName)", systemImage: trendIcon)
-                            .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 7)
-                            .background(HRVTheme.cyan.opacity(0.13), in: Capsule())
+                        PremiumStatusPill("\(dashboardTrendDays)日・\(dashboardTrend.direction.displayName)", systemImage: trendIcon, tint: HRVTheme.cyan)
                         Label("更新 \(HRVFormatting.compactDate(model.snapshot.generatedAt))", systemImage: "clock")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -156,8 +137,7 @@ struct DashboardView: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(HRVTheme.onAccent)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(HRVTheme.mint)
+                    .buttonStyle(PremiumPrimaryButtonStyle(tint: HRVTheme.mint))
                     .disabled(model.isRefreshing)
                     Button("デモで画面構成を確認") {
                         model.useDemoData()
@@ -168,7 +148,7 @@ struct DashboardView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .premiumCard(padding: 20)
+        .premiumCard(padding: 20, accent: model.snapshot.analysis.hasData ? HRVTheme.scoreColor(model.snapshot.analysis.recoveryScore) : HRVTheme.mint)
     }
 
     private var quickMetrics: some View {
@@ -227,7 +207,7 @@ struct DashboardView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .premiumCard(padding: 14)
+        .premiumCard(padding: 14, accent: HRVTheme.amber)
     }
 
     private var trendSection: some View {
@@ -250,7 +230,7 @@ struct DashboardView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.cyan)
     }
 
     private var insightPreview: some View {
@@ -268,9 +248,15 @@ struct DashboardView: View {
             ShareLink(item: ExportService.markdownReportFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
                 Label("詳細レポートを共有", systemImage: "square.and.arrow.up")
                     .font(.headline)
+                    .foregroundStyle(HRVTheme.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 13)
-                    .background(HRVTheme.cyan.opacity(0.16), in: RoundedRectangle(cornerRadius: 16))
+                    .background(HRVTheme.accentGradient(for: HRVTheme.cyan), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
+                    }
+                    .shadow(color: HRVTheme.cyan.opacity(0.22), radius: 12, x: 0, y: 6)
             }
             .buttonStyle(.plain)
             Text("数値は医療診断ではありません。体調に異常を感じた場合は医療専門家に相談してください。")
@@ -296,14 +282,10 @@ struct DashboardView: View {
             } label: {
                 Label("最新データを確認", systemImage: "arrow.clockwise")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(HRVTheme.onAccent)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(HRVTheme.mint)
+            .buttonStyle(PremiumPrimaryButtonStyle(tint: HRVTheme.mint))
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.amber)
     }
 
     private var actionPlanSection: some View {
@@ -327,7 +309,7 @@ struct DashboardView: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.mint)
     }
 
     private var unavailableMetricNames: [String] {
@@ -520,11 +502,7 @@ private struct ActionGuidanceRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icon)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(tint)
-                .frame(width: 28, height: 28)
-                .background(tint.opacity(0.12), in: Circle())
+            PremiumIconBadge(systemImage: icon, tint: tint, size: 30)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.subheadline.weight(.semibold))

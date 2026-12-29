@@ -72,7 +72,11 @@ struct Sparkline: View {
                     }
                 }
             }
-            .stroke(tint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+            .stroke(
+                LinearGradient(colors: [tint.opacity(0.50), tint], startPoint: .leading, endPoint: .trailing),
+                style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round)
+            )
+            .shadow(color: tint.opacity(0.24), radius: 3, x: 0, y: 1)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("HRV推移グラフ")

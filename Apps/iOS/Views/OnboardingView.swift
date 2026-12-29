@@ -13,11 +13,13 @@ struct OnboardingView: View {
                 VStack(spacing: 16) {
                     ZStack {
                         Circle()
-                            .fill(HRVTheme.mint.opacity(0.15))
-                            .frame(width: 116, height: 116)
-                        Image(systemName: "waveform.path.ecg")
-                            .font(.system(size: 54, weight: .semibold))
-                            .foregroundStyle(HRVTheme.mint, HRVTheme.cyan)
+                            .fill(HRVTheme.mint.opacity(0.20))
+                            .frame(width: 118, height: 118)
+                            .blur(radius: 14)
+                        Circle()
+                            .strokeBorder(HRVTheme.cyan.opacity(0.24), lineWidth: 1)
+                            .frame(width: 102, height: 102)
+                        PremiumIconBadge(systemImage: "waveform.path.ecg", tint: HRVTheme.mint, size: 78)
                     }
                     Text("HRVTracker")
                         .font(.system(.largeTitle, design: .rounded, weight: .bold))
@@ -39,13 +41,13 @@ struct OnboardingView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .premiumCard(padding: 14)
+                .premiumCard(padding: 14, accent: HRVTheme.cyan)
 
                 VStack(spacing: 12) {
-                    OnboardingFeature(icon: "heart.fill", title: "毎朝の回復スコア", detail: "最新HRVと28日ベースラインを比較し、今日の活動目安を100点満点で表示。")
-                    OnboardingFeature(icon: "chart.line.uptrend.xyaxis", title: "詳細なトレンド解析", detail: "7/28/90日ベースライン、分布、変動性、一貫性、睡眠や安静時心拍との関係を確認。")
-                    OnboardingFeature(icon: "rectangle.on.rectangle.angled", title: "多数のウィジェット", detail: "ホーム画面、ロック画面、Apple Watchコンプリケーションからすぐ確認。")
-                    OnboardingFeature(icon: "lock.shield.fill", title: "プライバシー重視", detail: "データはHealthKitとデバイス内で処理。解析結果を外部サーバーへ送信しません。")
+                    OnboardingFeature(icon: "heart.fill", title: "毎朝の回復スコア", detail: "最新HRVと28日ベースラインを比較し、今日の活動目安を100点満点で表示。", tint: HRVTheme.mint)
+                    OnboardingFeature(icon: "chart.line.uptrend.xyaxis", title: "詳細なトレンド解析", detail: "7/28/90日ベースライン、分布、変動性、一貫性、睡眠や安静時心拍との関係を確認。", tint: HRVTheme.cyan)
+                    OnboardingFeature(icon: "rectangle.on.rectangle.angled", title: "多数のウィジェット", detail: "ホーム画面、ロック画面、Apple Watchコンプリケーションからすぐ確認。", tint: HRVTheme.violet)
+                    OnboardingFeature(icon: "lock.shield.fill", title: "プライバシー重視", detail: "データはHealthKitとデバイス内で処理。解析結果を外部サーバーへ送信しません。", tint: HRVTheme.amber)
                 }
 
 
@@ -58,7 +60,7 @@ struct OnboardingView: View {
                     OnboardingTimelineRow(when: "28日", text: "いつもの自分に近いベースラインができ、回復スコアの比較精度が上がります。")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .premiumCard(padding: 14)
+                .premiumCard(padding: 14, accent: HRVTheme.violet)
 
                 VStack(alignment: .leading, spacing: 10) {
                     Label("HealthKitで読み込むデータ", systemImage: "list.bullet.clipboard.fill")
@@ -72,7 +74,7 @@ struct OnboardingView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .premiumCard(padding: 14)
+                .premiumCard(padding: 14, accent: HRVTheme.mint)
 
                 VStack(spacing: 12) {
                     Button {
@@ -88,14 +90,9 @@ struct OnboardingView: View {
                         HStack {
                             if isRequesting { ProgressView().tint(HRVTheme.onAccent) }
                             Text(isRequesting ? "HealthKitに接続中…" : "HealthKitに接続")
-                                .font(.headline)
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 15)
-                        .background(HRVTheme.mint, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .foregroundStyle(HRVTheme.onAccent)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PremiumPrimaryButtonStyle(tint: HRVTheme.mint))
 
                     Button("デモデータで見る") {
                         model.useDemoData()
@@ -121,21 +118,18 @@ private struct OnboardingFeature: View {
     let icon: String
     let title: String
     let detail: String
+    let tint: Color
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(HRVTheme.mint)
-                .frame(width: 34, height: 34)
-                .background(HRVTheme.mint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+            PremiumIconBadge(systemImage: icon, tint: tint, size: 38)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline)
                 Text(detail).font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
         }
-        .premiumCard(padding: 14)
+        .premiumCard(padding: 14, accent: tint)
     }
 }
 

@@ -20,7 +20,16 @@ public struct ScoreRing: View {
     public var body: some View {
         ZStack {
             Circle()
+                .fill(HRVTheme.scoreColor(score).opacity(0.12))
+                .blur(radius: size * 0.08)
+            Circle()
+                .fill(.ultraThinMaterial)
+                .padding(size * 0.095)
+            Circle()
                 .stroke(Color.primary.opacity(0.12), lineWidth: size * 0.075)
+            Circle()
+                .strokeBorder(Color.white.opacity(0.20), lineWidth: 1)
+                .padding(size * 0.018)
             Circle()
                 .trim(from: 0, to: max(0.02, min(score / 100, 1)))
                 .stroke(

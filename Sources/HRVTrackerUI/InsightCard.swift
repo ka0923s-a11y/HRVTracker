@@ -12,11 +12,11 @@ public struct InsightCard: View {
 
     public var body: some View {
         HStack(alignment: .top, spacing: compact ? 10 : 14) {
-            Image(systemName: insight.systemImage)
-                .font(compact ? .body : .title3)
-                .foregroundStyle(HRVTheme.severityColor(insight.severity))
-                .frame(width: compact ? 24 : 32, height: compact ? 24 : 32)
-                .background(HRVTheme.severityColor(insight.severity).opacity(0.14), in: Circle())
+            PremiumIconBadge(
+                systemImage: insight.systemImage,
+                tint: HRVTheme.severityColor(insight.severity),
+                size: compact ? 28 : 36
+            )
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(insight.title)
@@ -35,7 +35,7 @@ public struct InsightCard: View {
             }
             Spacer(minLength: 0)
         }
-        .premiumCard(padding: compact ? 12 : 16)
+        .premiumCard(padding: compact ? 12 : 16, accent: HRVTheme.severityColor(insight.severity))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(severityText + "、" + insight.title)
         .accessibilityValue(insight.message)
