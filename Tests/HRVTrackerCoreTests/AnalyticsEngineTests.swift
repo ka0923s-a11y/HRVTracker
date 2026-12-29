@@ -314,25 +314,6 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
 
-    func testRemoteSnapshotReplacesEmptyLocalSnapshotEvenWhenOlder() {
-        let empty = AnalyticsEngine.makeSnapshot(samples: [], referenceDate: Date())
-        let remote = SampleData.snapshot
-
-        XCTAssertTrue(empty.shouldReplaceWithRemoteSnapshot(remote))
-    }
-
-    func testRemoteSnapshotMustCoverExistingDatesBeforeReplacing() {
-        let local = SampleData.snapshot
-        var incompleteRemote = local
-        incompleteRemote.generatedAt = local.generatedAt.addingTimeInterval(60)
-        incompleteRemote.daily.removeFirst()
-        var coveringRemote = local
-        coveringRemote.generatedAt = local.generatedAt.addingTimeInterval(60)
-
-        XCTAssertFalse(local.shouldReplaceWithRemoteSnapshot(incompleteRemote))
-        XCTAssertTrue(local.shouldReplaceWithRemoteSnapshot(coveringRemote))
-    }
-
     func testSnapshotRoundTripsThroughJSON() throws {
         let original = SampleData.snapshot
         let data = try JSONEncoder.hrvEncoder.encode(original)

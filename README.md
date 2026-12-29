@@ -27,7 +27,7 @@
 - 14日トレンドとベースライン
 - データ信頼性、相関係数、運動時間の詳細ページ
 - 1分間ガイド呼吸（触覚フィードバック付き、終了後にマインドフルネス記録を保存）
-- iPhoneとの双方向`WatchConnectivity`スナップショット同期。新しい更新のみ反映し、ループ同期を防止
+- 各端末がHealthKitを正として直接読み込み、端末間の健康データ同期はAppleのHealthKit同期に委譲
 
 ### ウィジェット / コンプリケーション
 
@@ -117,7 +117,7 @@ make test
 ## App Store提出前チェックリスト
 
 - `make project`でプロジェクトを再生成し、`HRVTracker` / `HRVTrackerWatch`の各Targetで署名とHealthKit capabilityを確認
-- 実機iPhone + Apple WatchでHealthKit許可、HRV更新、呼吸セッション保存、WatchConnectivity同期を確認
+- 実機iPhone + Apple WatchでHealthKit許可、HRV更新、呼吸セッション保存、iPhoneとApple WatchでのHealthKit表示を確認
 - ホーム画面・ロック画面ウィジェットとwatchOSコンプリケーションの追加、インタラクティブ更新、データなし表示を確認
 - プライバシー設定でHealthKitデータタイプと用途説明が一致していることを確認
 - App Store Connectでは医療機器ではなくウェルネス参考値であることを説明文に明記

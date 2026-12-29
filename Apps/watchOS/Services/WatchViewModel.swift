@@ -11,17 +11,11 @@ final class WatchViewModel: ObservableObject {
 
     private let service: any HealthDataServicing
     private let snapshotStore: SnapshotStore
-    private let receiver = WatchSnapshotReceiver()
 
     init(service: any HealthDataServicing = HealthKitService(), snapshotStore: SnapshotStore = SnapshotStore()) {
         self.service = service
         self.snapshotStore = snapshotStore
         self.snapshot = snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: [])
-        receiver.onSnapshot = { [weak self] received in
-            guard let self else { return }
-            guard self.snapshot.shouldReplaceWithRemoteSnapshot(received) else { return }
-            self.apply(received, propagate: false)
-        }
     }
 
     func loadCachedSnapshot() {
@@ -68,13 +62,10 @@ final class WatchViewModel: ObservableObject {
         }
     }
 
-    private func apply(_ refreshed: HRVSnapshot, propagate: Bool = true) {
+    private func apply(_ refreshed: HRVSnapshot) {
         withAnimation(.easeInOut(duration: 0.25)) {
             snapshot = refreshed
         }
         snapshotStore.save(refreshed)
-        if propagate && refreshed.analysis.hasData {
-            receiver.send(snapshot: refreshed)
-        }
     }
 }

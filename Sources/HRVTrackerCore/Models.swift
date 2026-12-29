@@ -296,15 +296,6 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
 
 public extension HRVSnapshot {
 
-    func shouldReplaceWithRemoteSnapshot(_ remote: HRVSnapshot) -> Bool {
-        guard remote.analysis.hasData else { return false }
-        if !analysis.hasData { return true }
-        guard remote.generatedAt > generatedAt else { return false }
-        let localDates = Set(daily.map(\.date))
-        let remoteDates = Set(remote.daily.map(\.date))
-        return localDates.isSubset(of: remoteDates)
-    }
-
     func preservingHRVAndFillingMissingMetrics(from cached: HRVSnapshot, unavailableMetrics: Set<SnapshotMetricKind> = []) -> HRVSnapshot {
         var merged = self
         merged.analysis = cached.analysis

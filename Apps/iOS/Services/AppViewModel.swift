@@ -23,7 +23,6 @@ final class AppViewModel: ObservableObject {
 
     private let service: any HealthDataServicing
     private let snapshotStore: SnapshotStore
-    private let connectivity = WatchConnectivityBridge.shared
     private let demoModeKey = "usesDemoData"
     private let healthKitConnectionKey = "hasRequestedHealthKit"
 
@@ -33,11 +32,6 @@ final class AppViewModel: ObservableObject {
         let demoMode = UserDefaults.standard.bool(forKey: demoModeKey)
         self.usesDemoData = demoMode
         self.snapshot = demoMode ? SampleData.snapshot : (snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: []))
-        connectivity.onSnapshot = { [weak self] received in
-            guard let self, !self.usesDemoData else { return }
-            guard self.snapshot.shouldReplaceWithRemoteSnapshot(received) else { return }
-            self.apply(received, propagate: false)
-        }
     }
 
     func loadCachedSnapshot() {
@@ -95,7 +89,7 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    func apply(_ refreshed: HRVSnapshot, isDemoData: Bool = false, propagate: Bool = true) {
+    func apply(_ refreshed: HRVSnapshot, isDemoData: Bool = false) {
         withAnimation(stateAnimation) {
             snapshot = refreshed
             usesDemoData = isDemoData
@@ -103,9 +97,6 @@ final class AppViewModel: ObservableObject {
         }
         snapshotStore.save(refreshed)
         WidgetCenter.shared.reloadAllTimelines()
-        if propagate && refreshed.analysis.hasData {
-            connectivity.send(snapshot: refreshed)
-        }
     }
 
     func useDemoData() {
