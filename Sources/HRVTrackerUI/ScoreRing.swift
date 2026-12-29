@@ -3,6 +3,7 @@ import HRVTrackerCore
 
 public struct ScoreRing: View {
     @ScaledMetric private var accessibilityTextScale: CGFloat = 1
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public var score: Double
     public var title: String
@@ -32,13 +33,7 @@ public struct ScoreRing: View {
                 .rotationEffect(.degrees(-90))
                 .shadow(color: HRVTheme.scoreColor(score).opacity(0.35), radius: 12)
             VStack(spacing: 4) {
-                Text(HRVFormatting.score(score))
-                    .font(.system(size: size * 0.29 * typeScale, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(HRVTheme.scoreColor(score))
-                    .contentTransition(.numericText())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.62)
+                scoreText
                 Text(title)
                     .font(.system(size: size * 0.075 * typeScale, weight: .semibold))
                     .foregroundStyle(.secondary)
@@ -57,6 +52,23 @@ public struct ScoreRing: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityDescription)
         .accessibilityHint("100点満点で、高いほど回復している目安です")
+    }
+
+    private var baseScoreText: some View {
+        Text(HRVFormatting.score(score))
+            .font(.system(size: size * 0.29 * typeScale, weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(HRVTheme.scoreColor(score))
+            .lineLimit(1)
+            .minimumScaleFactor(0.62)
+    }
+
+    @ViewBuilder private var scoreText: some View {
+        if reduceMotion {
+            baseScoreText
+        } else {
+            baseScoreText.contentTransition(.numericText())
+        }
     }
 
     private var typeScale: CGFloat {
