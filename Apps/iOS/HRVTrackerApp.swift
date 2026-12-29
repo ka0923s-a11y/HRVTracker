@@ -9,6 +9,7 @@ struct HRVTrackerApp: App {
 
     init() {
         BackgroundRefreshManager.register()
+        NotificationManager.installDelegate()
     }
 
     private var preferredColorScheme: ColorScheme? {
