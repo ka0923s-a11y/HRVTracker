@@ -5,10 +5,9 @@ import plistlib
 import re
 import sys
 from pathlib import Path
+from typing import Optional
 
 ROOT = Path(__file__).resolve().parents[1]
-APP_GROUP = "group.com.ka0923s.hrvtracker"
-BACKGROUND_ID = "com.ka0923s.hrvtracker.refresh"
 errors = []
 
 
@@ -33,6 +32,28 @@ project = project_path.read_text() if project_path.exists() else ""
 if not project:
     fail("missing project.yml")
 
+models_path = ROOT / "Sources/HRVTrackerCore/Models.swift"
+models = models_path.read_text() if models_path.exists() else ""
+app_group_match = re.search(r'appGroupIdentifier\s*=\s*"([^"]+)"', models)
+background_match = re.search(r'backgroundRefreshIdentifier\s*=\s*"([^"]+)"', models)
+if not app_group_match:
+    fail("HRVConstants.appGroupIdentifier is missing")
+if not background_match:
+    fail("HRVConstants.backgroundRefreshIdentifier is missing")
+APP_GROUP = app_group_match.group(1) if app_group_match else ""
+BACKGROUND_ID = background_match.group(1) if background_match else ""
+
+
+def target_block(target: str) -> str:
+    match = re.search(rf"^  {re.escape(target)}:\n(.*?)(?=^  \S|\Z)", project, re.MULTILINE | re.DOTALL)
+    return match.group(1) if match else ""
+
+
+def target_setting(target: str, setting: str) -> Optional[str]:
+    match = re.search(rf'^\s*{re.escape(setting)}:\s*"?([^"\s]+)"?\s*$', target_block(target), re.MULTILINE)
+    return match.group(1) if match else None
+
+
 for target in [
     "HRVTracker",
     "HRVTrackerWidgets",
@@ -48,6 +69,9 @@ for product in ["HRVTrackerCore", "HRVTrackerHealth", "HRVTrackerUI"]:
     if product not in project:
         fail(f"project.yml does not reference package product {product}")
 
+if APP_GROUP and APP_GROUP not in project:
+    fail("project.yml app group does not match HRVConstants.appGroupIdentifier")
+
 for path, needs_healthkit in [
     ("Apps/iOS/HRVTracker.entitlements", True),
     ("Apps/watchOS/HRVTrackerWatch.entitlements", True),
@@ -56,18 +80,12 @@ for path, needs_healthkit in [
 ]:
     entitlements = read_plist(path)
     groups = entitlements.get("com.apple.security.application-groups", [])
-    if APP_GROUP not in groups:
+    if APP_GROUP and APP_GROUP not in groups:
         fail(f"{path} missing app group {APP_GROUP}")
     if needs_healthkit and entitlements.get("com.apple.developer.healthkit") is not True:
         fail(f"{path} missing HealthKit entitlement")
     if not needs_healthkit and "com.apple.developer.healthkit" in entitlements:
         fail(f"{path} unnecessarily requests HealthKit")
-
-models = (ROOT / "Sources/HRVTrackerCore/Models.swift").read_text()
-if APP_GROUP not in models:
-    fail("HRVConstants.appGroupIdentifier does not match project entitlements")
-if BACKGROUND_ID not in models:
-    fail("HRVConstants.backgroundRefreshIdentifier is missing")
 
 ios_info = read_plist("Apps/iOS/Info.plist")
 if BACKGROUND_ID not in ios_info.get("BGTaskSchedulerPermittedIdentifiers", []):
@@ -80,8 +98,11 @@ if not ios_info.get("NSHealthUpdateUsageDescription"):
     fail("iOS Info.plist missing health update usage description")
 
 watch_info = read_plist("Apps/watchOS/Info.plist")
-if watch_info.get("WKCompanionAppBundleIdentifier") != "com.ka0923s.hrvtracker":
-    fail("watchOS companion bundle identifier mismatch")
+ios_bundle_id = target_setting("HRVTracker", "PRODUCT_BUNDLE_IDENTIFIER")
+if not ios_bundle_id:
+    fail("project.yml missing iOS product bundle identifier")
+elif watch_info.get("WKCompanionAppBundleIdentifier") != ios_bundle_id:
+    fail("watchOS companion bundle identifier does not match the iOS app")
 
 for path in [
     "Apps/iOS/PrivacyInfo.xcprivacy",
