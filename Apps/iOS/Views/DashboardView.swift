@@ -66,6 +66,18 @@ struct DashboardView: View {
                         .padding(.vertical, 6)
                         .background(HRVTheme.amber.opacity(0.14), in: Capsule())
                 }
+                if model.snapshot.analysis.dayCount < 28 {
+                    Label("ベースライン作成中 \(model.snapshot.analysis.dayCount)/28日", systemImage: "calendar.badge.clock")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(HRVTheme.cyan)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(HRVTheme.cyan.opacity(0.13), in: Capsule())
+                    Text("記録が増えるほど「いつもの自分」との比較精度が上がります。開始直後のスコアは暫定的な目安です。")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
                 Text(model.snapshot.analysis.recoveryBand.guidance)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
