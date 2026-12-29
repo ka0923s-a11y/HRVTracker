@@ -16,107 +16,21 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("HealthKit") {
-                    LabeledContent("スナップショット更新", value: HRVFormatting.compactDate(model.snapshot.generatedAt))
-                    LabeledContent("最新HRV記録", value: HRVFormatting.compactDate(model.snapshot.analysis.latestDate))
-                    Button {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            UIApplication.shared.open(url)
-                        }
-                    } label: {
-                        Label("アプリ設定を開く", systemImage: "gear")
-                    }
-                    Button {
-                        Task { await model.requestAccessAndRefresh() }
-                    } label: {
-                        Label("HealthKitデータを更新", systemImage: "arrow.clockwise")
-                    }
-                    .disabled(model.isRefreshing)
-                    Text("データが表示されない場合は、ヘルスケアアプリの共有設定でHRV・睡眠・心拍などの読み取り許可を確認してください。許可がない場合も、プライバシー保護のため「記録なし」と同じ見え方になります。")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+            ScrollView {
+                VStack(spacing: 18) {
+                    healthKitCard
+                    notificationCard
+                    appearanceCard
+                    dataCard
+                    privacyCard
+                    aboutCard
                 }
-
-                Section("通知") {
-                    Toggle("朝の回復スコア通知", isOn: $morningNotificationsEnabled)
-                        .onChange(of: morningNotificationsEnabled) { _, enabled in
-                            Task {
-                                if enabled {
-                                    let granted = await NotificationManager.requestAuthorization()
-                                    if granted {
-                                        await NotificationManager.scheduleMorningInsight(hour: morningNotificationHour, minute: morningNotificationMinute, snapshot: model.snapshot, isDemoData: model.usesDemoData, includeMetrics: morningNotificationIncludesMetrics)
-                                    } else {
-                                        await MainActor.run { morningNotificationsEnabled = false }
-                                    }
-                                } else {
-                                    NotificationManager.disableMorningInsight()
-                                }
-                            }
-                        }
-                    if morningNotificationsEnabled {
-                        DatePicker("通知時刻", selection: morningNotificationTimeBinding, displayedComponents: .hourAndMinute)
-                        Toggle("通知に回復スコアとHRVを表示", isOn: $morningNotificationIncludesMetrics)
-                            .onChange(of: morningNotificationIncludesMetrics) { _, _ in
-                                Task {
-                                    await NotificationManager.scheduleMorningInsight(hour: morningNotificationHour, minute: morningNotificationMinute, snapshot: model.snapshot, isDemoData: model.usesDemoData, includeMetrics: morningNotificationIncludesMetrics)
-                                }
-                            }
-                    }
-                    Text("選んだ時刻に最新データの確認を促します。数値表示を有効にすると直近の更新時点の回復スコアとHRVが通知本文に含まれ、ロック画面では見られる可能性があります。通知が許可されない場合は「アプリ設定を開く」から有効にしてください。")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section("表示") {
-                    Picker("外観", selection: $appearancePreference) {
-                        Text("ダーク").tag("dark")
-                        Text("ライト").tag("light")
-                        Text("システム").tag("system")
-                    }
-                }
-
-                Section("データ") {
-                    Button("デモデータを表示") {
-                        model.useDemoData()
-                    }
-                    if model.usesDemoData {
-                        Button("デモを終了してHealthKitに接続") {
-                            Task { await model.disableDemoDataAndConnect() }
-                        }
-                    }
-                    Button("オンボーディングを再表示") {
-                        hasCompletedOnboarding = false
-                    }
-                    ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
-                        Label("CSVファイルを共有", systemImage: "square.and.arrow.up")
-                    }
-                    Button("アプリ内キャッシュを削除", role: .destructive) {
-                        showingCacheDeleteConfirmation = true
-                    }
-                    Text("キャッシュ削除で表示データ・ウィジェット・通知内容が空状態へ戻り、デモ表示中はデモも終了します。HealthKitの記録は削除されません。")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section("プライバシー") {
-                    Label("解析はデバイス上で完結", systemImage: "lock.shield.fill")
-                    Label("外部サーバーへ健康データを送信しない設計", systemImage: "network.slash")
-                    Label("HealthKitの生データはCSV共有時のみ日別集計として出力", systemImage: "doc.plaintext")
-                    Label("通知の数値表示は標準オフ", systemImage: "bell.badge")
-                    Label("ウィジェットは追加した画面にHRV等を表示", systemImage: "rectangle.on.rectangle")
-                    Text("データが外に見える主な場所は、自分で有効にした通知・追加したウィジェット/コンプリケーション・共有したCSV/レポートです。共有ファイルには健康関連の集計値が含まれるため、共有先での保管に注意してください。")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section("アプリについて") {
-                    LabeledContent("バージョン", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
-                    LabeledContent("対象", value: "最新iOS / watchOS")
-                    Link("HealthKitについて（Apple）", destination: URL(string: "https://www.apple.com/jp/ios/health/")!)
-                }
+                .padding(.horizontal)
+                .frame(maxWidth: HRVTheme.narrowContentMaxWidth)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 28)
             }
-            .scrollContentBackground(.hidden)
+            .scrollIndicators(.hidden)
             .background(Color.clear)
             .navigationTitle("設定")
             .confirmationDialog("アプリ内キャッシュを削除しますか？", isPresented: $showingCacheDeleteConfirmation, titleVisibility: .visible) {
@@ -140,6 +54,150 @@ struct SettingsView: View {
         }
     }
 
+    private var healthKitCard: some View {
+        SettingsCard(title: "HealthKit", systemImage: "heart.text.square.fill", tint: HRVTheme.mint) {
+            SettingsInfoRow(title: "スナップショット更新", value: HRVFormatting.compactDate(model.snapshot.generatedAt))
+            SettingsInfoRow(title: "最新HRV記録", value: HRVFormatting.compactDate(model.snapshot.analysis.latestDate))
+            HStack(spacing: 10) {
+                settingsActionButton(title: "アプリ設定", systemImage: "gear", tint: HRVTheme.cyan) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+                settingsActionButton(title: model.isRefreshing ? "更新中" : "データを更新", systemImage: "arrow.clockwise", tint: HRVTheme.mint) {
+                    Task { await model.requestAccessAndRefresh() }
+                }
+                .disabled(model.isRefreshing)
+            }
+            Text("データが表示されない場合は、ヘルスケアアプリの共有設定でHRV・睡眠・心拍などの読み取り許可を確認してください。許可がない場合も、プライバシー保護のため「記録なし」と同じ見え方になります。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var notificationCard: some View {
+        SettingsCard(title: "通知", systemImage: "bell.badge.fill", tint: HRVTheme.amber) {
+            Toggle("朝の回復スコア通知", isOn: $morningNotificationsEnabled)
+                .tint(HRVTheme.amber)
+                .onChange(of: morningNotificationsEnabled) { _, enabled in
+                    Task {
+                        if enabled {
+                            let granted = await NotificationManager.requestAuthorization()
+                            if granted {
+                                await NotificationManager.scheduleMorningInsight(hour: morningNotificationHour, minute: morningNotificationMinute, snapshot: model.snapshot, isDemoData: model.usesDemoData, includeMetrics: morningNotificationIncludesMetrics)
+                            } else {
+                                await MainActor.run { morningNotificationsEnabled = false }
+                            }
+                        } else {
+                            NotificationManager.disableMorningInsight()
+                        }
+                    }
+                }
+            if morningNotificationsEnabled {
+                DatePicker("通知時刻", selection: morningNotificationTimeBinding, displayedComponents: .hourAndMinute)
+                Toggle("通知に回復スコアとHRVを表示", isOn: $morningNotificationIncludesMetrics)
+                    .tint(HRVTheme.amber)
+                    .onChange(of: morningNotificationIncludesMetrics) { _, _ in
+                        Task {
+                            await NotificationManager.scheduleMorningInsight(hour: morningNotificationHour, minute: morningNotificationMinute, snapshot: model.snapshot, isDemoData: model.usesDemoData, includeMetrics: morningNotificationIncludesMetrics)
+                        }
+                    }
+            }
+            Text("選んだ時刻に最新データの確認を促します。数値表示を有効にすると直近の更新時点の回復スコアとHRVが通知本文に含まれ、ロック画面では見られる可能性があります。通知が許可されない場合は「アプリ設定を開く」から有効にしてください。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var appearanceCard: some View {
+        SettingsCard(title: "表示", systemImage: "circle.lefthalf.filled", tint: HRVTheme.violet) {
+            Picker("外観", selection: $appearancePreference) {
+                Text("システム").tag("system")
+                Text("ダーク").tag("dark")
+                Text("ライト").tag("light")
+            }
+            .pickerStyle(.segmented)
+            Text("アプリの背景色とアクセントカラーは選択した外観に追従します。システムはiOSの表示設定に合わせます。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var dataCard: some View {
+        SettingsCard(title: "データ", systemImage: "externaldrive.fill", tint: HRVTheme.cyan) {
+            HStack(spacing: 10) {
+                settingsActionButton(title: "デモを表示", systemImage: "eye.fill", tint: HRVTheme.cyan) {
+                    model.useDemoData()
+                }
+                if model.usesDemoData {
+                    settingsActionButton(title: "デモ終了", systemImage: "heart.text.square.fill", tint: HRVTheme.mint) {
+                        Task { await model.disableDemoDataAndConnect() }
+                    }
+                }
+            }
+            settingsActionButton(title: "オンボーディングを再表示", systemImage: "questionmark.circle.fill", tint: HRVTheme.violet) {
+                hasCompletedOnboarding = false
+            }
+            ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
+                Label("CSVファイルを共有", systemImage: "square.and.arrow.up")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(HRVTheme.onAccent)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(HRVTheme.accentGradient(for: HRVTheme.cyan), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            settingsActionButton(title: "アプリ内キャッシュを削除", systemImage: "trash.fill", tint: HRVTheme.rose) {
+                showingCacheDeleteConfirmation = true
+            }
+            Text("キャッシュ削除で表示データ・ウィジェット・通知内容が空状態へ戻り、デモ表示中はデモも終了します。HealthKitの記録は削除されません。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var privacyCard: some View {
+        SettingsCard(title: "プライバシー", systemImage: "lock.shield.fill", tint: HRVTheme.mint) {
+            PrivacyFeatureRow(text: "解析はデバイス上で完結", systemImage: "lock.shield.fill", tint: HRVTheme.mint)
+            PrivacyFeatureRow(text: "外部サーバーへ健康データを送信しない設計", systemImage: "network.slash", tint: HRVTheme.cyan)
+            PrivacyFeatureRow(text: "アプリ切替画面では数値を隠す", systemImage: "eye.slash.fill", tint: HRVTheme.violet)
+            PrivacyFeatureRow(text: "通知の数値表示は標準オフ", systemImage: "bell.badge", tint: HRVTheme.amber)
+            PrivacyFeatureRow(text: "共有時だけCSV/レポートを作成", systemImage: "doc.plaintext", tint: HRVTheme.rose)
+            Text("データが外に見える主な場所は、自分で有効にした通知・追加したウィジェット/コンプリケーション・共有したCSV/レポートです。共有ファイルには健康関連の集計値が含まれるため、共有先での保管に注意してください。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var aboutCard: some View {
+        SettingsCard(title: "アプリについて", systemImage: "info.circle.fill", tint: HRVTheme.violet) {
+            SettingsInfoRow(title: "バージョン", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
+            SettingsInfoRow(title: "対象", value: "最新iOS / watchOS")
+            Link(destination: URL(string: "https://www.apple.com/jp/ios/health/")!) {
+                Label("HealthKitについて（Apple）", systemImage: "arrow.up.right.square")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(HRVTheme.cyan)
+            }
+        }
+    }
+
+    private func settingsActionButton(title: String, systemImage: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+        }
+        .buttonStyle(.bordered)
+        .tint(tint)
+    }
+
     private var morningNotificationTime: Date {
         Calendar.current.date(bySettingHour: morningNotificationHour, minute: morningNotificationMinute, second: 0, of: Date()) ?? Date()
     }
@@ -156,5 +214,56 @@ struct SettingsView: View {
                 }
             }
         )
+    }
+}
+
+private struct SettingsCard<Content: View>: View {
+    let title: String
+    let systemImage: String
+    let tint: Color
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(title, systemImage: systemImage)
+                .font(.headline)
+                .foregroundStyle(tint)
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .premiumCard(accent: tint)
+    }
+}
+
+private struct SettingsInfoRow: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            Text(value)
+                .font(.subheadline.monospacedDigit().weight(.semibold))
+                .multilineTextAlignment(.trailing)
+        }
+    }
+}
+
+private struct PrivacyFeatureRow: View {
+    let text: String
+    let systemImage: String
+    let tint: Color
+
+    var body: some View {
+        HStack(spacing: 10) {
+            PremiumIconBadge(systemImage: systemImage, tint: tint, size: 28)
+            Text(text)
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
     }
 }
