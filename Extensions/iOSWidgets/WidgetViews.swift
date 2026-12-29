@@ -368,7 +368,7 @@ struct LockScreenWidgetView: View {
             }
         case .accessoryInline:
             if entry.latestMeasurementIsStale {
-                Text("古い可能性・回復 \(recoveryText)")
+                Text("古い可能性・HRV \(hrvText)・回復 \(recoveryText)")
             } else {
                 Text("回復 \(recoveryText)・HRV \(hrvText)")
             }
