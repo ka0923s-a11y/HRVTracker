@@ -96,6 +96,7 @@ final class AppViewModel: ObservableObject {
         }
         snapshotStore.save(refreshed)
         WidgetCenter.shared.reloadAllTimelines()
+        updateScheduledMorningNotification(snapshot: refreshed, isDemoData: isDemoData)
     }
 
     func useDemoData() {
@@ -110,6 +111,7 @@ final class AppViewModel: ObservableObject {
         snapshotStore.clear()
         if !usesDemoData {
             snapshot = AnalyticsEngine.makeSnapshot(samples: [])
+            updateScheduledMorningNotification(snapshot: snapshot, isDemoData: false)
         }
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -124,6 +126,17 @@ final class AppViewModel: ObservableObject {
         let connected = await requestAccessAndRefresh(applyEmptyResultInDemo: true)
         if connected && usesDemoData {
             disableDemoData()
+        }
+    }
+
+
+    private func updateScheduledMorningNotification(snapshot: HRVSnapshot, isDemoData: Bool) {
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: "morningNotificationsEnabled") else { return }
+        let hour = defaults.object(forKey: "morningNotificationHour") == nil ? 7 : defaults.integer(forKey: "morningNotificationHour")
+        let minute = defaults.object(forKey: "morningNotificationMinute") == nil ? 15 : defaults.integer(forKey: "morningNotificationMinute")
+        Task {
+            await NotificationManager.scheduleMorningInsight(hour: hour, minute: minute, snapshot: snapshot, isDemoData: isDemoData, includeMetrics: defaults.bool(forKey: "morningNotificationIncludesMetrics"))
         }
     }
 

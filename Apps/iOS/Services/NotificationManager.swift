@@ -1,5 +1,6 @@
 import Foundation
 import UserNotifications
+import HRVTrackerCore
 
 final class HRVNotificationDelegate: NSObject, @preconcurrency UNUserNotificationCenterDelegate {
     static let shared = HRVNotificationDelegate()
@@ -33,13 +34,13 @@ enum NotificationManager {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
     }
 
-    static func scheduleMorningInsight(hour: Int, minute: Int) async {
+    static func scheduleMorningInsight(hour: Int, minute: Int, snapshot: HRVSnapshot? = nil, isDemoData: Bool = false, includeMetrics: Bool = false) async {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ["hrv.morning-insight"])
 
         let content = UNMutableNotificationContent()
         content.title = "今日のコンディションを確認"
-        content.body = "最新のHRVと回復スコアをチェックしましょう。"
+        content.body = notificationBody(snapshot: includeMetrics ? snapshot : nil, isDemoData: isDemoData)
         content.sound = .default
 
         var components = DateComponents()
@@ -48,6 +49,28 @@ enum NotificationManager {
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
         let request = UNNotificationRequest(identifier: "hrv.morning-insight", content: content, trigger: trigger)
         try? await center.add(request)
+    }
+
+
+    private static func notificationBody(snapshot: HRVSnapshot?, isDemoData: Bool) -> String {
+        guard let snapshot, snapshot.analysis.hasData else {
+            return "最新のHRVと回復スコアをチェックしましょう。記録がない場合はApple Watchでの計測後に更新されます。"
+        }
+        let analysis = snapshot.analysis
+        var parts = [
+            "回復" + HRVFormatting.score(analysis.recoveryScore),
+            "HRV" + HRVFormatting.milliseconds(analysis.latestMilliseconds)
+        ]
+        if let delta = analysis.deltaPercent {
+            parts.append("28日差" + HRVFormatting.percent(delta))
+        }
+        if let latest = analysis.latestDate {
+            parts.append("記録" + latest.formatted(date: .abbreviated, time: .omitted))
+            if Date().timeIntervalSince(latest) > 36 * 3_600 {
+                parts.append("記録が古い可能性")
+            }
+        }
+        return (isDemoData ? "デモ: " : "") + parts.joined(separator: "・") + "。詳しい行動目安をアプリで確認できます。"
     }
 
     static func disableMorningInsight() {

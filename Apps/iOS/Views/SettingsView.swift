@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage("morningNotificationHour") private var morningNotificationHour = 7
     @AppStorage("morningNotificationMinute") private var morningNotificationMinute = 15
     @AppStorage("morningNotificationTimeMigrated") private var morningNotificationTimeMigrated = false
+    @AppStorage("morningNotificationIncludesMetrics") private var morningNotificationIncludesMetrics = false
     @AppStorage("appearancePreference") private var appearancePreference = "system"
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = true
     @State private var showingCacheDeleteConfirmation = false
@@ -44,7 +45,7 @@ struct SettingsView: View {
                                 if enabled {
                                     let granted = await NotificationManager.requestAuthorization()
                                     if granted {
-                                        await NotificationManager.scheduleMorningInsight(hour: morningNotificationHour, minute: morningNotificationMinute)
+                                        await NotificationManager.scheduleMorningInsight(hour: morningNotificationHour, minute: morningNotificationMinute, snapshot: model.snapshot, isDemoData: model.usesDemoData, includeMetrics: morningNotificationIncludesMetrics)
                                     } else {
                                         await MainActor.run { morningNotificationsEnabled = false }
                                     }
@@ -55,8 +56,14 @@ struct SettingsView: View {
                         }
                     if morningNotificationsEnabled {
                         DatePicker("通知時刻", selection: morningNotificationTimeBinding, displayedComponents: .hourAndMinute)
+                        Toggle("通知に回復スコアとHRVを表示", isOn: $morningNotificationIncludesMetrics)
+                            .onChange(of: morningNotificationIncludesMetrics) { _, _ in
+                                Task {
+                                    await NotificationManager.scheduleMorningInsight(hour: morningNotificationHour, minute: morningNotificationMinute, snapshot: model.snapshot, isDemoData: model.usesDemoData, includeMetrics: morningNotificationIncludesMetrics)
+                                }
+                            }
                     }
-                    Text("選んだ時刻に最新データの確認を促します。数値は開いた時点の最新スナップショットで表示されます。通知が許可されない場合は「アプリ設定を開く」から有効にしてください。")
+                    Text("選んだ時刻に最新データの確認を促します。数値表示を有効にすると直近の更新時点の回復スコアとHRVが通知本文に含まれ、ロック画面では見られる可能性があります。通知が許可されない場合は「アプリ設定を開く」から有効にしてください。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -81,7 +88,7 @@ struct SettingsView: View {
                     Button("オンボーディングを再表示") {
                         hasCompletedOnboarding = false
                     }
-                    ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
+                    ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData, includeMetrics: morningNotificationIncludesMetrics)) {
                         Label("CSVファイルを共有", systemImage: "square.and.arrow.up")
                     }
                     Button("アプリ内キャッシュを削除", role: .destructive) {
@@ -140,7 +147,7 @@ struct SettingsView: View {
                 morningNotificationHour = components.hour ?? morningNotificationHour
                 morningNotificationMinute = components.minute ?? morningNotificationMinute
                 Task {
-                    await NotificationManager.scheduleMorningInsight(hour: morningNotificationHour, minute: morningNotificationMinute)
+                    await NotificationManager.scheduleMorningInsight(hour: morningNotificationHour, minute: morningNotificationMinute, snapshot: model.snapshot, isDemoData: model.usesDemoData, includeMetrics: morningNotificationIncludesMetrics)
                 }
             }
         )
