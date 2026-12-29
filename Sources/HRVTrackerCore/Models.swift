@@ -273,3 +273,21 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
         self.insights = insights
     }
 }
+
+public extension HRVSnapshot {
+    func preservingHRVAndFillingMissingMetrics(from cached: HRVSnapshot) -> HRVSnapshot {
+        var merged = self
+        merged.analysis = cached.analysis
+        merged.daily = cached.daily
+        merged.restingHeartRate = merged.restingHeartRate ?? cached.restingHeartRate
+        merged.respiratoryRate = merged.respiratoryRate ?? cached.respiratoryRate
+        merged.sleepHours = merged.sleepHours ?? cached.sleepHours
+        merged.mindfulMinutes = merged.mindfulMinutes ?? cached.mindfulMinutes
+        merged.workoutMinutes7 = merged.workoutMinutes7 ?? cached.workoutMinutes7
+        merged.restingHeartRateSeries = merged.restingHeartRateSeries ?? cached.restingHeartRateSeries
+        merged.sleepNights = merged.sleepNights ?? cached.sleepNights
+        merged.insights = AnalyticsEngine.insights(for: cached.analysis, sleepHours: merged.sleepHours, restingHeartRate: merged.restingHeartRate)
+        return merged
+    }
+}
+

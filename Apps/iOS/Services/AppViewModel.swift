@@ -84,10 +84,11 @@ final class AppViewModel: ObservableObject {
 
         do {
             let refreshed = try await HealthSnapshotBuilder.makeSnapshot(service: service)
-            let wouldEraseCachedData = preservingNonEmptySnapshotOnEmptyResult && !refreshed.analysis.hasData && snapshot.analysis.hasData
+            let shouldUseCachedHRV = preservingNonEmptySnapshotOnEmptyResult && !refreshed.analysis.hasData && snapshot.analysis.hasData
+            let finalSnapshot = shouldUseCachedHRV ? refreshed.preservingHRVAndFillingMissingMetrics(from: snapshot) : refreshed
             let shouldKeepDemoData = wasUsingDemoData && !refreshed.analysis.hasData
-            if !wouldEraseCachedData && !shouldKeepDemoData {
-                apply(refreshed)
+            if !shouldKeepDemoData {
+                apply(finalSnapshot)
             }
         } catch {
             presentError("HealthKitデータを読み込めませんでした。Apple Watchでの記録後にもう一度お試しください。")
