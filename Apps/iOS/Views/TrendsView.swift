@@ -41,26 +41,28 @@ struct TrendsView: View {
     }
 
     private var trendCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let trend = rangeTrend
+        return VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Label("HRVは増えている？減っている？", systemImage: "chart.xyaxis.line")
                     .font(.headline)
                 Spacer()
-                PremiumStatusPill(rangeTrend.direction.displayName, systemImage: trendIcon, tint: trendColor)
+                PremiumStatusPill(trend.direction.displayName, systemImage: trendIcon(for: trend.direction), tint: trendColor(for: trend.direction))
             }
             HRVTrendChart(daily: filteredDaily, baseline: model.snapshot.analysis.baseline28, height: 245, expectedDayCount: selectedRange)
-            Text("\(selectedRange)日範囲の傾き: \(rangeSlopeText)。午前4〜10時の記録を優先しているため、測定時間の差による見誤りを減らせます。\(missingDayChartNote)")
+            Text("\(selectedRange)日範囲の傾き: \(rangeSlopeText(for: trend))。午前4〜10時の記録を優先しているため、測定時間の差による見誤りを減らせます。\(missingDayChartNote)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .premiumCard(accent: trendColor)
+        .premiumCard(accent: trendColor(for: trend.direction))
     }
 
     private var weeklyAverageCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let weeks = weeklyAverages
+        return VStack(alignment: .leading, spacing: 14) {
             Label("週平均", systemImage: "calendar")
                 .font(.headline)
-            if weeklyAverages.isEmpty {
+            if weeks.isEmpty {
                 ContentUnavailableView(
                     "週平均なし",
                     systemImage: "calendar",
@@ -68,14 +70,14 @@ struct TrendsView: View {
                 )
                 .frame(height: 170)
             } else {
-                Chart(weeklyAverages) { week in
+                Chart(weeks) { week in
                     BarMark(x: .value("週", week.label), y: .value("HRV", week.value))
                         .foregroundStyle(LinearGradient(colors: [HRVTheme.cyan, HRVTheme.mint], startPoint: .bottom, endPoint: .top))
                         .clipShape(RoundedRectangle(cornerRadius: 7))
                 }
                 .frame(height: 170)
                 .accessibilityLabel("週平均HRVグラフ")
-                .accessibilityValue(weeklyAccessibilityValue)
+                .accessibilityValue(weeklyAccessibilityValue(for: weeks))
             }
             weeklyComparisonSection
             weekdayWeekendSection
@@ -300,17 +302,17 @@ struct TrendsView: View {
         }
     }
 
-    private var weeklyAccessibilityValue: String {
-        guard let latest = weeklyAverages.last else { return "データなし" }
-        return "\(weeklyAverages.count)週分、最新週\(latest.value.formatted(.number.precision(.fractionLength(0))))ミリ秒"
+    private func weeklyAccessibilityValue(for weeks: [WeekAverage]) -> String {
+        guard let latest = weeks.last else { return "データなし" }
+        return "\(weeks.count)週分、最新週\(latest.value.formatted(.number.precision(.fractionLength(0))))ミリ秒"
     }
 
     private var rangeTrend: TrendAssessment {
         AnalyticsEngine.assessTrend(daily: filteredDaily)
     }
 
-    private var rangeSlopeText: String {
-        guard let slope = rangeTrend.slopePerDay else { return "判定中" }
+    private func rangeSlopeText(for trend: TrendAssessment) -> String {
+        guard let slope = trend.slopePerDay else { return "判定中" }
         return slope.formatted(.number.precision(.fractionLength(2))) + " ミリ秒/日"
     }
 
@@ -326,12 +328,21 @@ struct TrendsView: View {
         return day.date.formatted(.dateTime.month(.abbreviated).day()) + "・" + HRVFormatting.milliseconds(day.preferredMean)
     }
 
-    private var trendColor: Color {
-        switch rangeTrend.direction {
+    private func trendColor(for direction: TrendDirection) -> Color {
+        switch direction {
         case .rising: return HRVTheme.mint
         case .stable: return HRVTheme.cyan
         case .insufficient: return HRVTheme.cyan
         case .falling: return HRVTheme.amber
+        }
+    }
+
+    private func trendIcon(for direction: TrendDirection) -> String {
+        switch direction {
+        case .rising: return "arrow.up.right"
+        case .stable: return "arrow.right"
+        case .insufficient: return "clock"
+        case .falling: return "arrow.down.right"
         }
     }
 
