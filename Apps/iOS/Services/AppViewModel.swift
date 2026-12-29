@@ -65,7 +65,8 @@ final class AppViewModel: ObservableObject {
         if let storedGeneratedAt = snapshotStore.storedGeneratedAt(), storedGeneratedAt > snapshot.generatedAt {
             loadCachedSnapshot()
         }
-        guard Date().timeIntervalSince(snapshot.generatedAt) >= maximumAge else { return }
+        let refreshThreshold = snapshot.analysis.hasData ? maximumAge : min(maximumAge, 5 * 60)
+        guard Date().timeIntervalSince(snapshot.generatedAt) >= refreshThreshold else { return }
         await refresh()
     }
 
