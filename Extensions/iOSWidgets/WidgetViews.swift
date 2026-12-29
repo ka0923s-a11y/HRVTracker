@@ -75,7 +75,7 @@ struct Sparkline: View {
            let minimumDay = daily.min(by: { $0.preferredMean < $1.preferredMean }),
            let maximumDay = daily.max(by: { $0.preferredMean < $1.preferredMean }) {
             let dateText: (Date) -> String = { $0.formatted(.dateTime.month(.abbreviated).day()) }
-            text += "、最低は" + dateText(minimumDay.date) + "、最高は" + dateText(maximumDay.date)
+            text += "、最低" + minimumDay.preferredMean.formatted(.number.precision(.fractionLength(0))) + "ミリ秒は" + dateText(minimumDay.date) + "、最高" + maximumDay.preferredMean.formatted(.number.precision(.fractionLength(0))) + "ミリ秒は" + dateText(maximumDay.date)
         }
         if let trend {
             text += "、傾向は" + trend.displayName
