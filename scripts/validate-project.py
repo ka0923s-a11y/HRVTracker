@@ -96,6 +96,18 @@ if not ios_info.get("NSHealthShareUsageDescription"):
     fail("iOS Info.plist missing health share usage description")
 if not ios_info.get("NSHealthUpdateUsageDescription"):
     fail("iOS Info.plist missing health update usage description")
+registered_schemes = {
+    scheme
+    for url_type in ios_info.get("CFBundleURLTypes", [])
+    for scheme in url_type.get("CFBundleURLSchemes", [])
+}
+if "hrvtracker" not in registered_schemes:
+    fail("iOS Info.plist does not register the hrvtracker URL scheme used by widgets")
+for swift_file in (ROOT / "Extensions/iOSWidgets").rglob("*.swift"):
+    for line_number, line in enumerate(swift_file.read_text().splitlines(), start=1):
+        for scheme in re.findall(r'URL\(string: "([A-Za-z][A-Za-z0-9+.-]*)://', line):
+            if scheme not in registered_schemes:
+                fail(f"{swift_file.relative_to(ROOT)}:{line_number} uses unregistered URL scheme {scheme}")
 
 watch_info = read_plist("Apps/watchOS/Info.plist")
 ios_bundle_id = target_setting("HRVTracker", "PRODUCT_BUNDLE_IDENTIFIER")
