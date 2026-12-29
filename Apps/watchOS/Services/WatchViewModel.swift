@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import WidgetKit
 import HRVTrackerCore
 import HRVTrackerHealth
 
@@ -61,5 +62,6 @@ final class WatchViewModel: ObservableObject {
             snapshot = refreshed
         }
         snapshotStore.save(refreshed)
+        WidgetCenter.shared.reloadAllTimelines()
     }
 }
