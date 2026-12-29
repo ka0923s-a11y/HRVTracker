@@ -244,6 +244,8 @@ struct SleepComplicationView: View {
                     .minimumScaleFactor(0.7)
             }
             .gaugeStyle(.accessoryCircular)
+            .accessibilityLabel("昨夜の睡眠")
+            .accessibilityValue(entry.snapshot.sleepHours == nil ? "記録なし" : sleepText + (entry.snapshot.isMetricUnavailable(.sleepHours) ? "、前回値" : ""))
         case .accessoryInline:
             Text("睡眠 \(sleepText)")
         default:
