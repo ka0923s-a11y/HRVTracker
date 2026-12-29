@@ -129,6 +129,19 @@ public enum AnalyticsEngine {
         return trailingValues(from: daily, days: days, endingBefore: endDay, calendar: calendar).count
     }
 
+
+    public static func dailyMeanMetricBaseline(from series: [MetricPoint], days: Int = 14, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> Double? {
+        let endDay = calendar.startOfDay(for: referenceDate)
+        guard let unnormalizedStart = calendar.date(byAdding: .day, value: -days, to: endDay) else { return nil }
+        let start = calendar.startOfDay(for: unnormalizedStart)
+        var valuesByDay: [Date: [Double]] = [:]
+        for point in series where point.date >= start && point.date < endDay {
+            valuesByDay[calendar.startOfDay(for: point.date), default: []].append(point.value)
+        }
+        let dailyMeans = valuesByDay.values.compactMap { Statistics.mean($0) }
+        return Statistics.mean(dailyMeans)
+    }
+
     public static func measurementConsistency(daily: [DailyHRV], withinDays days: Int = 14, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> MeasurementConsistency {
         let window = windowedDaily(daily, withinDays: days, endingAt: referenceDate, calendar: calendar)
         let morningCount = window.filter { $0.morningMean != nil }.count

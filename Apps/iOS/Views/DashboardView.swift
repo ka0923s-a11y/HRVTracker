@@ -336,7 +336,13 @@ struct DashboardView: View {
         if model.snapshot.isMetricUnavailable(.restingHeartRate) {
             return model.snapshot.restingHeartRate == nil ? "直前の更新で取得失敗" : "取得失敗・前回値を表示"
         }
-        return model.snapshot.restingHeartRate == nil ? "直近14日の記録なし" : "直近14日の最新値"
+        guard let restingHeartRate = model.snapshot.restingHeartRate else { return "直近14日の記録なし" }
+        guard let baseline = AnalyticsEngine.dailyMeanMetricBaseline(from: model.snapshot.restingHeartRateSeries ?? [], endingAt: model.snapshot.generatedAt) else {
+            return "直近14日の最新値"
+        }
+        let delta = restingHeartRate - baseline
+        let sign = delta >= 0 ? "+" : ""
+        return "14日平均比 " + sign + delta.formatted(.number.precision(.fractionLength(0...1))) + " bpm"
     }
 
     private var baselineRecordCount: Int {

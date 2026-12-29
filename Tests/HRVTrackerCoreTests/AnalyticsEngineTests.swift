@@ -273,6 +273,24 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(count, 2)
     }
 
+    func testDailyMeanMetricBaselineAveragesDaysRatherThanRawSampleCount() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
+        let twoDaysAgo = calendar.date(byAdding: .day, value: -2, to: today)!
+        let series = [
+            MetricPoint(date: yesterday, value: 60),
+            MetricPoint(date: yesterday.addingTimeInterval(3_600), value: 62),
+            MetricPoint(date: twoDaysAgo, value: 50)
+        ]
+
+        let baseline = AnalyticsEngine.dailyMeanMetricBaseline(from: series, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(baseline ?? 0, 55.5, accuracy: 0.001)
+    }
+
     func testMeasurementConsistencyDetectsMixedMorningAndAllDayComparisons() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
