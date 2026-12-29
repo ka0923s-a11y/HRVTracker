@@ -57,6 +57,7 @@ struct RootView: View {
 
 struct MainTabView: View {
     @AppStorage(HRVAppCommand.mainTabSelectionKey) private var selectedTab = 0
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -80,5 +81,23 @@ struct MainTabView: View {
         .onOpenURL { url in
             selectedTab = HRVAppCommand.tabIndex(forURLHost: url.host)
         }
+        .onAppear {
+            applyPendingTabCommand()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            applyPendingTabCommand()
+        }
+    }
+
+    private func applyPendingTabCommand() {
+        let defaults = UserDefaults.standard
+        guard let token = defaults.string(forKey: HRVAppCommand.pendingMainTabSelectionTokenKey),
+              token != defaults.string(forKey: HRVAppCommand.handledMainTabSelectionTokenKey),
+              defaults.object(forKey: HRVAppCommand.pendingMainTabSelectionKey) != nil else { return }
+        let tab = defaults.integer(forKey: HRVAppCommand.pendingMainTabSelectionKey)
+        guard (0...HRVAppCommand.settingsTab).contains(tab) else { return }
+        selectedTab = tab
+        defaults.set(token, forKey: HRVAppCommand.handledMainTabSelectionTokenKey)
     }
 }

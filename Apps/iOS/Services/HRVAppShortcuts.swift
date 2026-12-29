@@ -4,6 +4,9 @@ import HRVTrackerCore
 
 enum HRVAppCommand {
     static let mainTabSelectionKey = "mainTabSelection"
+    static let pendingMainTabSelectionKey = "pendingMainTabSelection"
+    static let pendingMainTabSelectionTokenKey = "pendingMainTabSelectionToken"
+    static let handledMainTabSelectionTokenKey = "handledMainTabSelectionToken"
     static let todayTab = DeepLinkRouter.todayTab
     static let analyticsTab = DeepLinkRouter.analyticsTab
     static let trendsTab = DeepLinkRouter.trendsTab
@@ -13,6 +16,13 @@ enum HRVAppCommand {
     static func tabIndex(forURLHost host: String?) -> Int {
         DeepLinkRouter.tabIndex(forURLHost: host)
     }
+
+    static func requestTab(_ tab: Int) {
+        let defaults = UserDefaults.standard
+        defaults.set(tab, forKey: mainTabSelectionKey)
+        defaults.set(tab, forKey: pendingMainTabSelectionKey)
+        defaults.set(UUID().uuidString, forKey: pendingMainTabSelectionTokenKey)
+    }
 }
 
 struct OpenRecoveryDashboardIntent: AppIntent {
@@ -21,7 +31,7 @@ struct OpenRecoveryDashboardIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        UserDefaults.standard.set(HRVAppCommand.todayTab, forKey: HRVAppCommand.mainTabSelectionKey)
+        HRVAppCommand.requestTab(HRVAppCommand.todayTab)
         return .result()
     }
 }
@@ -33,7 +43,7 @@ struct OpenDetailedAnalyticsIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        UserDefaults.standard.set(HRVAppCommand.analyticsTab, forKey: HRVAppCommand.mainTabSelectionKey)
+        HRVAppCommand.requestTab(HRVAppCommand.analyticsTab)
         return .result()
     }
 }
@@ -44,7 +54,7 @@ struct OpenTrendsIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        UserDefaults.standard.set(HRVAppCommand.trendsTab, forKey: HRVAppCommand.mainTabSelectionKey)
+        HRVAppCommand.requestTab(HRVAppCommand.trendsTab)
         return .result()
     }
 }
@@ -55,7 +65,7 @@ struct OpenInsightsIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        UserDefaults.standard.set(HRVAppCommand.insightsTab, forKey: HRVAppCommand.mainTabSelectionKey)
+        HRVAppCommand.requestTab(HRVAppCommand.insightsTab)
         return .result()
     }
 }
@@ -67,7 +77,7 @@ struct OpenSettingsIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        UserDefaults.standard.set(HRVAppCommand.settingsTab, forKey: HRVAppCommand.mainTabSelectionKey)
+        HRVAppCommand.requestTab(HRVAppCommand.settingsTab)
         return .result()
     }
 }
