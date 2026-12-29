@@ -112,6 +112,12 @@ make build
 make test
 ```
 
+LinuxではAppleフレームワーク依存ターゲットを除外し、Core解析ロジックだけを次で検証できます。
+
+```sh
+swift test
+```
+
 注意: シミュレーターでは実際のApple Watch由来HRVを十分に再現できません。HealthKit実データ検証は実機iPhone + Apple Watchで行ってください。UI確認にはアプリ内の「デモデータで見る」を利用できます。デモ表示中は画面と共有CSV/レポートで実測値と区別できます。
 
 ## App Store提出前チェックリスト
