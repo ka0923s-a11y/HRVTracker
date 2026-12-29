@@ -233,6 +233,14 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(body.contains("古い数値を今日の状態と判断せず"))
     }
 
+    func testDeepLinkRouterMapsWidgetHostsToStableTabs() {
+        XCTAssertEqual(DeepLinkRouter.tabIndex(forURLHost: "analytics"), 1)
+        XCTAssertEqual(DeepLinkRouter.tabIndex(forURLHost: "trends"), 2)
+        XCTAssertEqual(DeepLinkRouter.tabIndex(forURLHost: "insights"), 3)
+        XCTAssertEqual(DeepLinkRouter.tabIndex(forURLHost: "today"), 0)
+        XCTAssertEqual(DeepLinkRouter.tabIndex(forURLHost: nil), 0)
+    }
+
     func testWeeklyComparisonComparesCurrentAndPreviousSevenDayMeans() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

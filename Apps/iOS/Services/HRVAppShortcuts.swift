@@ -1,20 +1,16 @@
 import AppIntents
 import Foundation
+import HRVTrackerCore
 
 enum HRVAppCommand {
     static let mainTabSelectionKey = "mainTabSelection"
-    static let todayTab = 0
-    static let analyticsTab = 1
-    static let trendsTab = 2
-    static let insightsTab = 3
+    static let todayTab = DeepLinkRouter.todayTab
+    static let analyticsTab = DeepLinkRouter.analyticsTab
+    static let trendsTab = DeepLinkRouter.trendsTab
+    static let insightsTab = DeepLinkRouter.insightsTab
 
     static func tabIndex(forURLHost host: String?) -> Int {
-        switch host {
-        case "analytics": return analyticsTab
-        case "trends": return trendsTab
-        case "insights": return insightsTab
-        default: return todayTab
-        }
+        DeepLinkRouter.tabIndex(forURLHost: host)
     }
 }
 
