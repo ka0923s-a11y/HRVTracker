@@ -8,6 +8,35 @@ private extension HRVWidgetEntry {
         guard let date = snapshot.analysis.latestDate else { return false }
         return Date().timeIntervalSince(date) > 36 * 3_600
     }
+
+    var unavailableMetricNames: [String] {
+        (snapshot.unavailableMetrics ?? []).map(\.displayName)
+    }
+}
+
+private struct WidgetDataStatusNote: View {
+    let entry: HRVWidgetEntry
+
+    var body: some View {
+        if entry.latestMeasurementIsStale || !entry.unavailableMetricNames.isEmpty {
+            Label(statusText, systemImage: "exclamationmark.circle.fill")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(HRVTheme.amber)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .accessibilityElement(children: .combine)
+        }
+    }
+
+    private var statusText: String {
+        if entry.latestMeasurementIsStale && !entry.unavailableMetricNames.isEmpty {
+            return "記録が古い可能性・一部前回値"
+        }
+        if entry.latestMeasurementIsStale {
+            return "記録が古い可能性"
+        }
+        return "一部前回値"
+    }
 }
 
 struct Sparkline: View {
@@ -32,6 +61,14 @@ struct Sparkline: View {
             }
             .stroke(tint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("HRV推移グラフ")
+        .accessibilityValue(accessibilityValue)
+    }
+
+    private var accessibilityValue: String {
+        guard let latest = values.last else { return "データなし" }
+        return "最新値" + latest.formatted(.number.precision(.fractionLength(0))) + "ミリ秒"
     }
 
     private var normalizedValues: [CGFloat] {
@@ -108,6 +145,7 @@ struct BaselineWidgetView: View {
             }
             Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 14).map(\.preferredMean), tint: HRVTheme.cyan)
                 .frame(height: 42)
+            WidgetDataStatusNote(entry: entry)
         }
         .widgetURL(URL(string: "hrvtracker://analytics"))
     }
@@ -152,6 +190,7 @@ struct DetailWidgetView: View {
             }
             Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30).map(\.preferredMean), tint: HRVTheme.mint)
                 .frame(height: 56)
+            WidgetDataStatusNote(entry: entry)
             if let insight = entry.snapshot.insights.first {
                 Text(insight.title)
                     .font(.caption.weight(.semibold))
@@ -187,6 +226,7 @@ struct WellnessWidgetView: View {
                 WellnessMetric(icon: "figure.run", title: "運動/7日", value: entry.snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + "分" } ?? "—", tint: HRVTheme.cyan)
                 WellnessMetric(icon: "checkmark.shield.fill", title: "信頼性", value: HRVFormatting.percent(entry.snapshot.analysis.dataQualityScore, signed: false), tint: HRVTheme.mint)
             }
+            WidgetDataStatusNote(entry: entry)
         }
         .widgetURL(URL(string: "hrvtracker://analytics"))
     }
@@ -237,8 +277,9 @@ struct LockScreenWidgetView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("回復 \(recoveryText)")
                     .font(.headline)
-                Text("HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
+                Text(entry.latestMeasurementIsStale ? "記録が古い可能性" : "HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
                     .font(.caption)
+                    .foregroundStyle(entry.latestMeasurementIsStale ? HRVTheme.amber : Color.primary)
                 Text("28日差 \(HRVFormatting.percent(entry.snapshot.analysis.deltaPercent))")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
