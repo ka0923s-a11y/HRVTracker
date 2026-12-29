@@ -127,7 +127,11 @@ struct HRVValueComplicationView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .accessoryInline:
-            Text("HRV \(hrvText)")
+            if entry.latestMeasurementIsStale {
+                Text("古い可能性・HRV \(hrvText)")
+            } else {
+                Text("HRV \(hrvText)")
+            }
         case .accessoryCorner:
             Text(HRVFormatting.score(entry.snapshot.analysis.latestMilliseconds))
                 .widgetLabel("HRV ミリ秒")
