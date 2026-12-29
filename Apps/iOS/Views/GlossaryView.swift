@@ -28,11 +28,11 @@ struct GlossaryView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.mint)
     }
 
     private var basicsSection: some View {
-        GlossarySection(title: "基本の用語", icon: "book.fill") {
+        GlossarySection(title: "基本の用語", icon: "book.fill", tint: HRVTheme.mint) {
             GlossaryTermRow(
                 title: "HRV（SDNN）",
                 detail: "心拍間隔のばらつきをミリ秒で表した指標です。一般に自律神経の柔軟さと関係しますが、単独で病気や体力を断定できません。",
@@ -67,7 +67,7 @@ struct GlossaryView: View {
     }
 
     private var interpretationSection: some View {
-        GlossarySection(title: "グラフと統計の読み方", icon: "chart.xyaxis.line") {
+        GlossarySection(title: "グラフと統計の読み方", icon: "chart.xyaxis.line", tint: HRVTheme.cyan) {
             GlossaryTermRow(
                 title: "14日の傾き",
                 detail: "2週間の平均的な変化量です。未来を予測するものではなく、継続的に上がっているか下がっているかを見るための補助線です。",
@@ -83,13 +83,13 @@ struct GlossaryView: View {
             GlossaryTermRow(
                 title: "睡眠リズムのばらつき",
                 detail: "直近7夜の就寝時刻または睡眠時間がどれだけ動くかです。就寝90分・睡眠時間1.5時間以上のばらつきは生活リズムの波としてHRVとあわせて確認します。",
-                icon: "bed.double.circle.fill",
+                icon: "bed.double.fill",
                 tint: HRVTheme.violet
             )
             GlossaryTermRow(
                 title: "相関係数",
                 detail: "2つの指標が同じ方向に動く傾向です。因果関係ではないため、睡眠とHRVに相関があっても睡眠だけが原因とは限りません。",
-                icon: "link.circle.fill",
+                icon: "link",
                 tint: HRVTheme.violet
             )
             GlossaryTermRow(
@@ -124,22 +124,24 @@ struct GlossaryView: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(HRVTheme.amber)
         }
-        .premiumCard()
+        .premiumCard(accent: HRVTheme.rose)
     }
 }
 
 private struct GlossarySection<Content: View>: View {
     let title: String
     let icon: String
+    let tint: Color
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Label(title, systemImage: icon)
                 .font(.headline)
+                .foregroundStyle(tint)
             content
         }
-        .premiumCard()
+        .premiumCard(accent: tint)
     }
 }
 
@@ -151,10 +153,7 @@ private struct GlossaryTermRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon)
-                .foregroundStyle(tint)
-                .frame(width: 30, height: 30)
-                .background(tint.opacity(0.13), in: Circle())
+            PremiumIconBadge(systemImage: icon, tint: tint, size: 30)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
