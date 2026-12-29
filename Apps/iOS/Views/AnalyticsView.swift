@@ -1,4 +1,5 @@
 import SwiftUI
+import Foundation
 import Charts
 import HRVTrackerCore
 import HRVTrackerUI
@@ -8,6 +9,8 @@ struct AnalyticsView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        let measurementSourceInfo = measurementSourceSummaryInfo
+        let latestMeasurementSamples = latestMeasurements
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
@@ -26,6 +29,15 @@ struct AnalyticsView: View {
                     if analysis.hasData {
                         scoreBreakdownSection
                         measurementConsistencySection
+                        if !measurementTimeDistribution.isEmpty {
+                            measurementTimingSection
+                        }
+                        if !measurementSourceInfo.sources.isEmpty {
+                            measurementSourceSection(sources: measurementSourceInfo.sources, duplicatedNames: measurementSourceInfo.duplicatedNames)
+                        }
+                        if !latestMeasurementSamples.isEmpty {
+                            measurementTimelineSection(samples: latestMeasurementSamples, ambiguousSourceIdentifiers: measurementSourceInfo.ambiguousIdentifiers)
+                        }
                     }
                     dataQualitySection
                     sleepHistorySection
@@ -53,11 +65,51 @@ struct AnalyticsView: View {
         AnalyticsEngine.measurementConsistency(daily: model.snapshot.daily, withinDays: 14)
     }
 
+    private var latestMeasurements: [HRVSample] {
+        AnalyticsEngine.latestSamples(model.snapshot.samples ?? [], count: 8)
+    }
+
+    private var aggregationTimeZone: TimeZone {
+        model.snapshot.aggregationTimeZoneIdentifier.flatMap(TimeZone.init(identifier:)) ?? .current
+    }
+
+    private var measurementTimeDistribution: [MeasurementTimeBucket] {
+        var calendar = Calendar.current
+        calendar.timeZone = aggregationTimeZone
+        return AnalyticsEngine.measurementTimeDistribution(samples: model.snapshot.samples ?? [], calendar: calendar)
+    }
+
+    private var measurementSourceSummaryInfo: (sources: [MeasurementSourceSummary], duplicatedNames: Set<String>, ambiguousIdentifiers: Set<String>) {
+        let samples = model.snapshot.samples ?? []
+        let sources = AnalyticsEngine.measurementSourceDistribution(samples: samples)
+        var counts: [String: Int] = [:]
+        for source in sources {
+            counts[source.sourceName, default: 0] += 1
+        }
+        return (
+            sources,
+            Set(counts.filter { $0.value > 1 }.map(\.key)),
+            AnalyticsEngine.ambiguousMeasurementSourceIdentifiers(samples: samples)
+        )
+    }
+
+    private func measurementSourceNeedsDisambiguation(_ sample: HRVSample, ambiguousIdentifiers: Set<String>) -> Bool {
+        guard let identifier = sample.sourceIdentifier?.trimmingCharacters(in: .whitespacesAndNewlines), !identifier.isEmpty else { return false }
+        return ambiguousIdentifiers.contains(identifier)
+    }
+
+    private var baselineMaturity: BaselineMaturity {
+        AnalyticsEngine.baselineMaturity(daily: model.snapshot.daily, endingAt: model.snapshot.generatedAt)
+    }
+
     private var baselineSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label("いつもとの差", systemImage: "chart.bar.fill")
                 .font(.headline)
                 .foregroundStyle(HRVTheme.cyan)
+            BaselineMaturityCard(maturity: baselineMaturity, compact: true)
+                .padding(10)
+                .background(HRVTheme.cyan.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             BaselineRow(title: "7日", value: analysis.baseline7, comparison: model.snapshot.daily.last?.preferredMean, tint: HRVTheme.cyan)
             BaselineRow(title: "28日", value: analysis.baseline28, comparison: model.snapshot.daily.last?.preferredMean, tint: HRVTheme.mint)
             BaselineRow(title: "90日", value: analysis.baseline90, comparison: model.snapshot.daily.last?.preferredMean, tint: HRVTheme.violet)
@@ -172,6 +224,76 @@ struct AnalyticsView: View {
         .premiumCard(accent: HRVTheme.amber)
     }
 
+    private var measurementTimingSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("測定時間帯の傾向", systemImage: "clock.fill")
+                .font(.headline)
+                .foregroundStyle(HRVTheme.cyan)
+            Text("取得期間内の個別測定を時間帯別に集計しています。午前帯は日ごとの比較で優先される時間帯です。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(measurementTimeDistribution) { bucket in
+                MeasurementTimeBucketRow(bucket: bucket)
+            }
+            Text("HRVは睡眠や体内時計の影響で時間帯ごとに変わります。夜と午前の平均差だけで回復の良し悪しを判断しないでください。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .premiumCard(accent: HRVTheme.cyan)
+    }
+
+    private func measurementSourceSection(sources: [MeasurementSourceSummary], duplicatedNames: Set<String>) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("測定の提供元", systemImage: "applewatch")
+                .font(.headline)
+                .foregroundStyle(HRVTheme.mint)
+            Text("HealthKitへ記録したアプリやデバイスごとの件数・割合・平均HRVです。提供元が変わると測定条件も変わることがあります。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(sources) { source in
+                MeasurementSourceRow(source: source, showsIdentifier: duplicatedNames.contains(source.sourceName))
+            }
+            Text("平均差は測定条件や記録タイミングの違いを含みます。提供元ごとの数値だけで回復の良し悪しを判断しないでください。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .premiumCard(accent: HRVTheme.mint)
+    }
+
+    private func measurementTimelineSection(samples: [HRVSample], ambiguousSourceIdentifiers: Set<String>) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("最近の個別測定", systemImage: "list.bullet.rectangle")
+                .font(.headline)
+                .foregroundStyle(HRVTheme.violet)
+            Text("新しい順に最大8件です。午前4〜10時の測定は日ごとの比較で優先され、それ以外の時刻は測定条件の違いとして解釈してください。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 0) {
+                ForEach(samples.indices, id: \.self) { index in
+                    MeasurementSampleRow(
+                        sample: samples[index],
+                        timeZone: aggregationTimeZone,
+                        showsIdentifier: measurementSourceNeedsDisambiguation(samples[index], ambiguousIdentifiers: ambiguousSourceIdentifiers)
+                    )
+                    if index < samples.count - 1 {
+                        Divider()
+                            .padding(.leading, 42)
+                    }
+                }
+            }
+            Text("すべての個別測定は測定CSVで確認できます。CSVには正確な記録時刻と提供元が含まれます。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .premiumCard(accent: HRVTheme.violet)
+    }
+
     private var coverageText: String {
         guard let coverage = measurementConsistency.morningCoverage else { return "" }
         return "・" + HRVFormatting.percent(coverage * 100, signed: false)
@@ -207,7 +329,10 @@ struct AnalyticsView: View {
 
     private var measurementConditionNote: String {
         if measurementConsistency.recordedDayCount == 0 {
-            return "直近14日の記録がないため、測定条件がそろっているかを判定できません。記録が増えると自動で判定します。"
+            if model.snapshot.daily.isEmpty {
+                return "直近14日の記録がないため、測定条件がそろっているかを判定できません。記録が増えると自動で判定します。"
+            }
+            return "直近14日の記録がないため、最近の測定条件がそろっているかは判定できません。最新値の比較方法は保存済みの記録から表示しています。"
         }
         if measurementConsistency.recordedDayCount == 1 {
             return "直近14日の記録が1日だけのため、日ごとの比較条件はまだ判定できません。数日分そろうまで短期的な差は参考程度にしてください。"
@@ -392,28 +517,42 @@ struct AnalyticsView: View {
     }
 
     private var exportSection: some View {
-        HStack(spacing: 10) {
-            ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
-                Label("CSV", systemImage: "tablecells")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(HRVTheme.onAccent)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(HRVTheme.accentGradient(for: HRVTheme.mint), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                    .shadow(color: HRVTheme.mint.opacity(0.20), radius: 10, x: 0, y: 5)
+        VStack(alignment: .leading, spacing: 9) {
+            LazyVGrid(columns: exportColumns, spacing: 10) {
+                ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
+                    ExportButtonLabel(title: "日別CSV", systemImage: "tablecells", tint: HRVTheme.mint)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("日単位に集計したHRVをCSVファイルで共有します")
+                if hasMeasurementSamples {
+                    ShareLink(item: ExportService.measurementCSVFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
+                        ExportButtonLabel(title: "測定CSV", systemImage: "list.bullet.rectangle", tint: HRVTheme.violet)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("個別HRV測定の正確な記録時刻をCSVファイルで共有します")
+                }
+                ShareLink(item: ExportService.markdownReportFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
+                    ExportButtonLabel(title: "レポート", systemImage: "doc.richtext", tint: HRVTheme.cyan)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("解釈と注意を含む詳細レポートを共有します")
             }
-            .buttonStyle(.plain)
-            ShareLink(item: ExportService.markdownReportFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
-                Label("レポート", systemImage: "doc.richtext")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(HRVTheme.onAccent)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(HRVTheme.accentGradient(for: HRVTheme.cyan), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                    .shadow(color: HRVTheme.cyan.opacity(0.20), radius: 10, x: 0, y: 5)
-            }
-            .buttonStyle(.plain)
+            Text("測定CSVには個別HRVの正確な記録時刻・提供元・提供元識別子が含まれます。共有先での保管に注意してください。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private var exportColumns: [GridItem] {
+        if dynamicTypeSize >= .xLarge {
+            return [GridItem(.flexible(), spacing: 10)]
+        }
+        return [GridItem(.adaptive(minimum: 100), spacing: 10)]
+    }
+
+    private var hasMeasurementSamples: Bool {
+        model.snapshot.samples?.isEmpty == false
     }
 
     private var methodologySection: some View {
@@ -490,6 +629,261 @@ struct AnalyticsView: View {
     }
 }
 
+
+private struct MeasurementTimeBucketRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let bucket: MeasurementTimeBucket
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if dynamicTypeSize >= .xLarge {
+                verticalTextLayout
+            } else {
+                horizontalTextLayout
+            }
+            ProgressView(value: bucket.ratio)
+                .tint(tint)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var horizontalTextLayout: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            titleGroup
+            Spacer(minLength: 6)
+            Text("\(bucket.sampleCount)件")
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .foregroundStyle(tint)
+            Text(HRVFormatting.percent(bucket.ratio * 100, signed: false))
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+            Text("平均 " + HRVFormatting.milliseconds(bucket.mean))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+    }
+
+    private var verticalTextLayout: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            titleGroup
+            Text("\(bucket.sampleCount)件・" + HRVFormatting.percent(bucket.ratio * 100, signed: false) + "・平均 " + HRVFormatting.milliseconds(bucket.mean))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var titleGroup: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(bucket.title)
+                .font(.caption.weight(.bold))
+            Text(bucket.rangeDescription)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var tint: Color {
+        switch bucket.title {
+        case "深夜": return HRVTheme.cyan
+        case "午前帯": return HRVTheme.amber
+        case "日中": return HRVTheme.mint
+        default: return HRVTheme.violet
+        }
+    }
+}
+
+private struct MeasurementSourceRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let source: MeasurementSourceSummary
+    let showsIdentifier: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if dynamicTypeSize >= .xLarge {
+                verticalTextLayout
+            } else {
+                horizontalTextLayout
+            }
+            ProgressView(value: source.ratio)
+                .tint(HRVTheme.mint)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var horizontalTextLayout: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            titleGroup
+            Spacer(minLength: 6)
+            Text("\(source.sampleCount)件")
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .foregroundStyle(HRVTheme.mint)
+            Text(HRVFormatting.percent(source.ratio * 100, signed: false))
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+            Text("平均 " + HRVFormatting.milliseconds(source.mean))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+    }
+
+    private var verticalTextLayout: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            titleGroup
+            Text("\(source.sampleCount)件・" + HRVFormatting.percent(source.ratio * 100, signed: false) + "・平均 " + HRVFormatting.milliseconds(source.mean))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var identifierText: String {
+        guard showsIdentifier, let sourceIdentifier = source.sourceIdentifier else { return "" }
+        return "・ID " + sourceIdentifier
+    }
+
+    private var titleGroup: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(source.sourceName)
+                .font(.caption.weight(.bold))
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
+            Text("最新 " + HRVFormatting.compactDate(source.latestAt) + identifierText)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+private struct MeasurementSampleRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let sample: HRVSample
+    let timeZone: TimeZone
+    let showsIdentifier: Bool
+
+    var body: some View {
+        if dynamicTypeSize >= .xLarge {
+            verticalLayout
+        } else {
+            horizontalLayout
+        }
+    }
+
+    private var horizontalLayout: some View {
+        HStack(alignment: .center, spacing: 10) {
+            icon
+            VStack(alignment: .leading, spacing: 2) {
+                Text(preciseMeasurementDateText)
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                Text(sourceText)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            Spacer(minLength: 6)
+            if isMorningMeasurement {
+                morningBadge
+            }
+            Text(HRVFormatting.milliseconds(sample.milliseconds))
+                .font(.subheadline.monospacedDigit().weight(.bold))
+                .foregroundStyle(HRVTheme.violet)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var verticalLayout: some View {
+        HStack(alignment: .top, spacing: 10) {
+            icon
+            VStack(alignment: .leading, spacing: 5) {
+                Text(preciseMeasurementDateText)
+                    .font(.caption.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(sourceText)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 8) {
+                    if isMorningMeasurement {
+                        morningBadge
+                    }
+                    Text(HRVFormatting.milliseconds(sample.milliseconds))
+                        .font(.subheadline.monospacedDigit().weight(.bold))
+                        .foregroundStyle(HRVTheme.violet)
+                }
+            }
+        }
+        .padding(.vertical, 9)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var icon: some View {
+        Image(systemName: isMorningMeasurement ? "sunrise.fill" : "clock.fill")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(isMorningMeasurement ? HRVTheme.amber : HRVTheme.violet)
+            .frame(width: 28, height: 28)
+            .background((isMorningMeasurement ? HRVTheme.amber : HRVTheme.violet).opacity(0.13), in: Circle())
+    }
+
+    private var morningBadge: some View {
+        Text("午前")
+            .font(.caption2.weight(.bold))
+            .foregroundStyle(HRVTheme.amber)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(HRVTheme.amber.opacity(0.13), in: Capsule())
+    }
+
+    private var isMorningMeasurement: Bool {
+        var calendar = Calendar.current
+        calendar.timeZone = timeZone
+        return (4...10).contains(calendar.component(.hour, from: sample.date))
+    }
+
+    private var preciseMeasurementDateText: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ja_JP")
+        formatter.timeZone = timeZone
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .medium
+        return formatter.string(from: sample.date)
+    }
+
+    private var sourceText: String {
+        let trimmedName = sample.sourceName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let baseName = trimmedName.isEmpty ? "不明な提供元" : trimmedName
+        guard showsIdentifier, let sourceIdentifier = sample.sourceIdentifier else { return baseName }
+        return baseName + "・ID " + sourceIdentifier
+    }
+}
+
+private struct ExportButtonLabel: View {
+    let title: String
+    let systemImage: String
+    let tint: Color
+
+    var body: some View {
+        Label(title, systemImage: systemImage)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(HRVTheme.onAccent)
+            .lineLimit(1)
+            .minimumScaleFactor(0.78)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(HRVTheme.accentGradient(for: tint), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .shadow(color: tint.opacity(0.20), radius: 10, x: 0, y: 5)
+    }
+}
 
 private struct MethodologyRow: View {
     let title: String

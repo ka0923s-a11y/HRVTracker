@@ -250,6 +250,17 @@ ios_source_text = "\n".join(path.read_text() for path in (ROOT / "Apps/iOS").rgl
 if "forKey: HRVAppCommand.mainTabSelectionKey" in ios_source_text or "forKey: DeepLinkRouter.mainTabSelectionKey" in ios_source_text:
     fail("iOS must request tab navigation through DeepLinkRouter.requestTab instead of writing mainTabSelection directly")
 
+# Memory-constrained widget, complication, Watch, and background-refresh surfaces must not
+# decode measurement-level samples they never display.
+for source_dir in ["Extensions", "Apps/watchOS"]:
+    for swift_file in (ROOT / source_dir).rglob("*.swift"):
+        text = swift_file.read_text()
+        if "SnapshotStore().load()" in text or "snapshotStore.load()" in text:
+            fail(f"{swift_file.relative_to(ROOT)} must use loadDisplaySnapshot instead of decoding measurement-level samples")
+background_refresh_source = (ROOT / "Apps/iOS/Services/BackgroundRefreshManager.swift").read_text()
+if "SnapshotStore().load()" in background_refresh_source:
+    fail("BackgroundRefreshManager must use loadDisplaySnapshot for fallback comparisons")
+
 # Regression guard for the file export API: notification privacy options must not be
 # passed into export creation, which only accepts snapshot/isDemoData.
 for swift_file in (ROOT / "Apps/iOS").rglob("*.swift"):

@@ -28,6 +28,25 @@ struct WatchDetailView: View {
                 }
                 .compactCard(padding: 10, accent: qualityColor)
 
+                BaselineMaturityCard(maturity: baselineMaturity, compact: true)
+                    .compactCard(padding: 10, accent: HRVTheme.cyan)
+
+                if model.snapshot.analysis.hasData {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Label("測定条件", systemImage: "clock.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(HRVTheme.amber)
+                        DetailLine(title: "午前比較", value: morningCoverageText)
+                        DetailLine(title: "最新値", value: latestMeasurementMode)
+                        Text("比較は午前4〜10時の記録を優先します。時間帯がそろうほど短期的な差を読み違えにくくなります。")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .compactCard(padding: 10, accent: HRVTheme.amber)
+                }
+
                 if !unavailableMetricNames.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         Label("一部の指標は前回値", systemImage: "arrow.triangle.2.circlepath.circle.fill")
@@ -86,6 +105,24 @@ struct WatchDetailView: View {
 
     private var unavailableMetricNames: [String] {
         (model.snapshot.unavailableMetrics ?? []).map(\.displayName)
+    }
+
+    private var baselineMaturity: BaselineMaturity {
+        AnalyticsEngine.baselineMaturity(daily: model.snapshot.daily, endingAt: model.snapshot.generatedAt)
+    }
+
+    private var measurementConsistency: MeasurementConsistency {
+        AnalyticsEngine.measurementConsistency(daily: model.snapshot.daily, withinDays: 14, endingAt: model.snapshot.generatedAt)
+    }
+
+    private var morningCoverageText: String {
+        let coverage = measurementConsistency.morningCoverage.map { "・" + HRVFormatting.percent($0 * 100, signed: false) } ?? ""
+        return "\(measurementConsistency.morningDayCount)/\(measurementConsistency.recordedDayCount)日" + coverage
+    }
+
+    private var latestMeasurementMode: String {
+        guard let usesMorning = measurementConsistency.latestUsesMorningMeasurement else { return "—" }
+        return usesMorning ? "午前優先" : "全日平均"
     }
 
     private var latestSleepRecordEnd: Date? {

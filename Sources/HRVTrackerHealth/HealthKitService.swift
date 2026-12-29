@@ -81,7 +81,8 @@ public actor HealthKitService: HealthDataServicing {
                 id: quantity.uuid,
                 date: quantity.startDate,
                 milliseconds: quantity.quantity.doubleValue(for: unit),
-                sourceName: quantity.sourceRevision.source.name
+                sourceName: quantity.sourceRevision.source.name,
+                sourceIdentifier: quantity.sourceRevision.source.bundleIdentifier
             )
         }
     }

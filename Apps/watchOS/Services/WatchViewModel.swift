@@ -26,11 +26,11 @@ final class WatchViewModel: ObservableObject {
     init(service: any HealthDataServicing = HealthKitService(), snapshotStore: SnapshotStore = SnapshotStore()) {
         self.service = service
         self.snapshotStore = snapshotStore
-        self.snapshot = snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: [])
+        self.snapshot = snapshotStore.loadDisplaySnapshot() ?? AnalyticsEngine.makeSnapshot(samples: [])
     }
 
     func loadCachedSnapshot() {
-        if let cached = snapshotStore.load(), cached.generatedAt > snapshot.generatedAt {
+        if let cached = snapshotStore.loadDisplaySnapshot(), cached.generatedAt > snapshot.generatedAt {
             snapshot = cached
         }
     }

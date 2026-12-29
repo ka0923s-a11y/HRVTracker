@@ -46,6 +46,12 @@ struct GlossaryView: View {
                 tint: HRVTheme.cyan
             )
             GlossaryTermRow(
+                title: "ベースライン成熟度",
+                detail: "比較に使える完了日が28日分そろうまでの進み具合です。公平さを保つため、記録中の今日はベースラインへ含めません。日数が少ないほどスコアは暫定的です。",
+                icon: "calendar.badge.clock",
+                tint: HRVTheme.cyan
+            )
+            GlossaryTermRow(
                 title: "回復スコア",
                 detail: "ベースライン差、通常との差、14日の傾き、ばらつきを0〜100にまとめた目安です。高いほど回復している可能性を示しますが、医療評価ではありません。",
                 icon: "speedometer",
@@ -96,6 +102,18 @@ struct GlossaryView: View {
                 title: "測定条件",
                 detail: "HRVは睡眠中・起床直後・運動後で変わります。Apple Watchは静止時に自動記録し、純正マインドフルネスの呼吸セッションでも測定します。同じ時間帯の記録が増えるほど比較が安定します。",
                 icon: "clock.fill",
+                tint: HRVTheme.mint
+            )
+            GlossaryTermRow(
+                title: "測定時間帯の傾向",
+                detail: "個別測定が深夜・午前帯・日中・夜のどこに集まっているかを示します。時間帯ごとの平均差は体内時計の影響を受けるため、回復の良し悪しではなく測定条件として読みます。",
+                icon: "clock.arrow.circlepath",
+                tint: HRVTheme.cyan
+            )
+            GlossaryTermRow(
+                title: "測定の提供元",
+                detail: "HealthKitへHRVを記録したアプリやデバイスごとの件数・割合・平均です。提供元や記録方法が変わると測定条件も変わることがあるため、平均差だけで回復状態を判断しません。",
+                icon: "applewatch",
                 tint: HRVTheme.mint
             )
         }

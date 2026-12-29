@@ -53,10 +53,11 @@ struct WatchDashboardView: View {
                             .multilineTextAlignment(.center)
                     }
                 }
-                if model.snapshot.analysis.hasData && baselineRecordCount < 28 {
-                    Text("\(baselineRecordCount)/28日・暫定")
+                if model.snapshot.analysis.hasData && !baselineMaturity.isComplete {
+                    Text("\(baselineMaturity.countText)・\(baselineMaturity.stage.displayName)")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(HRVTheme.cyan)
+                        .multilineTextAlignment(.center)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 4)
                         .background(HRVTheme.cyan.opacity(0.14), in: Capsule())
@@ -99,8 +100,8 @@ struct WatchDashboardView: View {
         WatchPill(title: "安静時", value: model.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " 拍/分" } ?? "—")
     }
 
-    private var baselineRecordCount: Int {
-        AnalyticsEngine.baselineRecordCount(daily: model.snapshot.daily, endingAt: model.snapshot.generatedAt)
+    private var baselineMaturity: BaselineMaturity {
+        AnalyticsEngine.baselineMaturity(daily: model.snapshot.daily, endingAt: model.snapshot.generatedAt)
     }
 
     private var latestMeasurementIsStale: Bool {

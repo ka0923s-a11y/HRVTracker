@@ -151,6 +151,72 @@ public enum AnalyticsEngine {
         return trailingValues(from: daily, days: days, endingBefore: endDay, calendar: calendar).count
     }
 
+    private static func projectedBaselineCompletionDays(daily: [DailyHRV], targetDays: Int, endingAt referenceDate: Date, calendar: Calendar) -> Int {
+        let today = calendar.startOfDay(for: referenceDate)
+        let recordedDays = Set(daily.map { calendar.startOfDay(for: $0.date) })
+        for offset in 1...targetDays {
+            guard let futureReference = calendar.date(byAdding: .day, value: offset, to: today),
+                  let unnormalizedWindowStart = calendar.date(byAdding: .day, value: -targetDays, to: futureReference) else { continue }
+            let endDay = calendar.startOfDay(for: futureReference)
+            var day = calendar.startOfDay(for: unnormalizedWindowStart)
+            var projectedCount = 0
+            while day < endDay {
+                let assumedFutureRecord = day >= today && day < endDay
+                if recordedDays.contains(day) || assumedFutureRecord {
+                    projectedCount += 1
+                }
+                guard let nextDay = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+                day = calendar.startOfDay(for: nextDay)
+            }
+            if projectedCount >= targetDays {
+                return offset
+            }
+        }
+        return targetDays
+    }
+
+    public static func baselineMaturity(daily: [DailyHRV], targetDays: Int = 28, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> BaselineMaturity {
+        let target = max(1, targetDays)
+        let count = min(baselineRecordCount(daily: daily, days: target, endingAt: referenceDate, calendar: calendar), target)
+        let remaining = count >= target ? 0 : projectedBaselineCompletionDays(daily: daily, targetDays: target, endingAt: referenceDate, calendar: calendar)
+        let stage: BaselineMaturityStage
+        let detail: String
+        let nextAction: String
+        if count == 0 {
+            stage = .starting
+            let hasRecordedToday = daily.contains { calendar.isDate($0.date, inSameDayAs: referenceDate) }
+            detail = hasRecordedToday
+                ? "今日の記録は比較の公平さを保つため、完了した日になるまでベースラインへ含めません。まずは同じ条件で記録を続けることが大切です。"
+                : "まだ比較用の記録がありません。最初の数日はスコアよりも、同じ条件で記録を集めることが大切です。"
+            nextAction = "Apple Watchを装着して眠るか、純正マインドフルネスAppの呼吸セッションでHRVを記録してください。"
+        } else if count < 7 {
+            stage = .firstWeek
+            detail = "記録を集め始めています。この時期の差は測定時間や体調の影響を強く受けるため、傾向の断定はまだ避けます。"
+            nextAction = "睡眠中または起床直後など、同じ時間帯の記録を増やしてください。"
+        } else if count < 14 {
+            stage = .earlyComparison
+            detail = "短期のいつもの水準が見え始めています。ただし28日分そろうまでは、週末・疲労・季節差を十分に反映しません。"
+            nextAction = "現在の記録習慣を続け、午前帯の記録を優先してください。"
+        } else if count < target {
+            stage = .strengthening
+            detail = "ベースラインの精度が高まっています。今日以降も毎日記録できれば、最短残り\(remaining)日で28日分の個人比較がそろいます。"
+            nextAction = "欠測日を減らし、測定時間帯をそろえて残りの記録を集めてください。"
+        } else {
+            stage = .established
+            detail = "28日分の個人ベースラインがそろいました。以降は直近の完了した日へ自動更新され、いつもの自分との比較が安定します。"
+            nextAction = "数値の上下は睡眠・運動・測定条件とあわせて確認し、体感を優先してください。"
+        }
+        return BaselineMaturity(
+            completedDayCount: count,
+            targetDayCount: target,
+            progress: min(1, Double(count) / Double(target)),
+            stage: stage,
+            daysRemaining: remaining,
+            detail: detail,
+            nextAction: nextAction
+        )
+    }
+
 
     public static func dailyMeanMetricBaseline(from series: [MetricPoint], days: Int = 14, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> Double? {
         let endDay = calendar.startOfDay(for: referenceDate)
@@ -222,6 +288,108 @@ public enum AnalyticsEngine {
         return Statistics.mean(baselineNights.suffix(count).map(\.hours))
     }
 
+    public static func measurementTimeDistribution(samples: [HRVSample], calendar: Calendar = .current) -> [MeasurementTimeBucket] {
+        let validSamples = samples.filter { $0.milliseconds.isFinite && $0.milliseconds > 0 }
+        guard !validSamples.isEmpty else { return [] }
+        let definitions = [
+            (title: "深夜", rangeDescription: "0〜3時", startHour: 0, endHour: 3),
+            (title: "午前帯", rangeDescription: "4〜10時", startHour: 4, endHour: 10),
+            (title: "日中", rangeDescription: "11〜17時", startHour: 11, endHour: 17),
+            (title: "夜", rangeDescription: "18〜23時", startHour: 18, endHour: 23)
+        ]
+        return definitions.map { definition in
+            let values = validSamples.filter { sample in
+                let hour = calendar.component(.hour, from: sample.date)
+                return (definition.startHour...definition.endHour).contains(hour)
+            }.map(\.milliseconds)
+            return MeasurementTimeBucket(
+                title: definition.title,
+                rangeDescription: definition.rangeDescription,
+                startHour: definition.startHour,
+                endHour: definition.endHour,
+                sampleCount: values.count,
+                ratio: Double(values.count) / Double(validSamples.count),
+                mean: Statistics.mean(values)
+            )
+        }
+    }
+
+    /// Returns the newest valid samples in deterministic date order without sorting the full measurement history.
+    public static func latestSamples(_ samples: [HRVSample], count: Int) -> [HRVSample] {
+        guard count > 0 else { return [] }
+        var latest: [HRVSample] = []
+        latest.reserveCapacity(count + 1)
+        for sample in samples where sample.milliseconds.isFinite && sample.milliseconds > 0 {
+            let insertionIndex = latest.firstIndex { existing in
+                if sample.date != existing.date { return sample.date > existing.date }
+                return sample.id.uuidString > existing.id.uuidString
+            } ?? latest.count
+            guard insertionIndex < count else { continue }
+            latest.insert(sample, at: insertionIndex)
+            if latest.count > count {
+                latest.removeLast()
+            }
+        }
+        return latest
+    }
+
+    public static func ambiguousMeasurementSourceIdentifiers(samples: [HRVSample]) -> Set<String> {
+        var identitiesByName: [String: Set<String>] = [:]
+        for sample in samples where sample.milliseconds.isFinite && sample.milliseconds > 0 {
+            let trimmedName = sample.sourceName.trimmingCharacters(in: .whitespacesAndNewlines)
+            let sourceName = trimmedName.isEmpty ? "不明な提供元" : trimmedName
+            let trimmedIdentifier = sample.sourceIdentifier?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let sourceIdentifier = trimmedIdentifier?.isEmpty == false ? trimmedIdentifier! : ""
+            identitiesByName[sourceName, default: []].insert(sourceIdentifier)
+        }
+        var ambiguousIdentifiers = Set<String>()
+        for identities in identitiesByName.values where identities.count > 1 {
+            for identifier in identities where !identifier.isEmpty {
+                ambiguousIdentifiers.insert(identifier)
+            }
+        }
+        return ambiguousIdentifiers
+    }
+
+    public static func measurementSourceDistribution(samples: [HRVSample]) -> [MeasurementSourceSummary] {
+        let validSamples = samples.filter { $0.milliseconds.isFinite && $0.milliseconds > 0 }
+        guard !validSamples.isEmpty else { return [] }
+        var grouped: [String: (identifier: String?, count: Int, total: Double, latestAt: Date, latestName: String)] = [:]
+        for sample in validSamples {
+            let trimmedName = sample.sourceName.trimmingCharacters(in: .whitespacesAndNewlines)
+            let sourceName = trimmedName.isEmpty ? "不明な提供元" : trimmedName
+            let trimmedIdentifier = sample.sourceIdentifier?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let sourceIdentifier = trimmedIdentifier?.isEmpty == false ? trimmedIdentifier : nil
+            let key = sourceIdentifier ?? sourceName
+            var group = grouped[key] ?? (identifier: sourceIdentifier, count: 0, total: 0, latestAt: .distantPast, latestName: sourceName)
+            if group.identifier == nil {
+                group.identifier = sourceIdentifier
+            }
+            group.count += 1
+            group.total += sample.milliseconds
+            if sample.date > group.latestAt || (sample.date == group.latestAt && sourceName < group.latestName) {
+                group.latestAt = sample.date
+                group.latestName = sourceName
+            }
+            grouped[key] = group
+        }
+        return grouped.map { _, group in
+            MeasurementSourceSummary(
+                sourceName: group.latestName,
+                sourceIdentifier: group.identifier,
+                sampleCount: group.count,
+                ratio: Double(group.count) / Double(validSamples.count),
+                mean: group.count == 0 ? nil : group.total / Double(group.count),
+                latestAt: group.latestAt
+            )
+        }.sorted { left, right in
+            if left.sampleCount != right.sampleCount { return left.sampleCount > right.sampleCount }
+            if left.latestAt != right.latestAt { return left.latestAt > right.latestAt }
+            if left.sourceName != right.sourceName { return left.sourceName < right.sourceName }
+            return (left.sourceIdentifier ?? "") < (right.sourceIdentifier ?? "")
+        }
+    }
+
     public static func measurementConsistency(daily: [DailyHRV], withinDays days: Int = 14, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> MeasurementConsistency {
         let window = windowedDaily(daily, withinDays: days, endingAt: referenceDate, calendar: calendar)
         let morningCount = window.filter { $0.morningMean != nil }.count
@@ -231,7 +399,7 @@ public enum AnalyticsEngine {
             recordedDayCount: window.count,
             morningDayCount: morningCount,
             mixedMeasurementModes: modes.count > 1,
-            latestUsesMorningMeasurement: window.last.map { $0.morningMean != nil },
+            latestUsesMorningMeasurement: daily.max(by: { $0.date < $1.date }).map { $0.morningMean != nil },
             averageSamplesPerRecordedDay: window.isEmpty ? nil : Double(totalSamples) / Double(window.count)
         )
     }
@@ -574,6 +742,9 @@ public enum AnalyticsEngine {
     ) -> HRVSnapshot {
         var analysis = analyse(samples: samples, referenceDate: referenceDate, calendar: calendar)
         let daily = dailyAggregates(from: samples, calendar: calendar)
+        let validSamples = samples
+            .filter { $0.milliseconds.isFinite && $0.milliseconds > 0 }
+            .sorted { $0.date < $1.date }
 
         if let sleepNights {
             analysis.sleepCorrelation = sleepCorrelation(daily: daily, sleepNights: sleepNights, calendar: calendar)
@@ -594,6 +765,7 @@ public enum AnalyticsEngine {
             generatedAt: referenceDate,
             analysis: analysis,
             daily: daily,
+            samples: validSamples,
             restingHeartRate: restingHeartRate,
             respiratoryRate: respiratoryRate,
             respiratoryRateRecordedAt: respiratoryRateRecordedAt,

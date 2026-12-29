@@ -34,6 +34,51 @@ public enum HRVExport {
         return rows.joined(separator: "\n") + "\n"
     }
 
+    public static func measurementsCsv(snapshot: HRVSnapshot, isDemoData: Bool = false, timeZone: TimeZone = .current) -> String {
+        let aggregationTimeZone = snapshot.aggregationTimeZoneIdentifier.flatMap(TimeZone.init(identifier:)) ?? timeZone
+        var rows = ["recorded_at_local,recorded_at_utc,day_key,hrv_ms,source,source_identifier,data_mode,timezone"]
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = aggregationTimeZone
+        let localFormatter = DateFormatter()
+        localFormatter.calendar = calendar
+        localFormatter.locale = Locale(identifier: "en_US_POSIX")
+        localFormatter.timeZone = aggregationTimeZone
+        localFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss.SSSSSS"
+        let posix = Locale(identifier: "en_US_POSIX")
+        let utcFormatter = DateFormatter()
+        utcFormatter.calendar = Calendar(identifier: .gregorian)
+        utcFormatter.locale = posix
+        utcFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+        utcFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS'Z'"
+
+        for sample in (snapshot.samples ?? []).sorted(by: { $0.date < $1.date }) where sample.milliseconds.isFinite && sample.milliseconds > 0 {
+            rows.append([
+                csvField(localFormatter.string(from: sample.date)),
+                csvField(utcFormatter.string(from: sample.date)),
+                csvField(AnalyticsEngine.isoDayKey(for: sample.date, calendar: calendar)),
+                String(format: "%.2f", locale: posix, sample.milliseconds),
+                csvField(sample.sourceName, protectsSpreadsheetFormulas: true),
+                csvField(sample.sourceIdentifier ?? "", protectsSpreadsheetFormulas: true),
+                isDemoData ? "demo" : "measured",
+                csvField(aggregationTimeZone.identifier)
+            ].joined(separator: ","))
+        }
+        return rows.joined(separator: "\n") + "\n"
+    }
+
+    private static func csvField(_ rawValue: String, protectsSpreadsheetFormulas: Bool = false) -> String {
+        var value = rawValue
+        if protectsSpreadsheetFormulas,
+           let firstMeaningfulCharacter = value.drop(while: { $0.isWhitespace }).first,
+           "=+-@".contains(firstMeaningfulCharacter) {
+            value = "'" + value
+        }
+        guard value.contains(",") || value.contains("\"") || value.contains("\n") || value.contains("\r") else {
+            return value
+        }
+        return "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+    }
+
     public static func analysisMarkdown(snapshot: HRVSnapshot, isDemoData: Bool = false) -> String {
         let analysis = snapshot.analysis
         let recoveryText = analysis.hasData ? "\(HRVFormatting.score(analysis.recoveryScore)) / 100 (\(analysis.recoveryBand.displayName))" : "—"
@@ -41,8 +86,25 @@ public enum HRVExport {
         let measurement = AnalyticsEngine.measurementConsistency(daily: snapshot.daily, withinDays: 14, endingAt: snapshot.generatedAt)
         let latestMeasurementMode = snapshot.daily.last.map { $0.morningMean == nil ? "全日平均" : "午前4〜10時優先" } ?? "—"
         let measurementCoverage = measurement.morningCoverage.map { HRVFormatting.percent($0 * 100, signed: false) } ?? "—"
+        let aggregationTimeZone = snapshot.aggregationTimeZoneIdentifier.flatMap(TimeZone.init(identifier:)) ?? .current
+        var measurementCalendar = Calendar.current
+        measurementCalendar.timeZone = aggregationTimeZone
+        let measurementTimeDistribution = AnalyticsEngine.measurementTimeDistribution(samples: snapshot.samples ?? [], calendar: measurementCalendar)
+        let measurementTimeDistributionText = measurementTimeDistribution.isEmpty
+            ? "- 個別測定がないため集計できません"
+            : measurementTimeDistribution.map { bucket in
+                "- \(bucket.title)（\(bucket.rangeDescription)）: \(bucket.sampleCount)件・" + HRVFormatting.percent(bucket.ratio * 100, signed: false) + "・平均 " + HRVFormatting.milliseconds(bucket.mean)
+            }.joined(separator: "\n")
+        let measurementSourceDistribution = AnalyticsEngine.measurementSourceDistribution(samples: snapshot.samples ?? [])
+        let measurementSourceDistributionText = measurementSourceDistribution.isEmpty
+            ? "- 個別測定がないため集計できません"
+            : measurementSourceDistribution.map { source in
+                let identifierText = source.sourceIdentifier.map { "・ID " + $0 } ?? ""
+                return "- \(source.sourceName)\(identifierText): \(source.sampleCount)件・" + HRVFormatting.percent(source.ratio * 100, signed: false) + "・平均 " + HRVFormatting.milliseconds(source.mean) + "・最新 " + HRVFormatting.compactDate(source.latestAt)
+            }.joined(separator: "\n")
         let weekly = AnalyticsEngine.weeklyComparison(daily: snapshot.daily, endingAt: snapshot.generatedAt)
         let rhythm = AnalyticsEngine.weekdayWeekendComparison(daily: snapshot.daily, endingAt: snapshot.generatedAt)
+        let baselineMaturity = AnalyticsEngine.baselineMaturity(daily: snapshot.daily, endingAt: snapshot.generatedAt)
         let recentSleep = Array((snapshot.sleepNights ?? []).sorted { $0.end < $1.end }.suffix(7))
         let recentSleepAverage = Statistics.mean(recentSleep.map(\.hours))
         let bedtimeVariability = AnalyticsEngine.bedtimeVariabilityMinutes(sleepNights: recentSleep)
@@ -58,6 +120,7 @@ public enum HRVExport {
         let lastRecordDate = orderedDaily.last?.date
         let isoFormatter = ISO8601DateFormatter()
         isoFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+        let baselineRemainingText = baselineMaturity.isComplete ? "完了" : "\(baselineMaturity.daysRemaining)日"
         return """
         # HRVTracker 詳細レポート
 
@@ -66,9 +129,10 @@ public enum HRVExport {
 
         ## エクスポート情報
         - 生成日時（UTC）: \(isoFormatter.string(from: snapshot.generatedAt))
-        - タイムゾーン: \(snapshot.aggregationTimeZoneIdentifier ?? TimeZone.current.identifier)
+        - タイムゾーン: \(aggregationTimeZone.identifier)
         - 集計期間: \(firstRecordDate.map { HRVFormatting.dayDate($0) } ?? "—") 〜 \(lastRecordDate.map { HRVFormatting.dayDate($0) } ?? "—")
         - CSVの空欄: 午前帯の記録がない日の `morning_mean_ms` は空欄です
+        - 測定CSV: 個別HRVの正確な記録時刻・提供元・提供元識別子を含みます
         - 注意: 共有ファイルには健康関連の集計値が含まれます。共有先での保管・転送に注意してください
 
         ## 概要
@@ -89,6 +153,13 @@ public enum HRVExport {
         - 記録カバー率: \(qualityPointsText(analysis.dataCoveragePoints, maximum: 45))
         - 測定頻度: \(qualityPointsText(analysis.dataFrequencyPoints, maximum: 25))
         - 新しさ: \(qualityPointsText(analysis.dataRecencyPoints, maximum: 30))
+
+        ## ベースライン成熟度
+        - 段階: \(baselineMaturity.stage.displayName)
+        - 記録済みの比較日数: \(baselineMaturity.countText)
+        - 最短残り: \(baselineRemainingText)（毎日記録できた場合）
+        - 解釈: \(baselineMaturity.detail)
+        - 次にすること: \(baselineMaturity.nextAction)
 
         ## 回復スコアの内訳
         - 基準値: 52点
@@ -117,6 +188,12 @@ public enum HRVExport {
         - 記録密度: \(measurement.averageSamplesPerRecordedDay.map { $0.formatted(.number.precision(.fractionLength(1))) + " 件/記録日" } ?? "—")
         - 午前優先と全日平均の混在: \(measurement.mixedMeasurementModes ? "あり" : "なし")
 
+        ## 測定時間帯の傾向
+        \(measurementTimeDistributionText)
+
+        ## 測定の提供元
+        \(measurementSourceDistributionText)
+
         ## 睡眠履歴
         - 直近7夜平均: \(HRVFormatting.hours(recentSleepAverage))
         - 6時間未満の夜: \(recentSleep.isEmpty ? "—" : "\(recentSleep.filter { $0.hours < 6 }.count)夜")
@@ -143,6 +220,7 @@ public enum HRVExport {
         - 相関係数は因果関係を示しません。睡眠・心拍・運動以外の要因や測定条件も影響します。
         - 14日の傾きは継続的な方向の目安であり、未来の体調を予測するものではありません。
         - HRVは測定時間帯で変わります。午前帯優先と全日平均が混在する期間の短期的な差は慎重に解釈してください。
+        - 提供元や記録方法が変わると測定条件も変わることがあります。提供元別の平均差だけで回復の良し悪しを判断しないでください。
         - 平日/週末の差は生活リズムの違いを示すもので、高い・低いだけで良し悪しは判断できません。
         - 睡眠時間は睡眠区間だけを合計します。途中覚醒やベッドにいた区間は分割睡眠を同じ夜へ結ぶ判断に使い、睡眠時間には含めません。
         - 日中の仮眠は夜間睡眠に含めません。覚醒区間を持たない簡易入力では、中断した睡眠が別々に集計されることがあります。

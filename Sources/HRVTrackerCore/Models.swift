@@ -3,6 +3,7 @@ import Foundation
 public enum HRVConstants {
     public static let appGroupIdentifier = "group.com.ka0923s.hrvtracker"
     public static let snapshotFilename = "hrv-snapshot.json"
+    public static let displaySnapshotFilename = "hrv-display-snapshot.json"
     public static let backgroundRefreshIdentifier = "com.ka0923s.hrvtracker.refresh"
 }
 
@@ -11,12 +12,14 @@ public struct HRVSample: Codable, Hashable, Identifiable, Sendable {
     public var date: Date
     public var milliseconds: Double
     public var sourceName: String
+    public var sourceIdentifier: String?
 
-    public init(id: UUID = UUID(), date: Date, milliseconds: Double, sourceName: String = "Apple Watch") {
+    public init(id: UUID = UUID(), date: Date, milliseconds: Double, sourceName: String = "Apple Watch", sourceIdentifier: String? = nil) {
         self.id = id
         self.date = date
         self.milliseconds = milliseconds
         self.sourceName = sourceName
+        self.sourceIdentifier = sourceIdentifier
     }
 }
 
@@ -133,6 +136,48 @@ public struct MeasurementConsistency: Codable, Hashable, Sendable {
         guard recordedDayCount > 0 else { return nil }
         return Double(morningDayCount) / Double(recordedDayCount)
     }
+}
+
+public struct MeasurementTimeBucket: Codable, Hashable, Identifiable, Sendable {
+    public var title: String
+    public var rangeDescription: String
+    public var startHour: Int
+    public var endHour: Int
+    public var sampleCount: Int
+    public var ratio: Double
+    public var mean: Double?
+
+    public init(title: String, rangeDescription: String, startHour: Int, endHour: Int, sampleCount: Int, ratio: Double, mean: Double?) {
+        self.title = title
+        self.rangeDescription = rangeDescription
+        self.startHour = startHour
+        self.endHour = endHour
+        self.sampleCount = sampleCount
+        self.ratio = ratio
+        self.mean = mean
+    }
+
+    public var id: String { title }
+}
+
+public struct MeasurementSourceSummary: Codable, Hashable, Identifiable, Sendable {
+    public var sourceName: String
+    public var sourceIdentifier: String?
+    public var sampleCount: Int
+    public var ratio: Double
+    public var mean: Double?
+    public var latestAt: Date
+
+    public init(sourceName: String, sourceIdentifier: String? = nil, sampleCount: Int, ratio: Double, mean: Double?, latestAt: Date) {
+        self.sourceName = sourceName
+        self.sourceIdentifier = sourceIdentifier
+        self.sampleCount = sampleCount
+        self.ratio = ratio
+        self.mean = mean
+        self.latestAt = latestAt
+    }
+
+    public var id: String { sourceIdentifier ?? sourceName }
 }
 
 public enum TrendDirection: String, Codable, Sendable {
@@ -364,9 +409,9 @@ public enum SnapshotMetricKind: String, Codable, Hashable, Sendable {
     }
 }
 
-public struct HRVSnapshotFetchResult: Sendable {
-    public var snapshot: HRVSnapshot
-    public var unavailableMetrics: Set<SnapshotMetricKind>
+public final class HRVSnapshotFetchResult: Sendable {
+    public let snapshot: HRVSnapshot
+    public let unavailableMetrics: Set<SnapshotMetricKind>
 
     public init(snapshot: HRVSnapshot, unavailableMetrics: Set<SnapshotMetricKind>) {
         self.snapshot = snapshot
@@ -378,6 +423,8 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
     public var generatedAt: Date
     public var analysis: HRVAnalysis
     public var daily: [DailyHRV]
+    /// Individual HRV measurements retained for detailed export. Widgets must not use this large payload.
+    public var samples: [HRVSample]?
     public var restingHeartRate: Double?
     public var respiratoryRate: Double?
     public var respiratoryRateRecordedAt: Date?
@@ -396,6 +443,7 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
         generatedAt: Date = Date(),
         analysis: HRVAnalysis,
         daily: [DailyHRV],
+        samples: [HRVSample]? = nil,
         restingHeartRate: Double? = nil,
         respiratoryRate: Double? = nil,
         respiratoryRateRecordedAt: Date? = nil,
@@ -411,6 +459,7 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
         self.generatedAt = generatedAt
         self.analysis = analysis
         self.daily = daily
+        self.samples = samples
         self.restingHeartRate = restingHeartRate
         self.respiratoryRate = respiratoryRate
         self.respiratoryRateRecordedAt = respiratoryRateRecordedAt
@@ -516,6 +565,7 @@ public extension HRVSnapshot {
         let normalizationDate = Date(timeIntervalSince1970: 0)
         copy.generatedAt = normalizationDate
         copy.analysis.generatedAt = normalizationDate
+        copy.samples = nil
         for index in copy.insights.indices { copy.insights[index].id = normalizationID }
         return copy
     }

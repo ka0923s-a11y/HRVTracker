@@ -16,6 +16,10 @@ public enum NotificationCopy {
         if let latest = analysis.latestDate {
             parts.append("記録" + latest.formatted(date: .abbreviated, time: .omitted))
         }
+        let baselineMaturity = AnalyticsEngine.baselineMaturity(daily: snapshot.daily, endingAt: snapshot.generatedAt)
+        if !snapshot.daily.isEmpty && !baselineMaturity.isComplete {
+            parts.append("基準作成中" + baselineMaturity.countText)
+        }
         return (isDemoData ? "デモ: " : "") + parts.joined(separator: "・") + "。記録日を確認し、古い場合は参考扱いにしてください。詳しい行動目安をアプリで確認できます。"
     }
 }

@@ -30,6 +30,21 @@ private func fileName(prefix: String, snapshot: HRVSnapshot, isDemoData: Bool, `
     return "\(demoPrefix)\(prefix)-\(formatter.string(from: snapshot.generatedAt)).\(`extension`)"
 }
 
+struct MeasurementCSVExportFile: Transferable {
+    let snapshot: HRVSnapshot
+    let isDemoData: Bool
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .commaSeparatedText) { file in
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let url = directory.appendingPathComponent(fileName(prefix: "HRVTracker-measurements", snapshot: file.snapshot, isDemoData: file.isDemoData, extension: "csv"))
+            try HRVExport.measurementsCsv(snapshot: file.snapshot, isDemoData: file.isDemoData).write(to: url, atomically: true, encoding: .utf8)
+            return SentTransferredFile(url)
+        }
+    }
+}
+
 struct MarkdownReportFile: Transferable {
     let snapshot: HRVSnapshot
     let isDemoData: Bool
@@ -48,6 +63,10 @@ struct MarkdownReportFile: Transferable {
 enum ExportService {
     static func csvFile(snapshot: HRVSnapshot, isDemoData: Bool = false) -> CSVExportFile {
         CSVExportFile(snapshot: snapshot, isDemoData: isDemoData)
+    }
+
+    static func measurementCSVFile(snapshot: HRVSnapshot, isDemoData: Bool = false) -> MeasurementCSVExportFile {
+        MeasurementCSVExportFile(snapshot: snapshot, isDemoData: isDemoData)
     }
 
     static func markdownReportFile(snapshot: HRVSnapshot, isDemoData: Bool = false) -> MarkdownReportFile {

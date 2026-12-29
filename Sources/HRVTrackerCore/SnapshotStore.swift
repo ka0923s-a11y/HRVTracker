@@ -20,12 +20,20 @@ public struct SnapshotStore: Sendable {
     }
 
     private var snapshotURL: URL? {
+        storageURL(for: HRVConstants.snapshotFilename)
+    }
+
+    private var displaySnapshotURL: URL? {
+        storageURL(for: HRVConstants.displaySnapshotFilename)
+    }
+
+    private func storageURL(for filename: String) -> URL? {
         if let storageDirectory {
-            return storageDirectory.appendingPathComponent(HRVConstants.snapshotFilename, isDirectory: false)
+            return storageDirectory.appendingPathComponent(filename, isDirectory: false)
         }
         #if canImport(Darwin)
         return FileManager.default.containerURL(forSecurityApplicationGroup: suiteName)?
-            .appendingPathComponent(HRVConstants.snapshotFilename, isDirectory: false)
+            .appendingPathComponent(filename, isDirectory: false)
         #else
         return nil
         #endif
@@ -33,6 +41,9 @@ public struct SnapshotStore: Sendable {
 
     public func save(_ snapshot: HRVSnapshot) {
         guard let data = try? JSONEncoder.hrvEncoder.encode(snapshot) else { return }
+        var displaySnapshot = snapshot
+        displaySnapshot.samples = nil
+        let displayData = try? JSONEncoder.hrvEncoder.encode(displaySnapshot)
         defaults.set(snapshot.generatedAt.timeIntervalSince1970, forKey: generatedAtDefaultsKey)
         if let snapshotURL {
             do {
@@ -41,12 +52,18 @@ public struct SnapshotStore: Sendable {
                 directoryResourceValues.isExcludedFromBackup = true
                 try? snapshotURL.deletingLastPathComponent().setResourceValues(directoryResourceValues)
                 #endif
-                try data.write(to: snapshotURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-                #if canImport(Darwin)
-                var resourceValues = URLResourceValues()
-                resourceValues.isExcludedFromBackup = true
-                try? snapshotURL.setResourceValues(resourceValues)
-                #endif
+                try writeProtected(data, to: snapshotURL)
+                if let displaySnapshotURL {
+                    if let displayData {
+                        do {
+                            try writeProtected(displayData, to: displaySnapshotURL)
+                        } catch {
+                            try? FileManager.default.removeItem(at: displaySnapshotURL)
+                        }
+                    } else {
+                        try? FileManager.default.removeItem(at: displaySnapshotURL)
+                    }
+                }
                 defaults.removeObject(forKey: legacyDefaultsKey)
             } catch {
                 defaults.set(data, forKey: legacyDefaultsKey)
@@ -54,6 +71,15 @@ public struct SnapshotStore: Sendable {
         } else {
             defaults.set(data, forKey: legacyDefaultsKey)
         }
+    }
+
+    private func writeProtected(_ data: Data, to url: URL) throws {
+        try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        #if canImport(Darwin)
+        var resourceValues = URLResourceValues()
+        resourceValues.isExcludedFromBackup = true
+        try? url.setResourceValues(resourceValues)
+        #endif
     }
 
     public func load() -> HRVSnapshot? {
@@ -87,6 +113,28 @@ public struct SnapshotStore: Sendable {
         return defaultsSnapshot
     }
 
+    /// Loads the lightweight snapshot for widgets and Watch displays, excluding measurement-level samples.
+    public func loadDisplaySnapshot() -> HRVSnapshot? {
+        if let displaySnapshotURL {
+            let fullSnapshotExists = snapshotURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+            guard fullSnapshotExists else {
+                try? FileManager.default.removeItem(at: displaySnapshotURL)
+                return load()
+            }
+        }
+        if let displaySnapshotURL,
+           let data = try? Data(contentsOf: displaySnapshotURL) {
+            if let snapshot = try? JSONDecoder.hrvDecoder.decode(HRVSnapshot.self, from: data) {
+                let savedTimestamp = defaults.object(forKey: generatedAtDefaultsKey) as? TimeInterval
+                if savedTimestamp.map({ $0 - snapshot.generatedAt.timeIntervalSince1970 > 1 }) != true {
+                    return snapshot
+                }
+            }
+            try? FileManager.default.removeItem(at: displaySnapshotURL)
+        }
+        return load()
+    }
+
     public func storedGeneratedAt() -> Date? {
         if let timestamp = defaults.object(forKey: generatedAtDefaultsKey) as? TimeInterval {
             return Date(timeIntervalSince1970: timestamp)
@@ -97,6 +145,9 @@ public struct SnapshotStore: Sendable {
     public func clear() {
         if let snapshotURL {
             try? FileManager.default.removeItem(at: snapshotURL)
+        }
+        if let displaySnapshotURL {
+            try? FileManager.default.removeItem(at: displaySnapshotURL)
         }
         defaults.removeObject(forKey: legacyDefaultsKey)
         defaults.removeObject(forKey: generatedAtDefaultsKey)

@@ -320,6 +320,45 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(body.contains("古い場合は参考扱い"))
     }
 
+    func testMorningNotificationExplainsIncompleteBaselineWithoutCrowdingOutRecordDate() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        var analysis = HRVAnalysis(sampleCount: 4, dayCount: 4)
+        analysis.recoveryScore = 74
+        analysis.latestMilliseconds = 62
+        analysis.latestDate = reference
+        let daily = [1, 2].compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }.map {
+            DailyHRV(date: calendar.startOfDay(for: $0), mean: 55, minimum: 50, maximum: 60, sampleCount: 1)
+        }
+        let snapshot = HRVSnapshot(generatedAt: reference, analysis: analysis, daily: daily)
+
+        let body = NotificationCopy.morningBody(snapshot: snapshot, isDemoData: false)
+
+        XCTAssertTrue(body.contains("基準作成中2/28日"))
+        XCTAssertLessThan(body.range(of: "記録")?.lowerBound ?? body.endIndex, body.range(of: "基準作成中")?.lowerBound ?? body.endIndex)
+    }
+
+    func testMorningNotificationOmitsBaselineProgressWhenComplete() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        var analysis = HRVAnalysis(sampleCount: 28, dayCount: 28)
+        analysis.recoveryScore = 74
+        analysis.latestMilliseconds = 62
+        analysis.latestDate = reference
+        let daily = (1...28).compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }.map {
+            DailyHRV(date: calendar.startOfDay(for: $0), mean: 55, minimum: 50, maximum: 60, sampleCount: 1)
+        }
+        let snapshot = HRVSnapshot(generatedAt: reference, analysis: analysis, daily: daily)
+
+        let body = NotificationCopy.morningBody(snapshot: snapshot, isDemoData: false)
+
+        XCTAssertFalse(body.contains("基準作成中"))
+    }
+
     func testPendingTabCommandIsConsumedOnlyOnce() {
         let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suiteName) else {
@@ -432,6 +471,73 @@ final class AnalyticsEngineTests: XCTestCase {
         let count = AnalyticsEngine.baselineRecordCount(daily: daily, endingAt: reference, calendar: calendar)
 
         XCTAssertEqual(count, 2)
+    }
+
+    func testBaselineMaturityUsesActionableStagesAtKeyBoundaries() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        func daily(recordingCompletedDays count: Int) -> [DailyHRV] {
+            (1...max(count, 1)).compactMap { offset in
+                guard count > 0, let date = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
+                return DailyHRV(date: calendar.startOfDay(for: date), mean: 50, minimum: 48, maximum: 52, sampleCount: 1)
+            }
+        }
+
+        XCTAssertEqual(AnalyticsEngine.baselineMaturity(daily: [], endingAt: reference, calendar: calendar).stage, .starting)
+        XCTAssertEqual(AnalyticsEngine.baselineMaturity(daily: daily(recordingCompletedDays: 6), endingAt: reference, calendar: calendar).stage, .firstWeek)
+        XCTAssertEqual(AnalyticsEngine.baselineMaturity(daily: daily(recordingCompletedDays: 7), endingAt: reference, calendar: calendar).stage, .earlyComparison)
+        XCTAssertEqual(AnalyticsEngine.baselineMaturity(daily: daily(recordingCompletedDays: 14), endingAt: reference, calendar: calendar).stage, .strengthening)
+        XCTAssertEqual(AnalyticsEngine.baselineMaturity(daily: daily(recordingCompletedDays: 28), endingAt: reference, calendar: calendar).stage, .established)
+    }
+
+    func testBaselineMaturityProgressExcludesTodayAndExplainsRemainingDays() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        let daily = [0, -1, -2].compactMap { calendar.date(byAdding: .day, value: $0, to: today) }.map {
+            DailyHRV(date: calendar.startOfDay(for: $0), mean: 50, minimum: 48, maximum: 52, sampleCount: 1)
+        }
+
+        let maturity = AnalyticsEngine.baselineMaturity(daily: daily, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(maturity.completedDayCount, 2)
+        XCTAssertEqual(maturity.daysRemaining, 26)
+        XCTAssertEqual(maturity.countText, "2/28日")
+        XCTAssertEqual(maturity.progress, 2.0 / 28.0, accuracy: 0.001)
+        XCTAssertFalse(maturity.nextAction.isEmpty)
+    }
+
+    func testBaselineMaturityAccountsForRollingWindowWhenRecentGapPreventsCompletion() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        let daily = (-28...(-2)).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }.map {
+            DailyHRV(date: calendar.startOfDay(for: $0), mean: 50, minimum: 48, maximum: 52, sampleCount: 1)
+        }
+
+        let maturity = AnalyticsEngine.baselineMaturity(daily: daily, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(maturity.completedDayCount, 27)
+        XCTAssertEqual(maturity.daysRemaining, 28)
+        XCTAssertTrue(maturity.detail.contains("最短残り28日"))
+    }
+
+    func testBaselineMaturityExplainsWhyTodayDoesNotCountUntilComplete() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        let daily = [DailyHRV(date: today, mean: 50, minimum: 48, maximum: 52, sampleCount: 1)]
+
+        let maturity = AnalyticsEngine.baselineMaturity(daily: daily, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(maturity.completedDayCount, 0)
+        XCTAssertTrue(maturity.detail.contains("今日の記録"))
+        XCTAssertTrue(maturity.detail.contains("完了した日"))
     }
 
     func testDailyMeanMetricBaselineAveragesDaysRatherThanRawSampleCount() {
@@ -592,6 +698,106 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertFalse(insights.contains { $0.title == "就寝時刻がばらついています" })
     }
 
+    func testMeasurementTimeDistributionUsesComparisonHoursAndIgnoresInvalidSamples() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        let day = calendar.date(from: DateComponents(year: 2024, month: 3, day: 2))!
+        let samples = [(3, 40.0), (4, 50.0), (10, 60.0), (11, 70.0), (17, 80.0), (18, 90.0), (23, 100.0)].map { hour, value in
+            HRVSample(date: calendar.date(byAdding: .hour, value: hour, to: day)!, milliseconds: value)
+        } + [HRVSample(date: day, milliseconds: -1)]
+
+        let distribution = AnalyticsEngine.measurementTimeDistribution(samples: samples, calendar: calendar)
+
+        XCTAssertEqual(distribution.map(\.sampleCount), [1, 2, 2, 2])
+        XCTAssertEqual(distribution.map(\.title), ["深夜", "午前帯", "日中", "夜"])
+        XCTAssertEqual(distribution[1].mean, 55)
+        XCTAssertEqual(distribution[1].ratio, 2.0 / 7.0, accuracy: 0.0001)
+        XCTAssertTrue(AnalyticsEngine.measurementTimeDistribution(samples: [HRVSample(date: day, milliseconds: 0)], calendar: calendar).isEmpty)
+    }
+
+    func testLatestSamplesReturnsNewestValidSamplesWithoutFullHistoryOrderDependency() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let day = calendar.date(from: DateComponents(year: 2024, month: 3, day: 2))!
+        let samples = (0...9).map { hour in
+            HRVSample(date: calendar.date(byAdding: .hour, value: hour, to: day)!, milliseconds: Double(50 + hour))
+        } + [HRVSample(date: calendar.date(byAdding: .hour, value: 20, to: day)!, milliseconds: -1)]
+
+        let latest = AnalyticsEngine.latestSamples(Array(samples.reversed()), count: 3)
+
+        XCTAssertEqual(latest.map(\.milliseconds), [59, 58, 57])
+        XCTAssertEqual(latest.count, 3)
+        XCTAssertEqual(AnalyticsEngine.latestSamples(samples, count: 0), [])
+    }
+
+    func testAmbiguousMeasurementSourceIdentifiersFollowsHistoricalNamesBeforeRenaming() {
+        let recordedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let samples = [
+            HRVSample(date: recordedAt, milliseconds: 50, sourceName: "Apple Watch", sourceIdentifier: "device.one"),
+            HRVSample(date: recordedAt.addingTimeInterval(60), milliseconds: 55, sourceName: "Apple Watch", sourceIdentifier: "device.two"),
+            HRVSample(date: recordedAt.addingTimeInterval(120), milliseconds: 60, sourceName: "Renamed Watch", sourceIdentifier: "device.one"),
+            HRVSample(date: recordedAt.addingTimeInterval(180), milliseconds: -1, sourceName: "Apple Watch", sourceIdentifier: "device.three")
+        ]
+
+        let ambiguousIdentifiers = AnalyticsEngine.ambiguousMeasurementSourceIdentifiers(samples: samples)
+
+        XCTAssertEqual(ambiguousIdentifiers, ["device.one", "device.two"])
+    }
+
+    func testMeasurementSourceDistributionGroupsValidSamplesAndSortsByCount() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let day = calendar.date(from: DateComponents(year: 2024, month: 3, day: 2))!
+        let samples = [
+            HRVSample(date: calendar.date(byAdding: .hour, value: 7, to: day)!, milliseconds: 50, sourceName: "Apple Watch"),
+            HRVSample(date: calendar.date(byAdding: .hour, value: 8, to: day)!, milliseconds: 60, sourceName: "Apple Watch"),
+            HRVSample(date: calendar.date(byAdding: .hour, value: 9, to: day)!, milliseconds: 70, sourceName: " 三方アプリ "),
+            HRVSample(date: calendar.date(byAdding: .hour, value: 10, to: day)!, milliseconds: -1, sourceName: "Apple Watch"),
+            HRVSample(date: calendar.date(byAdding: .hour, value: 11, to: day)!, milliseconds: 80, sourceName: " ")
+        ]
+
+        let distribution = AnalyticsEngine.measurementSourceDistribution(samples: samples)
+
+        XCTAssertEqual(distribution.map(\.sourceName), ["Apple Watch", "不明な提供元", "三方アプリ"])
+        XCTAssertEqual(distribution.map(\.sampleCount), [2, 1, 1])
+        XCTAssertEqual(distribution[0].mean, 55)
+        XCTAssertEqual(distribution[0].ratio, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(distribution[0].latestAt, calendar.date(byAdding: .hour, value: 8, to: day)!)
+    }
+
+    func testMeasurementSourceDistributionSeparatesSameDisplayNameBySourceIdentifier() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let day = calendar.date(from: DateComponents(year: 2024, month: 3, day: 2))!
+        let samples = [
+            HRVSample(date: calendar.date(byAdding: .hour, value: 7, to: day)!, milliseconds: 50, sourceName: "Apple Watch", sourceIdentifier: "device.one"),
+            HRVSample(date: calendar.date(byAdding: .hour, value: 8, to: day)!, milliseconds: 60, sourceName: "Apple Watch", sourceIdentifier: "device.two"),
+            HRVSample(date: calendar.date(byAdding: .hour, value: 9, to: day)!, milliseconds: 70, sourceName: "Renamed Apple Watch", sourceIdentifier: "device.one")
+        ]
+
+        let distribution = AnalyticsEngine.measurementSourceDistribution(samples: samples)
+
+        XCTAssertEqual(distribution.count, 2)
+        XCTAssertEqual(distribution.map(\.sampleCount), [2, 1])
+        XCTAssertEqual(distribution.map(\.sourceName), ["Renamed Apple Watch", "Apple Watch"])
+        XCTAssertEqual(distribution.map(\.sourceIdentifier), ["device.one", "device.two"])
+        XCTAssertEqual(distribution[0].mean, 60)
+    }
+
+    func testMeasurementSourceDistributionUsesDeterministicNameForSameTimestamp() {
+        let recordedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let samples = [
+            HRVSample(date: recordedAt, milliseconds: 50, sourceName: "Watch B", sourceIdentifier: "device.one"),
+            HRVSample(date: recordedAt, milliseconds: 60, sourceName: "Watch A", sourceIdentifier: "device.one")
+        ]
+
+        let forward = AnalyticsEngine.measurementSourceDistribution(samples: samples)
+        let reversed = AnalyticsEngine.measurementSourceDistribution(samples: Array(samples.reversed()))
+
+        XCTAssertEqual(forward.first?.sourceName, "Watch A")
+        XCTAssertEqual(reversed.first?.sourceName, "Watch A")
+    }
+
     func testMeasurementConsistencyDetectsMixedMorningAndAllDayComparisons() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -611,6 +817,19 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(consistency.latestUsesMorningMeasurement, true)
         XCTAssertEqual(consistency.averageSamplesPerRecordedDay ?? 0, 1.5, accuracy: 0.001)
         XCTAssertEqual(consistency.morningCoverage ?? 0, 0.5, accuracy: 0.001)
+    }
+
+    func testMeasurementConsistencyStillExplainsLatestModeWhenRecentWindowIsEmpty() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let oldDate = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -20, to: reference)!)
+        let daily = [DailyHRV(date: oldDate, mean: 51, minimum: 47, maximum: 55, sampleCount: 2)]
+
+        let consistency = AnalyticsEngine.measurementConsistency(daily: daily, withinDays: 14, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(consistency.recordedDayCount, 0)
+        XCTAssertEqual(consistency.latestUsesMorningMeasurement, false)
     }
 
     func testScoreBreakdownExplainsRecoveryScore() {
@@ -709,8 +928,10 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
     func testSnapshotContainsInsightsAndDailySeries() {
-        let snapshot = AnalyticsEngine.makeSnapshot(samples: SampleData.samples(days: 35), sleepHours: 7.5)
+        let sampleValues = SampleData.samples(days: 35)
+        let snapshot = AnalyticsEngine.makeSnapshot(samples: sampleValues, sleepHours: 7.5)
         XCTAssertFalse(snapshot.daily.isEmpty)
+        XCTAssertEqual(snapshot.samples?.count, sampleValues.count)
         XCTAssertFalse(snapshot.insights.isEmpty)
         XCTAssertGreaterThan(snapshot.analysis.recoveryScore, 0)
         XCTAssertLessThanOrEqual(snapshot.analysis.recoveryScore, 100)
@@ -1020,6 +1241,7 @@ final class AnalyticsEngineTests: XCTestCase {
         regenerated.mindfulMinutes = 20
         regenerated.restingHeartRateSeries = []
         regenerated.sleepNights = []
+        regenerated.samples = []
 
         XCTAssertTrue(regenerated.hasSameWidgetContent(as: original))
 
@@ -1072,6 +1294,61 @@ final class AnalyticsEngineTests: XCTestCase {
         UserDefaults().removePersistentDomain(forName: suiteName)
     }
 
+
+    func testSnapshotStoreKeepsMeasurementSamplesOutOfDisplaySnapshot() throws {
+        let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+            UserDefaults().removePersistentDomain(forName: suiteName)
+        }
+        let store = SnapshotStore(suiteName: suiteName, storageDirectory: directory)
+
+        store.save(SampleData.snapshot)
+
+        XCTAssertEqual(store.load()?.samples?.count, SampleData.snapshot.samples?.count)
+        XCTAssertNil(store.loadDisplaySnapshot()?.samples)
+        XCTAssertEqual(store.loadDisplaySnapshot()?.daily.count, store.load()?.daily.count)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent(HRVConstants.displaySnapshotFilename).path))
+    }
+
+    func testDisplaySnapshotIsIgnoredWhenFullSnapshotWasClearedDuringSaveRace() throws {
+        let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+            UserDefaults().removePersistentDomain(forName: suiteName)
+        }
+        let store = SnapshotStore(suiteName: suiteName, storageDirectory: directory)
+        store.save(SampleData.snapshot)
+        try FileManager.default.removeItem(at: directory.appendingPathComponent(HRVConstants.snapshotFilename))
+
+        XCTAssertNil(store.loadDisplaySnapshot())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent(HRVConstants.displaySnapshotFilename).path))
+    }
+
+    func testDisplaySnapshotFallsBackToFullSnapshotWhenLightweightCopyIsStale() throws {
+        let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+            UserDefaults().removePersistentDomain(forName: suiteName)
+        }
+        let store = SnapshotStore(suiteName: suiteName, storageDirectory: directory)
+        let older = AnalyticsEngine.makeSnapshot(samples: [], referenceDate: Date(timeIntervalSince1970: 1_000))
+        let newer = AnalyticsEngine.makeSnapshot(samples: [HRVSample(date: Date(timeIntervalSince1970: 1_900), milliseconds: 52)], referenceDate: Date(timeIntervalSince1970: 2_000))
+        store.save(older)
+        store.save(newer)
+        try JSONEncoder.hrvEncoder.encode(older).write(to: directory.appendingPathComponent(HRVConstants.displaySnapshotFilename))
+
+        let loaded = store.loadDisplaySnapshot()
+
+        XCTAssertEqual(loaded?.generatedAt.timeIntervalSince1970 ?? 0, 2_000, accuracy: 0.001)
+        XCTAssertEqual(loaded?.samples?.count, 1)
+    }
 
     func testSnapshotStoreRemovesUndecodableSnapshotFile() throws {
         let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
@@ -1176,6 +1453,58 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(csv.hasSuffix("\n"))
     }
 
+    func testMeasurementCSVExportsIndividualSamplesWithStableTimezoneAndEscaping() {
+        var calendar = Calendar(identifier: .gregorian)
+        let timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        calendar.timeZone = timeZone
+        let recordedAt = calendar.date(from: DateComponents(year: 2024, month: 3, day: 2, hour: 15, minute: 4, second: 5))!.addingTimeInterval(0.123)
+        let snapshot = HRVSnapshot(
+            analysis: HRVAnalysis(),
+            daily: [],
+            samples: [
+                HRVSample(date: recordedAt, milliseconds: 55.234, sourceName: "Apple Watch, Series 9", sourceIdentifier: "com.apple.health.test"),
+                HRVSample(date: recordedAt.addingTimeInterval(60), milliseconds: 0, sourceName: "Invalid")
+            ],
+            aggregationTimeZoneIdentifier: timeZone.identifier
+        )
+
+        let csv = HRVExport.measurementsCsv(snapshot: snapshot, timeZone: TimeZone(identifier: "America/Los_Angeles")!)
+
+        XCTAssertTrue(csv.contains("recorded_at_local,recorded_at_utc,day_key,hrv_ms,source,source_identifier,data_mode,timezone"))
+        XCTAssertTrue(csv.contains("2024-03-02 15:04:05.123000,2024-03-02T06:04:05.123000Z,2024-03-02,55.23,\"Apple Watch, Series 9\",com.apple.health.test,measured,Asia/Tokyo"))
+        XCTAssertFalse(csv.contains("Invalid"))
+        XCTAssertTrue(csv.hasSuffix("\n"))
+    }
+
+    func testMeasurementCSVNeutralizesFormulaLikeMeasurementSources() {
+        let recordedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let snapshot = HRVSnapshot(
+            analysis: HRVAnalysis(),
+            daily: [],
+            samples: [
+                HRVSample(date: recordedAt, milliseconds: 55, sourceName: "=HYPERLINK(\"https://example.invalid\")"),
+                HRVSample(date: recordedAt, milliseconds: 56, sourceName: "  +cmd")
+            ],
+            aggregationTimeZoneIdentifier: "Asia/Tokyo"
+        )
+
+        let csv = HRVExport.measurementsCsv(snapshot: snapshot)
+
+        XCTAssertTrue(csv.contains("'=HYPERLINK(\"\"https://example.invalid\"\")"))
+        XCTAssertTrue(csv.contains("'  +cmd"))
+        XCTAssertFalse(csv.contains(",=HYPERLINK"))
+    }
+
+    func testMarkdownReportIncludesMeasurementTimeDistribution() {
+        let report = HRVExport.analysisMarkdown(snapshot: SampleData.snapshot, isDemoData: true)
+
+        XCTAssertTrue(report.contains("## 測定時間帯の傾向"))
+        XCTAssertTrue(report.contains("午前帯（4〜10時）"))
+        XCTAssertTrue(report.contains("夜（18〜23時）"))
+        XCTAssertTrue(report.contains("## 測定の提供元"))
+        XCTAssertTrue(report.contains("Apple Watch:"))
+    }
+
     func testMarkdownReportUsesDateOnlyAggregationRangeAndClearInsufficientPoints() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -1276,6 +1605,9 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("## 平日/週末リズム"))
         XCTAssertTrue(report.contains("平日/週末の範囲: 未完了の当日は除外します"))
         XCTAssertTrue(report.contains("## データ信頼性の内訳"))
+        XCTAssertTrue(report.contains("## ベースライン成熟度"))
+        XCTAssertTrue(report.contains("記録済みの比較日数: 1/28日"))
+        XCTAssertTrue(report.contains("次にすること:"))
         XCTAssertTrue(report.contains("## 睡眠履歴"))
         XCTAssertTrue(report.contains("## エクスポート情報"))
         XCTAssertTrue(report.contains("午前帯で比較できる日: 1/2日"))
@@ -1326,6 +1658,7 @@ final class AnalyticsEngineTests: XCTestCase {
         let decoded = try JSONDecoder.hrvDecoder.decode(HRVSnapshot.self, from: data)
         XCTAssertEqual(decoded.analysis.sampleCount, original.analysis.sampleCount)
         XCTAssertEqual(decoded.daily.count, original.daily.count)
+        XCTAssertEqual(decoded.samples?.count, original.samples?.count)
         XCTAssertEqual(decoded.workoutMinutes7, original.workoutMinutes7)
         XCTAssertEqual(decoded.analysis.dataQualityScore, original.analysis.dataQualityScore)
         XCTAssertEqual(decoded.aggregationTimeZoneIdentifier, original.aggregationTimeZoneIdentifier)
