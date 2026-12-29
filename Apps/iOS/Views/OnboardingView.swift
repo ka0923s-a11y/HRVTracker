@@ -49,6 +49,17 @@ struct OnboardingView: View {
                 }
 
 
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("最初の数日の流れ", systemImage: "calendar.circle.fill")
+                        .font(.headline)
+                    OnboardingTimelineRow(when: "今日", text: "Apple Watchを装着して眠り、翌朝に最新値を確認します。初日は記録が少なく「データ不足」と出ることがあります。")
+                    OnboardingTimelineRow(when: "3〜7日", text: "睡眠との関係や週次比較が少しずつ分かり始めます。まずは同じ時間帯で記録を続けます。")
+                    OnboardingTimelineRow(when: "28日", text: "いつもの自分に近いベースラインができ、回復スコアの比較精度が上がります。")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .premiumCard(padding: 14)
+
                 VStack(alignment: .leading, spacing: 10) {
                     Label("HealthKitで読み込むデータ", systemImage: "list.bullet.clipboard.fill")
                         .font(.headline)
@@ -128,6 +139,26 @@ private struct OnboardingFeature: View {
     }
 }
 
+
+
+private struct OnboardingTimelineRow: View {
+    let when: String
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Text(when)
+                .font(.caption.monospacedDigit().weight(.bold))
+                .foregroundStyle(HRVTheme.cyan)
+                .frame(width: 52, alignment: .leading)
+            Text(text)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
 
 private struct AccessPurposeRow: View {
     let title: String
