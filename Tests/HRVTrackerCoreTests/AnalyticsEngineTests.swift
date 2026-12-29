@@ -403,6 +403,20 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("昨夜の睡眠: 7.3 時間") || report.contains("昨夜の睡眠: 7.2 時間"))
     }
 
+
+    func testMarkdownReportMarksFallbackMetricValues() {
+        let snapshot = HRVSnapshot(
+            analysis: HRVAnalysis(sampleCount: 4, dayCount: 2),
+            daily: [],
+            sleepHours: 6.5,
+            unavailableMetrics: [.sleepHours]
+        )
+
+        let report = HRVExport.analysisMarkdown(snapshot: snapshot)
+
+        XCTAssertTrue(report.contains("昨夜の睡眠: 6.5 時間（前回値）"))
+    }
+
     func testSnapshotRoundTripsThroughJSON() throws {
         let original = SampleData.snapshot
         let data = try JSONEncoder.hrvEncoder.encode(original)

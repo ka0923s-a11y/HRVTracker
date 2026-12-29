@@ -54,16 +54,23 @@ public enum HRVExport {
         ## 関連指標
         - 睡眠相関: \(analysis.sleepCorrelation.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—")
         - 安静時心拍相関: \(analysis.restingHeartRateCorrelation.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—")
-        - 昨夜の睡眠: \(HRVFormatting.hours(snapshot.sleepHours))
-        - 安静時心拍: \(snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " bpm" } ?? "—")
-        - 呼吸数: \(snapshot.respiratoryRate.map { $0.formatted(.number.precision(.fractionLength(1))) + " 回/分" } ?? "—")
-        - 7日運動時間: \(snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分" } ?? "—")
-        - 7日マインドフルネス: \(snapshot.mindfulMinutes.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分" } ?? "—")
+        - 昨夜の睡眠: \(metricText(HRVFormatting.hours(snapshot.sleepHours), hasValue: snapshot.sleepHours != nil, unavailable: snapshot.isMetricUnavailable(.sleepHours)))
+        - 安静時心拍: \(metricText(snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " bpm" }, hasValue: snapshot.restingHeartRate != nil, unavailable: snapshot.isMetricUnavailable(.restingHeartRate)))
+        - 呼吸数: \(metricText(snapshot.respiratoryRate.map { $0.formatted(.number.precision(.fractionLength(1))) + " 回/分" }, hasValue: snapshot.respiratoryRate != nil, unavailable: snapshot.isMetricUnavailable(.respiratoryRate)))
+        - 7日運動時間: \(metricText(snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分" }, hasValue: snapshot.workoutMinutes7 != nil, unavailable: snapshot.isMetricUnavailable(.workoutMinutes)))
+        - 7日マインドフルネス: \(metricText(snapshot.mindfulMinutes.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分" }, hasValue: snapshot.mindfulMinutes != nil, unavailable: snapshot.isMetricUnavailable(.mindfulMinutes)))
 
         ## インサイト
         \(insights)
 
         > 本レポートは医療診断ではありません。体調不良や症状がある場合は医療専門家に相談してください。
         """
+    }
+
+    private static func metricText(_ text: String?, hasValue: Bool, unavailable: Bool) -> String {
+        if unavailable {
+            return hasValue ? (text ?? "—") + "（前回値）" : "—（取得失敗）"
+        }
+        return text ?? "—"
     }
 }
