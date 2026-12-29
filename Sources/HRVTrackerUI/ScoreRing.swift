@@ -65,7 +65,8 @@ public struct ScoreRing: View {
 
     private var accessibilityDescription: String {
         let base = "\(title)、\(HRVFormatting.score(score))点"
-        return subtitle.isEmpty ? base : "\(base)、\(subtitle)"
+        let band = "状態は" + RecoveryBand(score: score).displayName
+        return subtitle.isEmpty ? "\(base)、\(band)" : "\(base)、\(band)、\(subtitle)"
     }
 }
 
