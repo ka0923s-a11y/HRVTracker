@@ -9,9 +9,13 @@ struct InsightsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    insightPrioritySummary
-                    ForEach(model.snapshot.insights) { insight in
-                        InsightCard(insight: insight)
+                    if model.snapshot.insights.isEmpty {
+                        emptyInsightSection
+                    } else {
+                        insightPrioritySummary
+                        ForEach(model.snapshot.insights) { insight in
+                            InsightCard(insight: insight)
+                        }
                     }
                     educationSection
                     disclaimerSection
@@ -26,6 +30,28 @@ struct InsightsView: View {
         }
     }
 
+
+    private var emptyInsightSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("まだ洞察を作成できません", systemImage: "exclamationmark.magnifyingglass")
+                .font(.headline)
+                .foregroundStyle(HRVTheme.cyan)
+            Text("HRVの記録が不足しているため、根拠の薄い提案は表示していません。Apple Watchを装着して眠るか、WatchのマインドフルネスAppで呼吸セッションを行うと、翌回更新からベースラインと洞察を作成できます。")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                Task { await model.requestAccessAndRefresh() }
+            } label: {
+                Text(model.isRefreshing ? "更新中…" : "HealthKitに接続して更新")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(HRVTheme.onAccent)
+            }
+            .buttonStyle(PremiumPrimaryButtonStyle(tint: HRVTheme.mint))
+            .disabled(model.isRefreshing)
+        }
+        .premiumCard(accent: HRVTheme.cyan)
+    }
 
     private var insightPrioritySummary: some View {
         VStack(alignment: .leading, spacing: 7) {
