@@ -3,6 +3,13 @@ import AppIntents
 import HRVTrackerCore
 import HRVTrackerUI
 
+private extension HRVWidgetEntry {
+    var latestMeasurementIsStale: Bool {
+        guard let date = snapshot.analysis.latestDate else { return false }
+        return Date().timeIntervalSince(date) > 36 * 3_600
+    }
+}
+
 struct Sparkline: View {
     let values: [Double]
     let tint: Color
@@ -56,9 +63,9 @@ struct RecoveryWidgetView: View {
                 }
                 Spacer(minLength: 8)
             }
-            Text(entry.snapshot.analysis.hasData ? entry.snapshot.analysis.recoveryBand.displayName : "HRV記録待ち")
+            Text(entry.snapshot.analysis.hasData ? (entry.latestMeasurementIsStale ? "記録が古い可能性" : entry.snapshot.analysis.recoveryBand.displayName) : "HRV記録待ち")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(entry.snapshot.analysis.hasData ? HRVTheme.scoreColor(entry.snapshot.analysis.recoveryScore) : Color.secondary)
+                .foregroundStyle(entry.latestMeasurementIsStale ? HRVTheme.amber : (entry.snapshot.analysis.hasData ? HRVTheme.scoreColor(entry.snapshot.analysis.recoveryScore) : Color.secondary))
         }
         .widgetURL(URL(string: "hrvtracker://today"))
     }
@@ -115,7 +122,7 @@ struct DetailWidgetView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("HRVTracker")
                         .font(.headline)
-                    Text("更新 \(entry.snapshot.generatedAt.formatted(date: .omitted, time: .shortened))")
+                    Text("更新 \(HRVFormatting.compactDate(entry.snapshot.generatedAt))")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
