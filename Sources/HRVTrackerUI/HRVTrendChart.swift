@@ -84,6 +84,17 @@ public struct HRVTrendChart: View {
             let dateText: (Date) -> String = { $0.formatted(.dateTime.month(.abbreviated).day()) }
             parts.append("最低\(minimumDay.preferredMean.formatted(.number.precision(.fractionLength(0))))ミリ秒は\(dateText(minimumDay.date))、最高\(maximumDay.preferredMean.formatted(.number.precision(.fractionLength(0))))ミリ秒は\(dateText(maximumDay.date))")
         }
+        if let first = daily.first, let last = daily.last {
+            let calendar = Calendar.current
+            let firstDay = calendar.startOfDay(for: first.date)
+            let lastDay = calendar.startOfDay(for: last.date)
+            if let span = calendar.dateComponents([.day], from: firstDay, to: lastDay).day {
+                let missing = max(0, span + 1 - Set(daily.map { calendar.startOfDay(for: $0.date) }).count)
+                if missing > 0 {
+                    parts.append("欠測\(missing)日")
+                }
+            }
+        }
         if let baseline {
             parts.append("ベースライン\(baseline.formatted(.number.precision(.fractionLength(0))))ミリ秒")
         }
