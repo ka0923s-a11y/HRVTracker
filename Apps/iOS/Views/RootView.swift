@@ -16,7 +16,12 @@ struct RootView: View {
         }
         .alert("データを読み込めません", isPresented: $model.showingError) {
             Button("再試行") {
-                Task { await model.requestAccessAndRefresh() }
+                Task {
+                    let connected = await model.requestAccessAndRefresh()
+                    if connected {
+                        hasCompletedOnboarding = true
+                    }
+                }
             }
             Button("閉じる", role: .cancel) {}
         } message: {
