@@ -42,6 +42,7 @@ private struct WidgetDataStatusNote: View {
 struct Sparkline: View {
     let values: [Double]
     let tint: Color
+    var trend: TrendDirection? = nil
 
     var body: some View {
         GeometryReader { proxy in
@@ -69,7 +70,9 @@ struct Sparkline: View {
     private var accessibilityValue: String {
         guard let latest = values.last else { return "データなし" }
         var text = "最新値" + latest.formatted(.number.precision(.fractionLength(0))) + "ミリ秒"
-        if let first = values.first, first > 0, values.count > 1 {
+        if let trend {
+            text += "、傾向は" + trend.displayName
+        } else if let first = values.first, first > 0, values.count > 1 {
             let change = (latest - first) / first * 100
             if change >= 3 {
                 text += "、期間内は上昇傾向"
@@ -154,7 +157,7 @@ struct BaselineWidgetView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 14).map(\.preferredMean), tint: HRVTheme.cyan)
+            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 14).map(\.preferredMean), tint: HRVTheme.cyan, trend: entry.snapshot.analysis.trend)
                 .frame(height: 42)
             HStack {
                 Label("傾向 \(entry.snapshot.analysis.trend.displayName)", systemImage: trendIcon(entry.snapshot.analysis.trend))
@@ -208,7 +211,7 @@ struct DetailWidgetView: View {
                     WidgetMetric(title: "睡眠", value: HRVFormatting.hours(entry.snapshot.sleepHours), tint: HRVTheme.violet)
                 }
             }
-            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30).map(\.preferredMean), tint: HRVTheme.mint)
+            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30).map(\.preferredMean), tint: HRVTheme.mint, trend: AnalyticsEngine.assessTrend(daily: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30)).direction)
                 .frame(height: 56)
             WidgetDataStatusNote(entry: entry)
             if let insight = entry.snapshot.insights.first {
@@ -270,6 +273,7 @@ private func trendIcon(_ trend: TrendDirection) -> String {
 private extension WellnessWidgetView {
     var widgetActionHint: String {
         guard entry.snapshot.analysis.hasData else { return "記録をつける" }
+        guard !entry.latestMeasurementIsStale else { return "更新して確認" }
         switch entry.snapshot.analysis.recoveryBand {
         case .prime, .ready: return "通常の活動を検討"
         case .balanced: return "中強度までが目安"
