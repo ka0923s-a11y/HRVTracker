@@ -32,9 +32,12 @@ enum BackgroundRefreshManager {
                 let finalSnapshot = existing.map {
                     snapshot.fillingUnavailableMetrics(from: $0, unavailableMetrics: fetchResult.unavailableMetrics)
                 } ?? snapshot
+                let shouldReloadWidgets = existing.map { !finalSnapshot.hasSameDisplayContent(as: $0) } ?? true
                 SnapshotStore().save(finalSnapshot)
-                await MainActor.run {
-                    WidgetCenter.shared.reloadAllTimelines()
+                if shouldReloadWidgets {
+                    await MainActor.run {
+                        WidgetCenter.shared.reloadAllTimelines()
+                    }
                 }
                 task.setTaskCompleted(success: true)
             } catch {

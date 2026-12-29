@@ -4,6 +4,7 @@ public struct SnapshotStore: Sendable {
     private let suiteName: String
     private let storageDirectory: URL?
     private let legacyDefaultsKey = "HRVSnapshot.v1"
+    private let generatedAtDefaultsKey = "HRVSnapshot.generatedAt.v1"
 
     public init(suiteName: String = HRVConstants.appGroupIdentifier) {
         self.init(suiteName: suiteName, storageDirectory: nil)
@@ -32,6 +33,7 @@ public struct SnapshotStore: Sendable {
 
     public func save(_ snapshot: HRVSnapshot) {
         guard let data = try? JSONEncoder.hrvEncoder.encode(snapshot) else { return }
+        defaults.set(snapshot.generatedAt.timeIntervalSince1970, forKey: generatedAtDefaultsKey)
         if let snapshotURL {
             do {
                 try data.write(to: snapshotURL, options: .atomic)
@@ -72,11 +74,19 @@ public struct SnapshotStore: Sendable {
         return defaultsSnapshot
     }
 
+    public func storedGeneratedAt() -> Date? {
+        if let timestamp = defaults.object(forKey: generatedAtDefaultsKey) as? TimeInterval {
+            return Date(timeIntervalSince1970: timestamp)
+        }
+        return load()?.generatedAt
+    }
+
     public func clear() {
         if let snapshotURL {
             try? FileManager.default.removeItem(at: snapshotURL)
         }
         defaults.removeObject(forKey: legacyDefaultsKey)
+        defaults.removeObject(forKey: generatedAtDefaultsKey)
     }
 }
 

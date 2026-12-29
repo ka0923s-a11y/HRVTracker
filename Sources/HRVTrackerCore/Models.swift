@@ -429,5 +429,19 @@ public extension HRVSnapshot {
         unavailableMetrics?.contains(kind) ?? false
     }
 
+    public func hasSameDisplayContent(as other: HRVSnapshot) -> Bool {
+        var lhs = self
+        var rhs = other
+        let normalizationDate = Date(timeIntervalSince1970: 0)
+        let normalizationID = UUID()
+        lhs.generatedAt = normalizationDate
+        rhs.generatedAt = normalizationDate
+        lhs.analysis.generatedAt = normalizationDate
+        rhs.analysis.generatedAt = normalizationDate
+        for index in lhs.insights.indices { lhs.insights[index].id = normalizationID }
+        for index in rhs.insights.indices { rhs.insights[index].id = normalizationID }
+        return lhs == rhs
+    }
+
 }
 

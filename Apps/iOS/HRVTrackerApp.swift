@@ -26,7 +26,6 @@ struct HRVTrackerApp: App {
                 .environmentObject(model)
                 .preferredColorScheme(preferredColorScheme)
                 .task {
-                    model.loadCachedSnapshot()
                     await model.refreshIfStale()
                     BackgroundRefreshManager.schedule()
                 }

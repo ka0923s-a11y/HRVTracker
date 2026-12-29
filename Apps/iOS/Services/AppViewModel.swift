@@ -62,7 +62,9 @@ final class AppViewModel: ObservableObject {
 
     func refreshIfStale(maximumAge: TimeInterval = 30 * 60) async {
         guard !usesDemoData, UserDefaults.standard.bool(forKey: healthKitConnectionKey), !isRefreshing else { return }
-        loadCachedSnapshot()
+        if let storedGeneratedAt = snapshotStore.storedGeneratedAt(), storedGeneratedAt > snapshot.generatedAt {
+            loadCachedSnapshot()
+        }
         guard Date().timeIntervalSince(snapshot.generatedAt) >= maximumAge else { return }
         await refresh()
     }
@@ -94,8 +96,11 @@ final class AppViewModel: ObservableObject {
             usesDemoData = isDemoData
             UserDefaults.standard.set(isDemoData, forKey: demoModeKey)
         }
+        let shouldReloadWidgets = !refreshed.hasSameDisplayContent(as: snapshot)
         snapshotStore.save(refreshed)
-        WidgetCenter.shared.reloadAllTimelines()
+        if shouldReloadWidgets {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
         updateScheduledMorningNotification(snapshot: refreshed, isDemoData: isDemoData)
     }
 

@@ -512,6 +512,22 @@ final class AnalyticsEngineTests: XCTestCase {
 
 
 
+
+    func testSnapshotDisplayContentComparisonIgnoresRefreshTimestampsAndInsightIDs() {
+        let original = SampleData.snapshot
+        var regenerated = original
+        regenerated.generatedAt = original.generatedAt.addingTimeInterval(3_600)
+        regenerated.analysis.generatedAt = regenerated.generatedAt
+        regenerated.insights = original.insights.map {
+            Insight(title: $0.title, message: $0.message, severity: $0.severity, systemImage: $0.systemImage)
+        }
+
+        XCTAssertTrue(regenerated.hasSameDisplayContent(as: original))
+
+        regenerated.analysis.recoveryScore += 1
+        XCTAssertFalse(regenerated.hasSameDisplayContent(as: original))
+    }
+
     func testSnapshotStoreRoundTripsAndClearsSnapshot() {
         let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
         let store = SnapshotStore(suiteName: suiteName)
