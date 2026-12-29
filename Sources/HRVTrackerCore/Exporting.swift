@@ -36,6 +36,9 @@ public enum HRVExport {
         let latestMeasurementMode = snapshot.daily.last.map { $0.morningMean == nil ? "全日平均" : "午前4〜10時優先" } ?? "—"
         let measurementCoverage = measurement.morningCoverage.map { HRVFormatting.percent($0 * 100, signed: false) } ?? "—"
         let weekly = AnalyticsEngine.weeklyComparison(daily: snapshot.daily, endingAt: snapshot.generatedAt)
+        let recentSleep = Array((snapshot.sleepNights ?? []).sorted { $0.end < $1.end }.suffix(7))
+        let recentSleepAverage = Statistics.mean(recentSleep.map(\.hours))
+        let latestSleep = recentSleep.last
         return """
         # HRVTracker 詳細レポート
 
@@ -80,6 +83,11 @@ public enum HRVExport {
         - 記録密度: \(measurement.averageSamplesPerRecordedDay.map { $0.formatted(.number.precision(.fractionLength(1))) + " 件/記録日" } ?? "—")
         - 午前優先と全日平均の混在: \(measurement.mixedMeasurementModes ? "あり" : "なし")
 
+        ## 睡眠履歴
+        - 直近7夜平均: \(HRVFormatting.hours(recentSleepAverage))
+        - 6時間未満の夜: \(recentSleep.filter { $0.hours < 6 }.count)夜
+        - 最新の睡眠: \(latestSleep.map { HRVFormatting.hours($0.hours) + "（就寝" + timeText($0.start) + "・起床" + timeText($0.end) + "）" } ?? "—")
+
         ## 関連指標
         - 睡眠相関: \(analysis.sleepCorrelation.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—")
         - 安静時心拍相関: \(analysis.restingHeartRateCorrelation.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—")
@@ -99,6 +107,11 @@ public enum HRVExport {
 
         > 本レポートは医療診断ではありません。体調不良や症状がある場合は医療専門家に相談してください。
         """
+    }
+
+
+    private static func timeText(_ date: Date) -> String {
+        date.formatted(.dateTime.hour().minute())
     }
 
     private static func qualityPointsText(_ points: Double?, maximum: Double) -> String {

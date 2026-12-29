@@ -26,6 +26,7 @@ struct AnalyticsView: View {
                         measurementConsistencySection
                     }
                     dataQualitySection
+                    sleepHistorySection
                     correlationSection
                     exportSection
                     methodologySection
@@ -252,6 +253,75 @@ struct AnalyticsView: View {
         return HRVTheme.rose
     }
 
+
+    private var sleepHistorySection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label("睡眠履歴", systemImage: "bed.double.fill")
+                    .font(.headline)
+                Spacer()
+                if model.snapshot.isMetricUnavailable(.sleepNights) {
+                    Label("前回値", systemImage: "clock.arrow.circlepath")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(HRVTheme.amber)
+                }
+            }
+            if recentSleepNights.isEmpty {
+                ContentUnavailableView(
+                    "睡眠履歴なし",
+                    systemImage: "bed.double",
+                    description: Text("Apple Watchで睡眠を記録すると、直近7夜の睡眠時間を表示します")
+                )
+                .frame(height: 150)
+            } else {
+                Chart(recentSleepNights) { night in
+                    BarMark(
+                        x: .value("日", night.end.formatted(.dateTime.weekday(.abbreviated))),
+                        y: .value("睡眠", night.hours)
+                    )
+                    .foregroundStyle(LinearGradient(colors: [HRVTheme.violet, HRVTheme.cyan], startPoint: .bottom, endPoint: .top))
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                }
+                .frame(height: 150)
+                .accessibilityLabel("直近7夜の睡眠時間グラフ")
+                .accessibilityValue(sleepHistoryAccessibilityValue)
+                HStack(spacing: 12) {
+                    SleepSummaryValue(title: "7夜平均", value: HRVFormatting.hours(averageRecentSleepHours))
+                    SleepSummaryValue(title: "6時間未満", value: "\(recentSleepNights.filter { $0.hours < 6 }.count)夜")
+                    if let latest = recentSleepNights.last {
+                        SleepSummaryValue(title: "最新", value: HRVFormatting.hours(latest.hours))
+                    }
+                }
+                if let latest = recentSleepNights.last {
+                    HStack {
+                        Label("就寝 \(latest.start.formatted(.dateTime.hour().minute()))", systemImage: "moon.fill")
+                        Spacer()
+                        Label("起床 \(latest.end.formatted(.dateTime.hour().minute()))", systemImage: "sunrise.fill")
+                    }
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                }
+            }
+            Text("睡眠時間は夜またぎの記録を重複なく結合した合計です。睡眠ステージではないため、浅い睡眠・深い睡眠の内訳ではなく、HRV低下時の生活要因を探る補助として使います。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .premiumCard()
+    }
+
+    private var recentSleepNights: [SleepNight] {
+        Array((model.snapshot.sleepNights ?? []).sorted { $0.end < $1.end }.suffix(7))
+    }
+
+    private var averageRecentSleepHours: Double? {
+        Statistics.mean(recentSleepNights.map(\.hours))
+    }
+
+    private var sleepHistoryAccessibilityValue: String {
+        guard let average = averageRecentSleepHours else { return "記録なし" }
+        return "直近\(recentSleepNights.count)夜の平均\(average.formatted(.number.precision(.fractionLength(1))))時間"
+    }
+
     private var correlationSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("関連指標", systemImage: "link.circle.fill")
@@ -384,6 +454,23 @@ private struct ScoreContributionRow: View {
 }
 
 
+
+
+private struct SleepSummaryValue: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.caption.monospacedDigit().weight(.semibold))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
 
 private struct DataQualityContributionRow: View {
     let title: String

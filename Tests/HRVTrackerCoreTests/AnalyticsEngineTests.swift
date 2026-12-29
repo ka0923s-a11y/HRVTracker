@@ -629,6 +629,7 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("## 測定条件"))
         XCTAssertTrue(report.contains("## 週次比較"))
         XCTAssertTrue(report.contains("## データ信頼性の内訳"))
+        XCTAssertTrue(report.contains("## 睡眠履歴"))
         XCTAssertTrue(report.contains("午前帯で比較できる日: 1/2日"))
         XCTAssertTrue(report.contains("午前優先と全日平均の混在: あり"))
         XCTAssertTrue(report.contains("相関係数は因果関係を示しません"))
