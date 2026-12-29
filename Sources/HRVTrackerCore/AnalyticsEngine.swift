@@ -333,6 +333,24 @@ public enum AnalyticsEngine {
         return latest
     }
 
+    public static func ambiguousMeasurementSourceIdentifiers(samples: [HRVSample]) -> Set<String> {
+        var identitiesByName: [String: Set<String>] = [:]
+        for sample in samples where sample.milliseconds.isFinite && sample.milliseconds > 0 {
+            let trimmedName = sample.sourceName.trimmingCharacters(in: .whitespacesAndNewlines)
+            let sourceName = trimmedName.isEmpty ? "不明な提供元" : trimmedName
+            let trimmedIdentifier = sample.sourceIdentifier?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let sourceIdentifier = trimmedIdentifier?.isEmpty == false ? trimmedIdentifier! : ""
+            identitiesByName[sourceName, default: []].insert(sourceIdentifier)
+        }
+        var ambiguousIdentifiers = Set<String>()
+        for identities in identitiesByName.values where identities.count > 1 {
+            for identifier in identities where !identifier.isEmpty {
+                ambiguousIdentifiers.insert(identifier)
+            }
+        }
+        return ambiguousIdentifiers
+    }
+
     public static func measurementSourceDistribution(samples: [HRVSample]) -> [MeasurementSourceSummary] {
         let validSamples = samples.filter { $0.milliseconds.isFinite && $0.milliseconds > 0 }
         guard !validSamples.isEmpty else { return [] }

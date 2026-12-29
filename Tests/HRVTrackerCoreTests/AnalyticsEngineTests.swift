@@ -730,6 +730,20 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(AnalyticsEngine.latestSamples(samples, count: 0), [])
     }
 
+    func testAmbiguousMeasurementSourceIdentifiersFollowsHistoricalNamesBeforeRenaming() {
+        let recordedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let samples = [
+            HRVSample(date: recordedAt, milliseconds: 50, sourceName: "Apple Watch", sourceIdentifier: "device.one"),
+            HRVSample(date: recordedAt.addingTimeInterval(60), milliseconds: 55, sourceName: "Apple Watch", sourceIdentifier: "device.two"),
+            HRVSample(date: recordedAt.addingTimeInterval(120), milliseconds: 60, sourceName: "Renamed Watch", sourceIdentifier: "device.one"),
+            HRVSample(date: recordedAt.addingTimeInterval(180), milliseconds: -1, sourceName: "Apple Watch", sourceIdentifier: "device.three")
+        ]
+
+        let ambiguousIdentifiers = AnalyticsEngine.ambiguousMeasurementSourceIdentifiers(samples: samples)
+
+        XCTAssertEqual(ambiguousIdentifiers, ["device.one", "device.two"])
+    }
+
     func testMeasurementSourceDistributionGroupsValidSamplesAndSortsByCount() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

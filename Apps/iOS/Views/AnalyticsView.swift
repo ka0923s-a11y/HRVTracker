@@ -36,7 +36,7 @@ struct AnalyticsView: View {
                             measurementSourceSection(sources: measurementSourceInfo.sources, duplicatedNames: measurementSourceInfo.duplicatedNames)
                         }
                         if !latestMeasurementSamples.isEmpty {
-                            measurementTimelineSection(samples: latestMeasurementSamples, duplicatedSourceNames: measurementSourceInfo.duplicatedNames)
+                            measurementTimelineSection(samples: latestMeasurementSamples, ambiguousSourceIdentifiers: measurementSourceInfo.ambiguousIdentifiers)
                         }
                     }
                     dataQualitySection
@@ -79,22 +79,23 @@ struct AnalyticsView: View {
         return AnalyticsEngine.measurementTimeDistribution(samples: model.snapshot.samples ?? [], calendar: calendar)
     }
 
-    private var measurementSourceDistribution: [MeasurementSourceSummary] {
-        AnalyticsEngine.measurementSourceDistribution(samples: model.snapshot.samples ?? [])
-    }
-
-    private var measurementSourceSummaryInfo: (sources: [MeasurementSourceSummary], duplicatedNames: Set<String>) {
-        let sources = measurementSourceDistribution
+    private var measurementSourceSummaryInfo: (sources: [MeasurementSourceSummary], duplicatedNames: Set<String>, ambiguousIdentifiers: Set<String>) {
+        let samples = model.snapshot.samples ?? []
+        let sources = AnalyticsEngine.measurementSourceDistribution(samples: samples)
         var counts: [String: Int] = [:]
         for source in sources {
             counts[source.sourceName, default: 0] += 1
         }
-        return (sources, Set(counts.filter { $0.value > 1 }.map(\.key)))
+        return (
+            sources,
+            Set(counts.filter { $0.value > 1 }.map(\.key)),
+            AnalyticsEngine.ambiguousMeasurementSourceIdentifiers(samples: samples)
+        )
     }
 
-    private func normalizedMeasurementSourceName(_ rawValue: String) -> String {
-        let trimmedValue = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmedValue.isEmpty ? "不明な提供元" : trimmedValue
+    private func measurementSourceNeedsDisambiguation(_ sample: HRVSample, ambiguousIdentifiers: Set<String>) -> Bool {
+        guard let identifier = sample.sourceIdentifier?.trimmingCharacters(in: .whitespacesAndNewlines), !identifier.isEmpty else { return false }
+        return ambiguousIdentifiers.contains(identifier)
     }
 
     private var baselineMaturity: BaselineMaturity {
@@ -263,7 +264,7 @@ struct AnalyticsView: View {
         .premiumCard(accent: HRVTheme.mint)
     }
 
-    private func measurementTimelineSection(samples: [HRVSample], duplicatedSourceNames: Set<String>) -> some View {
+    private func measurementTimelineSection(samples: [HRVSample], ambiguousSourceIdentifiers: Set<String>) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("最近の個別測定", systemImage: "list.bullet.rectangle")
                 .font(.headline)
@@ -277,7 +278,7 @@ struct AnalyticsView: View {
                     MeasurementSampleRow(
                         sample: samples[index],
                         timeZone: aggregationTimeZone,
-                        showsIdentifier: duplicatedSourceNames.contains(normalizedMeasurementSourceName(samples[index].sourceName))
+                        showsIdentifier: measurementSourceNeedsDisambiguation(samples[index], ambiguousIdentifiers: ambiguousSourceIdentifiers)
                     )
                     if index < samples.count - 1 {
                         Divider()
