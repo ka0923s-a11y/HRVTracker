@@ -159,6 +159,10 @@ struct SettingsView: View {
                     .background(HRVTheme.accentGradient(for: HRVTheme.cyan), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
             }
             .buttonStyle(.plain)
+            Text(model.usesDemoData ? "共有CSVにはデモデータが含まれます。実データと混同されないよう、ファイルにもデモ表示が記載されます。" : "共有CSVには日別HRVに加え、睡眠・安静時心拍などの健康関連集計値が含まれます。共有先での保管に注意してください。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             settingsActionButton(title: "アプリ内キャッシュを削除", systemImage: "trash.fill", tint: HRVTheme.rose) {
                 showingCacheDeleteConfirmation = true
             }
