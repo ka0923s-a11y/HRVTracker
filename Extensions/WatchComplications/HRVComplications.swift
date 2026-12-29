@@ -28,6 +28,13 @@ struct ComplicationProvider: TimelineProvider {
     }
 }
 
+private extension ComplicationEntry {
+    var latestMeasurementIsStale: Bool {
+        guard let date = snapshot.analysis.latestDate else { return false }
+        return Date().timeIntervalSince(date) > 36 * 3_600
+    }
+}
+
 struct RecoveryComplicationView: View {
     @Environment(\.widgetFamily) private var family
     let entry: ComplicationEntry
@@ -49,9 +56,9 @@ struct RecoveryComplicationView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("回復 \(recoveryText)")
                         .font(.headline)
-                    Text("HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
+                    Text(entry.latestMeasurementIsStale ? "記録が古い可能性" : "HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(entry.latestMeasurementIsStale ? HRVTheme.amber : Color.secondary)
                 }
             }
         case .accessoryInline:
@@ -91,9 +98,9 @@ struct HRVValueComplicationView: View {
                 Text("ベースライン差 \(HRVFormatting.percent(entry.snapshot.analysis.deltaPercent))")
                     .font(.caption)
                     .foregroundStyle(deltaColor)
-                Text(entry.snapshot.analysis.hasData ? entry.snapshot.analysis.recoveryBand.displayName : "未記録")
+                Text(entry.snapshot.analysis.hasData ? (entry.latestMeasurementIsStale ? "記録が古い可能性" : entry.snapshot.analysis.recoveryBand.displayName) : "未記録")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(entry.latestMeasurementIsStale ? HRVTheme.amber : Color.secondary)
             }
         case .accessoryInline:
             Text("HRV \(hrvText)")
