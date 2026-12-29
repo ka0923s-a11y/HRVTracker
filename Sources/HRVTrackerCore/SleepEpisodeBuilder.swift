@@ -49,12 +49,33 @@ public enum SleepEpisodeBuilder {
         maximumGap: TimeInterval = defaultMaximumGap
     ) -> [Date: [SleepInterval]] {
         var intervalsByDay: [Date: [SleepInterval]] = [:]
-        for episode in episodes(from: intervals, maximumGap: maximumGap) where isNighttimeEpisode(episode, calendar: calendar) {
+        var precedingNonNightEpisodes: [[SleepInterval]] = []
+
+        for episode in episodes(from: intervals, maximumGap: maximumGap) {
+            guard isNighttimeEpisode(episode, calendar: calendar) else {
+                precedingNonNightEpisodes.append(episode)
+                continue
+            }
             guard let episodeEnd = episode.map(\.end).max() else { continue }
             let day = calendar.startOfDay(for: episodeEnd)
-            intervalsByDay[day, default: []].append(contentsOf: episode)
+            var nightIntervals: [SleepInterval] = []
+            for precedingEpisode in precedingNonNightEpisodes where isNighttimeFragment(precedingEpisode, wakeDay: day, calendar: calendar) {
+                nightIntervals.append(contentsOf: precedingEpisode)
+            }
+            nightIntervals.append(contentsOf: episode)
+            intervalsByDay[day, default: []].append(contentsOf: nightIntervals)
+            precedingNonNightEpisodes.removeAll()
         }
         return intervalsByDay
+    }
+
+    private static func isNighttimeFragment(_ episode: [SleepInterval], wakeDay: Date, calendar: Calendar) -> Bool {
+        guard let end = episode.map(\.end).max() else { return false }
+        let endDay = calendar.startOfDay(for: end)
+        let components = calendar.dateComponents([.hour, .minute], from: end)
+        let endHour = Double(components.hour ?? 0) + Double(components.minute ?? 0) / 60
+        let daysBeforeWakeDay = calendar.dateComponents([.day], from: endDay, to: wakeDay).day ?? 0
+        return (daysBeforeWakeDay == 1 && endHour >= 21) || (endDay == wakeDay && endHour <= 4)
     }
 
     private static func isNighttimeEpisode(_ episode: [SleepInterval], calendar: Calendar) -> Bool {

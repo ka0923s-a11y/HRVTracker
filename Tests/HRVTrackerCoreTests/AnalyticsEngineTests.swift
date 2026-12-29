@@ -692,6 +692,20 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
 
+
+    func testSleepNightsIncludePreMidnightFragmentSeparatedByLongWakePeriod() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let midnight = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
+        let preMidnightSleep = SleepInterval(start: midnight.addingTimeInterval(-2 * 3_600), end: midnight.addingTimeInterval(-3_600))
+        let postMidnightSleep = SleepInterval(start: midnight.addingTimeInterval(2 * 3_600), end: midnight.addingTimeInterval(7 * 3_600))
+
+        let nights = SleepEpisodeBuilder.nightsByWakeDay(from: [preMidnightSleep, postMidnightSleep], calendar: calendar)
+
+        XCTAssertEqual(nights[midnight]?.count, 2)
+        XCTAssertEqual(nights[midnight]?.first?.start, preMidnightSleep.start)
+    }
+
     func testSleepNightsKeepShortOvernightSleep() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
