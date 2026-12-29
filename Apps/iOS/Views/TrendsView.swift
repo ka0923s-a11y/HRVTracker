@@ -365,6 +365,8 @@ struct TrendsView: View {
 
 private struct HRVHeatmap: View {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @ScaledMetric private var cellSize: CGFloat = 15
+    @ScaledMetric private var missingSymbolSize: CGFloat = 6
 
     let daily: [DailyHRV]
 
@@ -380,22 +382,22 @@ private struct HRVHeatmap: View {
             ForEach(columns.indices, id: \.self) { columnIndex in
                 VStack(spacing: 4) {
                     ForEach(columns[columnIndex]) { cell in
-                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        RoundedRectangle(cornerRadius: scaledCellSize * 0.2, style: .continuous)
                             .fill(color(for: cell.value))
                             .overlay {
                                 if differentiateWithoutColor {
-                                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                    RoundedRectangle(cornerRadius: scaledCellSize * 0.2, style: .continuous)
                                         .strokeBorder(Color.primary.opacity(cell.value == nil ? 0.32 : 0.12), lineWidth: cell.value == nil ? 1.2 : 0.7)
                                 }
                             }
                             .overlay {
                                 if differentiateWithoutColor && cell.value == nil {
                                     Image(systemName: "minus")
-                                        .font(.system(size: 6, weight: .bold))
+                                        .font(.system(size: scaledMissingSymbolSize, weight: .bold))
                                         .foregroundStyle(.secondary)
                                 }
                             }
-                            .frame(width: 15, height: 15)
+                            .frame(width: scaledCellSize, height: scaledCellSize)
                             .accessibilityHidden(true)
                     }
                 }
@@ -405,6 +407,14 @@ private struct HRVHeatmap: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("10週間のHRVヒートマップ")
         .accessibilityValue(heatmapAccessibilityValue)
+    }
+
+    private var scaledCellSize: CGFloat {
+        min(cellSize, 22)
+    }
+
+    private var scaledMissingSymbolSize: CGFloat {
+        min(missingSymbolSize, 9)
     }
 
     private var heatmapAccessibilityValue: String {
