@@ -9,6 +9,7 @@ struct BreathSessionView: View {
     @State private var elapsed = 0
     @State private var sessionStart: Date?
     @State private var saved = false
+    @State private var recordedSeconds = 0
     @State private var completionMessage: String?
 
     private let duration = 60
@@ -56,9 +57,14 @@ struct BreathSessionView: View {
             .tint(isRunning ? HRVTheme.rose : HRVTheme.mint)
 
             if saved {
-                Label("記録しました", systemImage: "checkmark.circle.fill")
-                    .font(.caption2)
-                    .foregroundStyle(HRVTheme.mint)
+                VStack(spacing: 3) {
+                    Label("\(recordedSeconds)秒を記録しました", systemImage: "checkmark.circle.fill")
+                        .font(.caption2)
+                        .foregroundStyle(HRVTheme.mint)
+                    Text("次回更新で7日マインドフルネスに反映されます")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             } else if let completionMessage {
                 Text(completionMessage)
                     .font(.caption2)
@@ -93,6 +99,7 @@ struct BreathSessionView: View {
             finishSession()
         } else {
             saved = false
+            recordedSeconds = 0
             completionMessage = nil
             elapsed = 0
             sessionStart = Date()
@@ -118,7 +125,10 @@ struct BreathSessionView: View {
         Task {
             saved = await model.recordMindfulSession(start: start, end: end)
             if saved {
+                recordedSeconds = Int(end.timeIntervalSince(start).rounded())
                 WKInterfaceDevice.current().play(.success)
+            } else {
+                completionMessage = "エラー表示の再試行から保存できます"
             }
         }
     }
