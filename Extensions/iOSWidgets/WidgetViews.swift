@@ -277,12 +277,11 @@ struct LockScreenWidgetView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("回復 \(recoveryText)")
                     .font(.headline)
-                Text(entry.latestMeasurementIsStale ? "記録が古い可能性" : "HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
+                Text("HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
                     .font(.caption)
-                    .foregroundStyle(entry.latestMeasurementIsStale ? HRVTheme.amber : Color.primary)
-                Text("28日差 \(HRVFormatting.percent(entry.snapshot.analysis.deltaPercent))")
+                Text((entry.latestMeasurementIsStale ? "古い可能性・" : "") + "28日差 \(HRVFormatting.percent(entry.snapshot.analysis.deltaPercent))")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(entry.latestMeasurementIsStale ? HRVTheme.amber : Color.secondary)
             }
         case .accessoryInline:
             Text("回復 \(recoveryText)・HRV \(hrvText)")
