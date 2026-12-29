@@ -693,17 +693,21 @@ final class AnalyticsEngineTests: XCTestCase {
 
 
 
-    func testSleepNightsIncludePreMidnightFragmentSeparatedByLongWakePeriod() {
+    func testSleepNightsUseAwakeBridgeForInterruptedOvernightSleep() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
         let midnight = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
         let preMidnightSleep = SleepInterval(start: midnight.addingTimeInterval(-2 * 3_600), end: midnight.addingTimeInterval(-3_600))
         let postMidnightSleep = SleepInterval(start: midnight.addingTimeInterval(2 * 3_600), end: midnight.addingTimeInterval(7 * 3_600))
+        let awakeBridge = SleepInterval(start: preMidnightSleep.end, end: postMidnightSleep.start, isAsleep: false)
 
-        let nights = SleepEpisodeBuilder.nightsByWakeDay(from: [preMidnightSleep, postMidnightSleep], calendar: calendar)
+        let separatedNights = SleepEpisodeBuilder.nightsByWakeDay(from: [preMidnightSleep, postMidnightSleep], calendar: calendar)
+        let bridgedNights = SleepEpisodeBuilder.nightsByWakeDay(from: [preMidnightSleep, awakeBridge, postMidnightSleep], calendar: calendar)
 
-        XCTAssertEqual(nights[midnight]?.count, 2)
-        XCTAssertEqual(nights[midnight]?.first?.start, preMidnightSleep.start)
+        XCTAssertEqual(separatedNights[midnight]?.count, 1)
+        XCTAssertEqual(bridgedNights[midnight]?.count, 2)
+        XCTAssertEqual(bridgedNights[midnight]?.first?.start, preMidnightSleep.start)
+        XCTAssertTrue(bridgedNights[midnight]?.allSatisfy(\.isAsleep) ?? false)
     }
 
     func testSleepNightsKeepShortOvernightSleep() {

@@ -3,10 +3,12 @@ import Foundation
 public struct SleepInterval: Codable, Hashable, Sendable {
     public var start: Date
     public var end: Date
+    public var isAsleep: Bool
 
-    public init(start: Date, end: Date) {
+    public init(start: Date, end: Date, isAsleep: Bool = true) {
         self.start = start
         self.end = end
+        self.isAsleep = isAsleep
     }
 }
 
@@ -49,38 +51,19 @@ public enum SleepEpisodeBuilder {
         maximumGap: TimeInterval = defaultMaximumGap
     ) -> [Date: [SleepInterval]] {
         var intervalsByDay: [Date: [SleepInterval]] = [:]
-        var precedingNonNightEpisodes: [[SleepInterval]] = []
-
-        for episode in episodes(from: intervals, maximumGap: maximumGap) {
-            guard isNighttimeEpisode(episode, calendar: calendar) else {
-                precedingNonNightEpisodes.append(episode)
-                continue
-            }
-            guard let episodeEnd = episode.map(\.end).max() else { continue }
+        for episode in episodes(from: intervals, maximumGap: maximumGap) where isNighttimeEpisode(episode, calendar: calendar) {
+            let asleepIntervals = episode.filter(\.isAsleep)
+            guard let episodeEnd = asleepIntervals.map(\.end).max() else { continue }
             let day = calendar.startOfDay(for: episodeEnd)
-            var nightIntervals: [SleepInterval] = []
-            for precedingEpisode in precedingNonNightEpisodes where isNighttimeFragment(precedingEpisode, wakeDay: day, calendar: calendar) {
-                nightIntervals.append(contentsOf: precedingEpisode)
-            }
-            nightIntervals.append(contentsOf: episode)
-            intervalsByDay[day, default: []].append(contentsOf: nightIntervals)
-            precedingNonNightEpisodes.removeAll()
+            intervalsByDay[day, default: []].append(contentsOf: asleepIntervals)
         }
         return intervalsByDay
     }
 
-    private static func isNighttimeFragment(_ episode: [SleepInterval], wakeDay: Date, calendar: Calendar) -> Bool {
-        guard let end = episode.map(\.end).max() else { return false }
-        let endDay = calendar.startOfDay(for: end)
-        let components = calendar.dateComponents([.hour, .minute], from: end)
-        let endHour = Double(components.hour ?? 0) + Double(components.minute ?? 0) / 60
-        let daysBeforeWakeDay = calendar.dateComponents([.day], from: endDay, to: wakeDay).day ?? 0
-        return (daysBeforeWakeDay == 1 && endHour >= 21) || (endDay == wakeDay && endHour <= 4)
-    }
-
     private static func isNighttimeEpisode(_ episode: [SleepInterval], calendar: Calendar) -> Bool {
-        guard let start = episode.map(\.start).min(), let end = episode.map(\.end).max() else { return false }
-        let asleepSeconds = Statistics.mergedDuration(episode)
+        let asleepIntervals = episode.filter(\.isAsleep)
+        guard let start = asleepIntervals.map(\.start).min(), let end = asleepIntervals.map(\.end).max() else { return false }
+        let asleepSeconds = Statistics.mergedDuration(asleepIntervals)
         guard asleepSeconds >= 3_600 else { return false }
         let crossesMidnight = calendar.startOfDay(for: start) != calendar.startOfDay(for: end)
         let startComponents = calendar.dateComponents([.hour, .minute], from: start)

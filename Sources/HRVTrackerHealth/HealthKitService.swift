@@ -114,8 +114,8 @@ public actor HealthKitService: HealthDataServicing {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: Date(), options: [.strictStartDate])
         let samples = try await querySamples(type: type, predicate: predicate, sort: nil, limit: HKObjectQueryNoLimit)
         let sleepIntervals = samples.compactMap { sample -> SleepInterval? in
-            guard let category = sample as? HKCategorySample, isAsleep(category.value) else { return nil }
-            return SleepInterval(start: category.startDate, end: category.endDate)
+            guard let category = sample as? HKCategorySample, isSleepSessionValue(category.value) else { return nil }
+            return SleepInterval(start: category.startDate, end: category.endDate, isAsleep: isAsleep(category.value))
         }
         let intervalsByDay = SleepEpisodeBuilder.nightsByWakeDay(from: sleepIntervals, calendar: calendar)
 
@@ -197,6 +197,10 @@ public actor HealthKitService: HealthDataServicing {
             }
             store.execute(query)
         }
+    }
+
+    private func isSleepSessionValue(_ value: Int) -> Bool {
+        isAsleep(value) || value == HKCategoryValueSleepAnalysis.awake.rawValue || value == HKCategoryValueSleepAnalysis.inBed.rawValue
     }
 
     private func isAsleep(_ value: Int) -> Bool {
