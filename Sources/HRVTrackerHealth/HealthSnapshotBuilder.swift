@@ -35,7 +35,13 @@ public enum HealthSnapshotBuilder {
         switch await restingSeriesFetch {
         case .success(let value):
             restingSeries = value
-            resting = AnalyticsEngine.latestMetricValue(value)
+            let recentRestingValues: [MetricPoint]
+            if let cutoff = Calendar.current.date(byAdding: .day, value: -14, to: referenceDate) {
+                recentRestingValues = value.filter { $0.date >= cutoff }
+            } else {
+                recentRestingValues = value
+            }
+            resting = AnalyticsEngine.latestMetricValue(recentRestingValues)
         case .failure:
             unavailableMetrics.insert(.restingHeartRateSeries)
             unavailableMetrics.insert(.restingHeartRate)

@@ -35,6 +35,17 @@ final class HealthSnapshotBuilderTests: XCTestCase {
         XCTAssertFalse(result.unavailableMetrics.contains(.respiratoryRate))
     }
 
+
+    func testRestingHeartRateOlderThanFourteenDaysIsNotShownAsLatest() async throws {
+        let referenceDate = Date(timeIntervalSince1970: 1_700_019_600 + 15 * 86_400)
+
+        let result = try await HealthSnapshotBuilder.makeSnapshot(service: MockHealthService(), days: 30, referenceDate: referenceDate)
+
+        XCTAssertNil(result.snapshot.restingHeartRate)
+        XCTAssertEqual(result.snapshot.restingHeartRateSeries?.count, 2)
+        XCTAssertFalse(result.unavailableMetrics.contains(.restingHeartRate))
+    }
+
     func testHRVFailureIsFatalBecauseSnapshotWouldBeMeaningless() async {
         do {
             _ = try await HealthSnapshotBuilder.makeSnapshot(service: MockHealthService(throwsHRV: true), days: 30, referenceDate: Date(timeIntervalSince1970: 1_700_019_600))
