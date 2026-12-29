@@ -207,9 +207,11 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
     func testHighWorkoutLoadWithLowRecoveryProducesCautionInsight() {
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
         var analysis = HRVAnalysis(
-            generatedAt: Date(),
+            generatedAt: reference,
             latestMilliseconds: 42,
+            latestDate: reference,
             baseline28: 60,
             deltaPercent: -10,
             trend: .falling,
@@ -220,9 +222,37 @@ final class AnalyticsEngineTests: XCTestCase {
         )
         analysis.dataQualityScore = 80
 
-        let insights = AnalyticsEngine.insights(for: analysis, workoutMinutes7: 320)
+        let insights = AnalyticsEngine.insights(for: analysis, workoutMinutes7: 320, referenceDate: reference)
 
         XCTAssertTrue(insights.contains { $0.title == "運動負荷と回復不足が重なっています" })
+    }
+
+    func testHighWorkoutLoadDoesNotProduceCautionWithoutHRVData() {
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let snapshot = AnalyticsEngine.makeSnapshot(samples: [], workoutMinutes7: 320, referenceDate: reference)
+
+        XCTAssertFalse(snapshot.insights.contains { $0.title == "運動負荷と回復不足が重なっています" })
+    }
+
+    func testHighWorkoutLoadDoesNotProduceCautionFromStaleHRV() {
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        var analysis = HRVAnalysis(
+            generatedAt: reference,
+            latestMilliseconds: 42,
+            latestDate: reference.addingTimeInterval(-37 * 3_600),
+            baseline28: 60,
+            deltaPercent: -10,
+            trend: .falling,
+            recoveryScore: 42,
+            stressScore: 58,
+            sampleCount: 10,
+            dayCount: 10
+        )
+        analysis.dataQualityScore = 80
+
+        let insights = AnalyticsEngine.insights(for: analysis, workoutMinutes7: 320, referenceDate: reference)
+
+        XCTAssertFalse(insights.contains { $0.title == "運動負荷と回復不足が重なっています" })
     }
 
     func testHighWorkoutLoadWithGoodRecoveryDoesNotProduceCautionInsight() {

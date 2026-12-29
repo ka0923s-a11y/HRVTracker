@@ -496,7 +496,8 @@ public enum AnalyticsEngine {
             ))
         }
 
-        if let workoutMinutes7, workoutMinutes7.isFinite, workoutMinutes7 >= 300, analysis.recoveryScore < 50 {
+        let hasFreshHRVMeasurement = analysis.hasData && analysis.latestDate.map { referenceDate.timeIntervalSince($0) <= HRVSnapshot.measurementStalenessInterval } == true
+        if hasFreshHRVMeasurement, let workoutMinutes7, workoutMinutes7.isFinite, workoutMinutes7 >= 300, analysis.recoveryScore < 50 {
             insights.append(Insight(
                 title: "運動負荷と回復不足が重なっています",
                 message: "直近7日の運動時間は\(workoutMinutes7.formatted(.number.precision(.fractionLength(0))))分で、回復スコアは低めです。今日は高強度を控え、睡眠と軽い活動を優先してください。この重なりだけで因果は断定できません。",
