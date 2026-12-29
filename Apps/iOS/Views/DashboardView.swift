@@ -204,7 +204,7 @@ struct DashboardView: View {
 
     private var actionSection: some View {
         VStack(spacing: 10) {
-            ShareLink(item: ExportService.analysisMarkdown(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
+            ShareLink(item: ExportService.markdownReportFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
                 Label("詳細レポートを共有", systemImage: "square.and.arrow.up")
                     .font(.headline)
                     .frame(maxWidth: .infinity)

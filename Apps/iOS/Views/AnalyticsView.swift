@@ -151,14 +151,14 @@ struct AnalyticsView: View {
 
     private var exportSection: some View {
         HStack(spacing: 10) {
-            ShareLink(item: ExportService.csv(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
+            ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
                 Label("CSV", systemImage: "tablecells")
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .background(HRVTheme.mint.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
             }
             .buttonStyle(.plain)
-            ShareLink(item: ExportService.analysisMarkdown(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
+            ShareLink(item: ExportService.markdownReportFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
                 Label("レポート", systemImage: "doc.richtext")
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
