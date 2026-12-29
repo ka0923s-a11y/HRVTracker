@@ -98,6 +98,7 @@ final class AppViewModel: ObservableObject {
             usesDemoData = isDemoData
             UserDefaults.standard.set(isDemoData, forKey: demoModeKey)
         }
+        guard !isDemoData else { return }
         let shouldReloadWidgets = !refreshed.hasSameDisplayContent(as: previousSnapshot)
         snapshotStore.save(refreshed)
         if shouldReloadWidgets {

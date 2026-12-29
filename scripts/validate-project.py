@@ -237,6 +237,21 @@ for swift_file in (ROOT / "Apps/iOS").rglob("*.swift"):
         if "ExportService.markdownReportFile" in line and "includeMetrics:" in line:
             fail(f"{swift_file.relative_to(ROOT)}:{line_number} passes includeMetrics to markdownReportFile")
 
+# Demo data is an in-app preview and must never be written to the real HealthKit cache,
+# widget snapshot store, or recurring notification pipeline.
+app_view_model_path = ROOT / "Apps/iOS/Services/AppViewModel.swift"
+app_view_model = app_view_model_path.read_text() if app_view_model_path.exists() else ""
+apply_match = re.search(r"func apply\(_ refreshed: HRVSnapshot, isDemoData: Bool = false\) \{(.*?)\n    \}\n\n    func useDemoData", app_view_model, re.DOTALL)
+if not apply_match:
+    fail("AppViewModel.apply could not be inspected for demo cache isolation")
+elif "guard !isDemoData else { return }" not in apply_match.group(1):
+    fail("AppViewModel.apply can write demo snapshots to the real cache")
+use_demo_match = re.search(r"func useDemoData\(\) \{(.*?)\n    \}\n\n    func clearCachedData", app_view_model, re.DOTALL)
+if not use_demo_match:
+    fail("AppViewModel.useDemoData could not be inspected for cache isolation")
+elif "snapshotStore.save" in use_demo_match.group(1):
+    fail("AppViewModel.useDemoData writes demo data to the real cache")
+
 # Regression guard for the premium design system: app/extension card surfaces should
 # use premiumCard/compactCard rather than one-off translucent white or primary fills.
 for source_dir in ["Apps", "Extensions"]:
