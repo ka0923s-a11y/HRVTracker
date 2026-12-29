@@ -124,6 +124,24 @@ for path, info in [("Apps/iOS/Info.plist", ios_info), ("Apps/watchOS/Info.plist"
     if info.get("ITSAppUsesNonExemptEncryption") is not False:
         fail(f"{path} must explicitly declare ITSAppUsesNonExemptEncryption as false")
 
+marketing_version = re.search(r'^\s*MARKETING_VERSION:\s*"?([0-9]+(?:\.[0-9]+){1,2})"?\s*$', project, re.MULTILINE)
+project_version = re.search(r'^\s*CURRENT_PROJECT_VERSION:\s*"?([0-9]+)"?\s*$', project, re.MULTILINE)
+if not marketing_version:
+    fail("project.yml missing a semantic MARKETING_VERSION")
+if not project_version:
+    fail("project.yml missing a numeric CURRENT_PROJECT_VERSION")
+for path in [
+    "Apps/iOS/Info.plist",
+    "Apps/watchOS/Info.plist",
+    "Extensions/iOSWidgets/Info.plist",
+    "Extensions/WatchComplications/Info.plist",
+]:
+    info = read_plist(path)
+    if info.get("CFBundleShortVersionString") != "$(MARKETING_VERSION)":
+        fail(f"{path} does not use the shared MARKETING_VERSION")
+    if info.get("CFBundleVersion") != "$(CURRENT_PROJECT_VERSION)":
+        fail(f"{path} does not use the shared CURRENT_PROJECT_VERSION")
+
 for path in ["Extensions/iOSWidgets/Info.plist", "Extensions/WatchComplications/Info.plist"]:
     extension_info = read_plist(path)
     extension_point = extension_info.get("NSExtension", {}).get("NSExtensionPointIdentifier")
