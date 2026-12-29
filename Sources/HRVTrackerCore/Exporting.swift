@@ -94,6 +94,12 @@ public enum HRVExport {
             : measurementTimeDistribution.map { bucket in
                 "- \(bucket.title)（\(bucket.rangeDescription)）: \(bucket.sampleCount)件・" + HRVFormatting.percent(bucket.ratio * 100, signed: false) + "・平均 " + HRVFormatting.milliseconds(bucket.mean)
             }.joined(separator: "\n")
+        let measurementSourceDistribution = AnalyticsEngine.measurementSourceDistribution(samples: snapshot.samples ?? [])
+        let measurementSourceDistributionText = measurementSourceDistribution.isEmpty
+            ? "- 個別測定がないため集計できません"
+            : measurementSourceDistribution.map { source in
+                "- \(source.sourceName): \(source.sampleCount)件・" + HRVFormatting.percent(source.ratio * 100, signed: false) + "・平均 " + HRVFormatting.milliseconds(source.mean) + "・最新 " + HRVFormatting.compactDate(source.latestAt)
+            }.joined(separator: "\n")
         let weekly = AnalyticsEngine.weeklyComparison(daily: snapshot.daily, endingAt: snapshot.generatedAt)
         let rhythm = AnalyticsEngine.weekdayWeekendComparison(daily: snapshot.daily, endingAt: snapshot.generatedAt)
         let baselineMaturity = AnalyticsEngine.baselineMaturity(daily: snapshot.daily, endingAt: snapshot.generatedAt)
@@ -183,6 +189,9 @@ public enum HRVExport {
         ## 測定時間帯の傾向
         \(measurementTimeDistributionText)
 
+        ## 測定の提供元
+        \(measurementSourceDistributionText)
+
         ## 睡眠履歴
         - 直近7夜平均: \(HRVFormatting.hours(recentSleepAverage))
         - 6時間未満の夜: \(recentSleep.isEmpty ? "—" : "\(recentSleep.filter { $0.hours < 6 }.count)夜")
@@ -209,6 +218,7 @@ public enum HRVExport {
         - 相関係数は因果関係を示しません。睡眠・心拍・運動以外の要因や測定条件も影響します。
         - 14日の傾きは継続的な方向の目安であり、未来の体調を予測するものではありません。
         - HRVは測定時間帯で変わります。午前帯優先と全日平均が混在する期間の短期的な差は慎重に解釈してください。
+        - 提供元や記録方法が変わると測定条件も変わることがあります。提供元別の平均差だけで回復の良し悪しを判断しないでください。
         - 平日/週末の差は生活リズムの違いを示すもので、高い・低いだけで良し悪しは判断できません。
         - 睡眠時間は睡眠区間だけを合計します。途中覚醒やベッドにいた区間は分割睡眠を同じ夜へ結ぶ判断に使い、睡眠時間には含めません。
         - 日中の仮眠は夜間睡眠に含めません。覚醒区間を持たない簡易入力では、中断した睡眠が別々に集計されることがあります。

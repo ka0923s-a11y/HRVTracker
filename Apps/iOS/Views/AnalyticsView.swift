@@ -30,6 +30,9 @@ struct AnalyticsView: View {
                         if !measurementTimeDistribution.isEmpty {
                             measurementTimingSection
                         }
+                        if !measurementSourceDistribution.isEmpty {
+                            measurementSourceSection
+                        }
                         if !latestMeasurements.isEmpty {
                             measurementTimelineSection
                         }
@@ -72,6 +75,10 @@ struct AnalyticsView: View {
         var calendar = Calendar.current
         calendar.timeZone = aggregationTimeZone
         return AnalyticsEngine.measurementTimeDistribution(samples: model.snapshot.samples ?? [], calendar: calendar)
+    }
+
+    private var measurementSourceDistribution: [MeasurementSourceSummary] {
+        AnalyticsEngine.measurementSourceDistribution(samples: model.snapshot.samples ?? [])
     }
 
     private var baselineMaturity: BaselineMaturity {
@@ -218,6 +225,26 @@ struct AnalyticsView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .premiumCard(accent: HRVTheme.cyan)
+    }
+
+    private var measurementSourceSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("測定の提供元", systemImage: "applewatch")
+                .font(.headline)
+                .foregroundStyle(HRVTheme.mint)
+            Text("HealthKitへ記録したアプリやデバイスごとの件数・割合・平均HRVです。提供元が変わると測定条件も変わることがあります。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(measurementSourceDistribution) { source in
+                MeasurementSourceRow(source: source)
+            }
+            Text("平均差は測定条件や記録タイミングの違いを含みます。提供元ごとの数値だけで回復の良し悪しを判断しないでください。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .premiumCard(accent: HRVTheme.mint)
     }
 
     private var measurementTimelineSection: some View {
@@ -643,6 +670,64 @@ private struct MeasurementTimeBucketRow: View {
         case "午前帯": return HRVTheme.amber
         case "日中": return HRVTheme.mint
         default: return HRVTheme.violet
+        }
+    }
+}
+
+private struct MeasurementSourceRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let source: MeasurementSourceSummary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if dynamicTypeSize >= .xLarge {
+                verticalTextLayout
+            } else {
+                horizontalTextLayout
+            }
+            ProgressView(value: source.ratio)
+                .tint(HRVTheme.mint)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var horizontalTextLayout: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            titleGroup
+            Spacer(minLength: 6)
+            Text("\(source.sampleCount)件")
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .foregroundStyle(HRVTheme.mint)
+            Text(HRVFormatting.percent(source.ratio * 100, signed: false))
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+            Text("平均 " + HRVFormatting.milliseconds(source.mean))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+    }
+
+    private var verticalTextLayout: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            titleGroup
+            Text("\(source.sampleCount)件・" + HRVFormatting.percent(source.ratio * 100, signed: false) + "・平均 " + HRVFormatting.milliseconds(source.mean))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var titleGroup: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(source.sourceName)
+                .font(.caption.weight(.bold))
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
+            Text("最新 " + HRVFormatting.compactDate(source.latestAt))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
         }
     }
 }

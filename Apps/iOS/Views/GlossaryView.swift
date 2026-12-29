@@ -110,6 +110,12 @@ struct GlossaryView: View {
                 icon: "clock.arrow.circlepath",
                 tint: HRVTheme.cyan
             )
+            GlossaryTermRow(
+                title: "測定の提供元",
+                detail: "HealthKitへHRVを記録したアプリやデバイスごとの件数・割合・平均です。提供元や記録方法が変わると測定条件も変わることがあるため、平均差だけで回復状態を判断しません。",
+                icon: "applewatch",
+                tint: HRVTheme.mint
+            )
         }
     }
 

@@ -715,6 +715,27 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(AnalyticsEngine.measurementTimeDistribution(samples: [HRVSample(date: day, milliseconds: 0)], calendar: calendar).isEmpty)
     }
 
+    func testMeasurementSourceDistributionGroupsValidSamplesAndSortsByCount() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let day = calendar.date(from: DateComponents(year: 2024, month: 3, day: 2))!
+        let samples = [
+            HRVSample(date: calendar.date(byAdding: .hour, value: 7, to: day)!, milliseconds: 50, sourceName: "Apple Watch"),
+            HRVSample(date: calendar.date(byAdding: .hour, value: 8, to: day)!, milliseconds: 60, sourceName: "Apple Watch"),
+            HRVSample(date: calendar.date(byAdding: .hour, value: 9, to: day)!, milliseconds: 70, sourceName: " 三方アプリ "),
+            HRVSample(date: calendar.date(byAdding: .hour, value: 10, to: day)!, milliseconds: -1, sourceName: "Apple Watch"),
+            HRVSample(date: calendar.date(byAdding: .hour, value: 11, to: day)!, milliseconds: 80, sourceName: " ")
+        ]
+
+        let distribution = AnalyticsEngine.measurementSourceDistribution(samples: samples)
+
+        XCTAssertEqual(distribution.map(\.sourceName), ["Apple Watch", "不明な提供元", "三方アプリ"])
+        XCTAssertEqual(distribution.map(\.sampleCount), [2, 1, 1])
+        XCTAssertEqual(distribution[0].mean, 55)
+        XCTAssertEqual(distribution[0].ratio, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(distribution[0].latestAt, calendar.date(byAdding: .hour, value: 8, to: day)!)
+    }
+
     func testMeasurementConsistencyDetectsMixedMorningAndAllDayComparisons() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -1418,6 +1439,8 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("## 測定時間帯の傾向"))
         XCTAssertTrue(report.contains("午前帯（4〜10時）"))
         XCTAssertTrue(report.contains("夜（18〜23時）"))
+        XCTAssertTrue(report.contains("## 測定の提供元"))
+        XCTAssertTrue(report.contains("Apple Watch:"))
     }
 
     func testMarkdownReportUsesDateOnlyAggregationRangeAndClearInsufficientPoints() {

@@ -314,6 +314,30 @@ public enum AnalyticsEngine {
         }
     }
 
+    public static func measurementSourceDistribution(samples: [HRVSample]) -> [MeasurementSourceSummary] {
+        let validSamples = samples.filter { $0.milliseconds.isFinite && $0.milliseconds > 0 }
+        guard !validSamples.isEmpty else { return [] }
+        var grouped: [String: [HRVSample]] = [:]
+        for sample in validSamples {
+            let trimmedName = sample.sourceName.trimmingCharacters(in: .whitespacesAndNewlines)
+            let sourceName = trimmedName.isEmpty ? "不明な提供元" : trimmedName
+            grouped[sourceName, default: []].append(sample)
+        }
+        return grouped.map { sourceName, sourceSamples in
+            MeasurementSourceSummary(
+                sourceName: sourceName,
+                sampleCount: sourceSamples.count,
+                ratio: Double(sourceSamples.count) / Double(validSamples.count),
+                mean: Statistics.mean(sourceSamples.map(\.milliseconds)),
+                latestAt: sourceSamples.map(\.date).max() ?? Date.distantPast
+            )
+        }.sorted { left, right in
+            if left.sampleCount != right.sampleCount { return left.sampleCount > right.sampleCount }
+            if left.latestAt != right.latestAt { return left.latestAt > right.latestAt }
+            return left.sourceName < right.sourceName
+        }
+    }
+
     public static func measurementConsistency(daily: [DailyHRV], withinDays days: Int = 14, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> MeasurementConsistency {
         let window = windowedDaily(daily, withinDays: days, endingAt: referenceDate, calendar: calendar)
         let morningCount = window.filter { $0.morningMean != nil }.count

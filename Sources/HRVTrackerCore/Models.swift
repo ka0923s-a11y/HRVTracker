@@ -158,6 +158,24 @@ public struct MeasurementTimeBucket: Codable, Hashable, Identifiable, Sendable {
     public var id: String { title }
 }
 
+public struct MeasurementSourceSummary: Codable, Hashable, Identifiable, Sendable {
+    public var sourceName: String
+    public var sampleCount: Int
+    public var ratio: Double
+    public var mean: Double?
+    public var latestAt: Date
+
+    public init(sourceName: String, sampleCount: Int, ratio: Double, mean: Double?, latestAt: Date) {
+        self.sourceName = sourceName
+        self.sampleCount = sampleCount
+        self.ratio = ratio
+        self.mean = mean
+        self.latestAt = latestAt
+    }
+
+    public var id: String { sourceName }
+}
+
 public enum TrendDirection: String, Codable, Sendable {
     case rising
     case stable
