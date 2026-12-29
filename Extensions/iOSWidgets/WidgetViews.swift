@@ -365,7 +365,11 @@ struct LockScreenWidgetView: View {
                     .foregroundStyle(entry.latestMeasurementIsStale ? HRVTheme.amber : Color.secondary)
             }
         case .accessoryInline:
-            Text("回復 \(recoveryText)・HRV \(hrvText)")
+            if entry.latestMeasurementIsStale {
+                Text("古い可能性・回復 \(recoveryText)")
+            } else {
+                Text("回復 \(recoveryText)・HRV \(hrvText)")
+            }
         default:
             Text(recoveryText)
         }
