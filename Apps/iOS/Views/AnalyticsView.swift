@@ -5,6 +5,7 @@ import HRVTrackerUI
 
 struct AnalyticsView: View {
     @EnvironmentObject private var model: AppViewModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         NavigationStack {
@@ -294,7 +295,7 @@ struct AnalyticsView: View {
                 .frame(height: 150)
                 .accessibilityLabel("直近7夜の睡眠時間グラフ")
                 .accessibilityValue(sleepHistoryAccessibilityValue)
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                LazyVGrid(columns: sleepSummaryColumns, spacing: 10) {
                     SleepSummaryValue(title: "7夜平均", value: HRVFormatting.hours(averageRecentSleepHours))
                     SleepSummaryValue(title: "6時間未満", value: "\(recentSleepNights.filter { $0.hours < 6 }.count)夜")
                     SleepSummaryValue(title: "就寝ばらつき", value: bedtimeVariabilityText)
@@ -321,6 +322,13 @@ struct AnalyticsView: View {
                 .foregroundStyle(.secondary)
         }
         .premiumCard(accent: HRVTheme.violet)
+    }
+
+    private var sleepSummaryColumns: [GridItem] {
+        if dynamicTypeSize >= .xLarge {
+            return [GridItem(.flexible())]
+        }
+        return [GridItem(.flexible()), GridItem(.flexible())]
     }
 
     private var recentSleepNights: [SleepNight] {
