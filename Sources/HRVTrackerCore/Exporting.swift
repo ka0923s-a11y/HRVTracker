@@ -54,7 +54,7 @@ public enum HRVExport {
                 csvField(isoFormatter.string(from: sample.date)),
                 csvField(AnalyticsEngine.isoDayKey(for: sample.date, calendar: calendar)),
                 String(format: "%.2f", locale: posix, sample.milliseconds),
-                csvField(sample.sourceName),
+                csvField(sample.sourceName, protectsSpreadsheetFormulas: true),
                 isDemoData ? "demo" : "measured",
                 csvField(aggregationTimeZone.identifier)
             ].joined(separator: ","))
@@ -62,11 +62,17 @@ public enum HRVExport {
         return rows.joined(separator: "\n") + "\n"
     }
 
-    private static func csvField(_ rawValue: String) -> String {
-        guard rawValue.contains(",") || rawValue.contains("\"") || rawValue.contains("\n") || rawValue.contains("\r") else {
-            return rawValue
+    private static func csvField(_ rawValue: String, protectsSpreadsheetFormulas: Bool = false) -> String {
+        var value = rawValue
+        if protectsSpreadsheetFormulas,
+           let firstMeaningfulCharacter = value.drop(while: { $0.isWhitespace }).first,
+           "=+-@".contains(firstMeaningfulCharacter) {
+            value = "'" + value
         }
-        return "\"" + rawValue.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        guard value.contains(",") || value.contains("\"") || value.contains("\n") || value.contains("\r") else {
+            return value
+        }
+        return "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }
 
     public static func analysisMarkdown(snapshot: HRVSnapshot, isDemoData: Bool = false) -> String {

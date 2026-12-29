@@ -1308,6 +1308,25 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(csv.hasSuffix("\n"))
     }
 
+    func testMeasurementCSVNeutralizesFormulaLikeMeasurementSources() {
+        let recordedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let snapshot = HRVSnapshot(
+            analysis: HRVAnalysis(),
+            daily: [],
+            samples: [
+                HRVSample(date: recordedAt, milliseconds: 55, sourceName: "=HYPERLINK(\"https://example.invalid\")"),
+                HRVSample(date: recordedAt, milliseconds: 56, sourceName: "  +cmd")
+            ],
+            aggregationTimeZoneIdentifier: "Asia/Tokyo"
+        )
+
+        let csv = HRVExport.measurementsCsv(snapshot: snapshot)
+
+        XCTAssertTrue(csv.contains("'=HYPERLINK(\"\"https://example.invalid\"\")"))
+        XCTAssertTrue(csv.contains("'  +cmd"))
+        XCTAssertFalse(csv.contains(",=HYPERLINK"))
+    }
+
     func testMarkdownReportUsesDateOnlyAggregationRangeAndClearInsufficientPoints() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
