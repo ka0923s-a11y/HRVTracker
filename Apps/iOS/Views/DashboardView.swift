@@ -4,6 +4,7 @@ import HRVTrackerUI
 
 struct DashboardView: View {
     @EnvironmentObject private var model: AppViewModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let dashboardTrendDays = 30
 
     var body: some View {
@@ -172,7 +173,7 @@ struct DashboardView: View {
 
     private var quickMetrics: some View {
         VStack(alignment: .leading, spacing: 7) {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 12)], spacing: 12) {
+        LazyVGrid(columns: metricGridColumns, spacing: 12) {
             MetricCard(
                 title: "最新HRV",
                 value: HRVFormatting.milliseconds(model.snapshot.analysis.latestMilliseconds),
@@ -207,6 +208,13 @@ struct DashboardView: View {
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private var metricGridColumns: [GridItem] {
+        if dynamicTypeSize >= .xLarge {
+            return [GridItem(.flexible(), spacing: 12)]
+        }
+        return [GridItem(.adaptive(minimum: 155), spacing: 12)]
     }
 
     private var metricFallbackNotice: some View {
