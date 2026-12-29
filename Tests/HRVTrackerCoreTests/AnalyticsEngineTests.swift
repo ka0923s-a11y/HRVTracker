@@ -1199,6 +1199,45 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
 
+    func testSnapshotStoreKeepsMeasurementSamplesOutOfDisplaySnapshot() throws {
+        let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+            UserDefaults().removePersistentDomain(forName: suiteName)
+        }
+        let store = SnapshotStore(suiteName: suiteName, storageDirectory: directory)
+
+        store.save(SampleData.snapshot)
+
+        XCTAssertEqual(store.load()?.samples?.count, SampleData.snapshot.samples?.count)
+        XCTAssertNil(store.loadDisplaySnapshot()?.samples)
+        XCTAssertEqual(store.loadDisplaySnapshot()?.daily.count, store.load()?.daily.count)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent(HRVConstants.displaySnapshotFilename).path))
+    }
+
+    func testDisplaySnapshotFallsBackToFullSnapshotWhenLightweightCopyIsStale() throws {
+        let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+            UserDefaults().removePersistentDomain(forName: suiteName)
+        }
+        let store = SnapshotStore(suiteName: suiteName, storageDirectory: directory)
+        let older = AnalyticsEngine.makeSnapshot(samples: [], referenceDate: Date(timeIntervalSince1970: 1_000))
+        let newer = AnalyticsEngine.makeSnapshot(samples: [HRVSample(date: Date(timeIntervalSince1970: 1_900), milliseconds: 52)], referenceDate: Date(timeIntervalSince1970: 2_000))
+        store.save(older)
+        store.save(newer)
+        try JSONEncoder.hrvEncoder.encode(older).write(to: directory.appendingPathComponent(HRVConstants.displaySnapshotFilename))
+
+        let loaded = store.loadDisplaySnapshot()
+
+        XCTAssertEqual(loaded?.generatedAt.timeIntervalSince1970 ?? 0, 2_000, accuracy: 0.001)
+        XCTAssertEqual(loaded?.samples?.count, 1)
+    }
+
     func testSnapshotStoreRemovesUndecodableSnapshotFile() throws {
         let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)

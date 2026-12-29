@@ -46,7 +46,7 @@ enum BackgroundRefreshManager {
                 let service = HealthKitService()
                 let fetchResult = try await HealthSnapshotBuilder.makeSnapshot(service: service)
                 let snapshot = fetchResult.snapshot
-                let existing = SnapshotStore().load()
+                let existing = SnapshotStore().loadDisplaySnapshot()
                 let finalSnapshot = existing.map {
                     snapshot.fillingUnavailableMetrics(from: $0, unavailableMetrics: fetchResult.unavailableMetrics)
                 } ?? snapshot

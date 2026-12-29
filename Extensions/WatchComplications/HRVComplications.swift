@@ -26,7 +26,7 @@ struct ComplicationProvider: TimelineProvider {
     }
 
     private func entry() -> ComplicationEntry {
-        ComplicationEntry(date: Date(), snapshot: SnapshotStore().load() ?? AnalyticsEngine.makeSnapshot(samples: []))
+        ComplicationEntry(date: Date(), snapshot: SnapshotStore().loadDisplaySnapshot() ?? AnalyticsEngine.makeSnapshot(samples: []))
     }
 }
 

@@ -12,7 +12,7 @@ struct RefreshHRVIntent: AppIntent {
     func perform() async throws -> some IntentResult {
         let service = HealthKitService()
         let fetchResult = try await HealthSnapshotBuilder.makeSnapshot(service: service)
-        let existing = SnapshotStore().load()
+        let existing = SnapshotStore().loadDisplaySnapshot()
         let snapshot = existing.map {
             fetchResult.snapshot.fillingUnavailableMetrics(from: $0, unavailableMetrics: fetchResult.unavailableMetrics)
         } ?? fetchResult.snapshot

@@ -3,6 +3,7 @@ import Foundation
 public enum HRVConstants {
     public static let appGroupIdentifier = "group.com.ka0923s.hrvtracker"
     public static let snapshotFilename = "hrv-snapshot.json"
+    public static let displaySnapshotFilename = "hrv-display-snapshot.json"
     public static let backgroundRefreshIdentifier = "com.ka0923s.hrvtracker.refresh"
 }
 
@@ -386,7 +387,7 @@ public enum SnapshotMetricKind: String, Codable, Hashable, Sendable {
     }
 }
 
-public final class HRVSnapshotFetchResult: @unchecked Sendable {
+public final class HRVSnapshotFetchResult: Sendable {
     public let snapshot: HRVSnapshot
     public let unavailableMetrics: Set<SnapshotMetricKind>
 
