@@ -109,7 +109,20 @@ struct SettingsView: View {
                         }
                     }
             }
-            Text("選んだ時刻に最新データの確認を促します。数値表示を有効にすると直近の更新時点の回復スコアとHRVが通知本文に含まれ、ロック画面では見られる可能性があります。通知が許可されない場合は「アプリ設定を開く」から有効にしてください。")
+            VStack(alignment: .leading, spacing: 6) {
+                Label("通知プレビュー", systemImage: "bell.badge.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(HRVTheme.amber)
+                Text("今日のコンディションを確認")
+                    .font(.caption.weight(.semibold))
+                Text(NotificationCopy.morningBody(snapshot: morningNotificationIncludesMetrics ? model.snapshot : nil, isDemoData: model.usesDemoData))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .compactCard(padding: 10, accent: HRVTheme.amber)
+            .accessibilityElement(children: .combine)
+            Text("選んだ時刻に最新データの確認を促します。数値表示を有効にすると直近の更新時点の回復スコアとHRVが通知本文に含まれ、ロック画面では見られる可能性があります。通知は配信時に再計算されず、直前のバックグラウンド更新が失敗すると古い記録日つきの内容になることがあります。通知が許可されない場合は「アプリ設定を開く」から有効にしてください。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
