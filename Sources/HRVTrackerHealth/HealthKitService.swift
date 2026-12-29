@@ -12,7 +12,7 @@ public enum HealthServiceError: Error, Sendable {
 public protocol HealthDataServicing: Sendable {
     func requestAuthorization() async throws -> Bool
     func fetchHRVSamples(days: Int) async throws -> [HRVSample]
-    func latestRespiratoryRate() async throws -> Double?
+    func latestRespiratoryRate() async throws -> MetricPoint?
     func mindfulMinutes(days: Int) async throws -> Double?
     func fetchRestingHeartRateSeries(days: Int) async throws -> [MetricPoint]
     func fetchSleepNights(days: Int) async throws -> [SleepNight]
@@ -86,7 +86,7 @@ public actor HealthKitService: HealthDataServicing {
         }
     }
 
-    public func latestRespiratoryRate() async throws -> Double? {
+    public func latestRespiratoryRate() async throws -> MetricPoint? {
         try await latestQuantity(identifier: .respiratoryRate, unit: HKUnit.count().unitDivided(by: .minute()))
     }
 
@@ -169,7 +169,7 @@ public actor HealthKitService: HealthDataServicing {
         }
     }
 
-    private func latestQuantity(identifier: HKQuantityTypeIdentifier, unit: HKUnit) async throws -> Double? {
+    private func latestQuantity(identifier: HKQuantityTypeIdentifier, unit: HKUnit) async throws -> MetricPoint? {
         guard let type = HKQuantityType.quantityType(forIdentifier: identifier) else {
             throw HealthServiceError.missingQuantityType
         }
@@ -178,7 +178,7 @@ public actor HealthKitService: HealthDataServicing {
         let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)
         let samples = try await querySamples(type: type, predicate: predicate, sort: sort, limit: 1)
         guard let quantity = samples.first as? HKQuantitySample else { return nil }
-        return quantity.quantity.doubleValue(for: unit)
+        return MetricPoint(id: quantity.uuid, date: quantity.startDate, value: quantity.quantity.doubleValue(for: unit))
     }
 
     private func querySamples(type: HKSampleType, predicate: NSPredicate?, sort: NSSortDescriptor?, limit: Int) async throws -> [HKSample] {
@@ -218,7 +218,7 @@ public actor HealthKitService: HealthDataServicing {
     public init() {}
     public func requestAuthorization() async throws -> Bool { false }
     public func fetchHRVSamples(days: Int) async throws -> [HRVSample] { [] }
-    public func latestRespiratoryRate() async throws -> Double? { nil }
+    public func latestRespiratoryRate() async throws -> MetricPoint? { nil }
     public func mindfulMinutes(days: Int) async throws -> Double? { nil }
     public func fetchRestingHeartRateSeries(days: Int) async throws -> [MetricPoint] { [] }
     public func fetchSleepNights(days: Int) async throws -> [SleepNight] { [] }

@@ -43,6 +43,7 @@ public enum SampleData {
             samples: sampleValues,
             restingHeartRate: restingSeries.last?.value,
             respiratoryRate: 13.8,
+            respiratoryRateRecordedAt: sleepNights.last?.end.addingTimeInterval(-3_600),
             sleepHours: sleepNights.last?.hours,
             mindfulMinutes: 8,
             workoutMinutes7: 146,

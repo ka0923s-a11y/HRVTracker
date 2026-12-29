@@ -380,6 +380,7 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
     public var daily: [DailyHRV]
     public var restingHeartRate: Double?
     public var respiratoryRate: Double?
+    public var respiratoryRateRecordedAt: Date?
     public var sleepHours: Double?
     public var mindfulMinutes: Double?
     public var workoutMinutes7: Double?
@@ -397,6 +398,7 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
         daily: [DailyHRV],
         restingHeartRate: Double? = nil,
         respiratoryRate: Double? = nil,
+        respiratoryRateRecordedAt: Date? = nil,
         sleepHours: Double? = nil,
         mindfulMinutes: Double? = nil,
         workoutMinutes7: Double? = nil,
@@ -411,6 +413,7 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
         self.daily = daily
         self.restingHeartRate = restingHeartRate
         self.respiratoryRate = respiratoryRate
+        self.respiratoryRateRecordedAt = respiratoryRateRecordedAt
         self.sleepHours = sleepHours
         self.mindfulMinutes = mindfulMinutes
         self.workoutMinutes7 = workoutMinutes7
@@ -442,6 +445,7 @@ public extension HRVSnapshot {
         }
         if unavailableMetrics.contains(.respiratoryRate) {
             merged.respiratoryRate = cached.respiratoryRate
+            merged.respiratoryRateRecordedAt = cached.respiratoryRateRecordedAt
         }
         if unavailableMetrics.contains(.sleepHours) {
             merged.sleepHours = cached.sleepHours

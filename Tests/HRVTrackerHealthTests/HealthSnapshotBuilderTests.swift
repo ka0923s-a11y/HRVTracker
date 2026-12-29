@@ -9,6 +9,7 @@ final class HealthSnapshotBuilderTests: XCTestCase {
         XCTAssertEqual(result.snapshot.analysis.sampleCount, 1)
         XCTAssertEqual(result.snapshot.restingHeartRate, 55)
         XCTAssertEqual(result.snapshot.respiratoryRate, 13.5)
+        XCTAssertEqual(result.snapshot.respiratoryRateRecordedAt, Date(timeIntervalSince1970: 1_700_000_000))
         XCTAssertEqual(result.snapshot.sleepHours, 7.25)
         XCTAssertEqual(result.snapshot.mindfulMinutes, 8)
         XCTAssertEqual(result.snapshot.workoutMinutes7, 95)
@@ -76,8 +77,9 @@ private actor MockHealthService: HealthDataServicing {
         return [HRVSample(date: Date(timeIntervalSince1970: 1_700_000_000), milliseconds: 52)]
     }
 
-    func latestRespiratoryRate() async throws -> Double? {
-        try value(for: "respiratoryRate", returning: 13.5)
+    func latestRespiratoryRate() async throws -> MetricPoint? {
+        if failingMetrics.contains("respiratoryRate") { throw MockHealthServiceError.failed }
+        return MetricPoint(date: Date(timeIntervalSince1970: 1_700_000_000), value: 13.5)
     }
 
     func mindfulMinutes(days: Int) async throws -> Double? {

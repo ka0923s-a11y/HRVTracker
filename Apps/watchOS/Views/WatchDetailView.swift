@@ -63,6 +63,7 @@ struct WatchDetailView: View {
                     DetailLine(title: "心拍との関係", value: correlation(model.snapshot.analysis.restingHeartRateCorrelation))
                     DetailLine(title: "睡眠記録", value: shortRecordText(latestSleepRecordEnd))
                     DetailLine(title: "心拍記録", value: shortRecordText(AnalyticsEngine.latestMetricPoint(model.snapshot.restingHeartRateSeries ?? [])?.date))
+                    DetailLine(title: "呼吸記録", value: shortRecordText(model.snapshot.respiratoryRateRecordedAt))
                     DetailLine(title: "運動/7日", value: model.snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + "分" } ?? "—")
                     DetailLine(title: "呼吸数", value: model.snapshot.respiratoryRate.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "—")
                 }

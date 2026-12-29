@@ -878,6 +878,22 @@ final class AnalyticsEngineTests: XCTestCase {
 
 
 
+    func testMergedSnapshotRestoresRespiratoryRateRecordDateWhenFetchFails() {
+        let recordDate = Date(timeIntervalSince1970: 1_700_000_000)
+        let cached = HRVSnapshot(
+            analysis: HRVAnalysis(sampleCount: 1, dayCount: 1),
+            daily: [],
+            respiratoryRate: 13.5,
+            respiratoryRateRecordedAt: recordDate
+        )
+        let refreshed = HRVSnapshot(analysis: HRVAnalysis(sampleCount: 1, dayCount: 1), daily: [])
+
+        let merged = refreshed.fillingUnavailableMetrics(from: cached, unavailableMetrics: [.respiratoryRate])
+
+        XCTAssertEqual(merged.respiratoryRate, 13.5)
+        XCTAssertEqual(merged.respiratoryRateRecordedAt, recordDate)
+    }
+
     func testSnapshotDisplayContentComparisonIgnoresRefreshTimestampsAndInsightIDs() {
         let original = SampleData.snapshot
         var regenerated = original
@@ -1095,6 +1111,8 @@ final class AnalyticsEngineTests: XCTestCase {
                 DailyHRV(date: yesterday, mean: 48, minimum: 44, maximum: 52, sampleCount: 1),
                 DailyHRV(date: today, mean: 51, minimum: 47, maximum: 55, sampleCount: 2, morningMean: 53)
             ],
+            respiratoryRate: 13.8,
+            respiratoryRateRecordedAt: today,
             restingHeartRateSeries: [MetricPoint(date: today, value: 55)],
             sleepNights: [SleepNight(start: yesterday, end: today, hours: 7.2)]
         )
@@ -1117,6 +1135,7 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("タイムゾーンに基づきます"))
         XCTAssertTrue(report.contains("睡眠の最新記録:"))
         XCTAssertTrue(report.contains("安静時心拍の最新記録:"))
+        XCTAssertTrue(report.contains("呼吸数の最新記録:"))
         XCTAssertTrue(report.contains("途中覚醒やベッドにいた区間は分割睡眠を同じ夜へ結ぶ判断に使い"))
         XCTAssertTrue(report.contains("日中の仮眠は夜間睡眠に含めません"))
     }

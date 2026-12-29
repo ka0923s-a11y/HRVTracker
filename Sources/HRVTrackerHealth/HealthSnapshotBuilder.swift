@@ -19,8 +19,11 @@ public enum HealthSnapshotBuilder {
         var unavailableMetrics: Set<SnapshotMetricKind> = []
 
         var respiratory: Double?
+        var respiratoryRecordedAt: Date?
         switch await respiratoryFetch {
-        case .success(let value): respiratory = value
+        case .success(let value):
+            respiratory = value?.value
+            respiratoryRecordedAt = value?.date
         case .failure: unavailableMetrics.insert(.respiratoryRate)
         }
 
@@ -68,6 +71,7 @@ public enum HealthSnapshotBuilder {
             samples: samples,
             restingHeartRate: resting,
             respiratoryRate: respiratory,
+            respiratoryRateRecordedAt: respiratoryRecordedAt,
             sleepHours: sleep,
             mindfulMinutes: mindful,
             workoutMinutes7: workoutMinutes,

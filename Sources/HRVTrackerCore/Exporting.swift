@@ -132,6 +132,7 @@ public enum HRVExport {
         - 安静時心拍: \(metricText(snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " 拍/分" }, hasValue: snapshot.restingHeartRate != nil, unavailable: snapshot.isMetricUnavailable(.restingHeartRate)))
         - 安静時心拍の最新記録: \(HRVFormatting.compactDate(latestRestingHeartRateDate))
         - 呼吸数: \(metricText(snapshot.respiratoryRate.map { $0.formatted(.number.precision(.fractionLength(1))) + " 回/分" }, hasValue: snapshot.respiratoryRate != nil, unavailable: snapshot.isMetricUnavailable(.respiratoryRate)))
+        - 呼吸数の最新記録: \(HRVFormatting.compactDate(snapshot.respiratoryRateRecordedAt))
         - 7日運動時間: \(metricText(snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分" }, hasValue: snapshot.workoutMinutes7 != nil, unavailable: snapshot.isMetricUnavailable(.workoutMinutes)))
         - 7日マインドフルネス: \(metricText(snapshot.mindfulMinutes.map { $0.formatted(.number.precision(.fractionLength(0))) + " 分" }, hasValue: snapshot.mindfulMinutes != nil, unavailable: snapshot.isMetricUnavailable(.mindfulMinutes)))
 
