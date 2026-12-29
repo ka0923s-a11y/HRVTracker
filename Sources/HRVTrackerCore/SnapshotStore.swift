@@ -115,6 +115,13 @@ public struct SnapshotStore: Sendable {
 
     /// Loads the lightweight snapshot for widgets and Watch displays, excluding measurement-level samples.
     public func loadDisplaySnapshot() -> HRVSnapshot? {
+        if let displaySnapshotURL {
+            let fullSnapshotExists = snapshotURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+            guard fullSnapshotExists else {
+                try? FileManager.default.removeItem(at: displaySnapshotURL)
+                return load()
+            }
+        }
         if let displaySnapshotURL,
            let data = try? Data(contentsOf: displaySnapshotURL) {
             if let snapshot = try? JSONDecoder.hrvDecoder.decode(HRVSnapshot.self, from: data) {

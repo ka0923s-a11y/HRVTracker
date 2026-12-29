@@ -1217,6 +1217,22 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: directory.appendingPathComponent(HRVConstants.displaySnapshotFilename).path))
     }
 
+    func testDisplaySnapshotIsIgnoredWhenFullSnapshotWasClearedDuringSaveRace() throws {
+        let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+            UserDefaults().removePersistentDomain(forName: suiteName)
+        }
+        let store = SnapshotStore(suiteName: suiteName, storageDirectory: directory)
+        store.save(SampleData.snapshot)
+        try FileManager.default.removeItem(at: directory.appendingPathComponent(HRVConstants.snapshotFilename))
+
+        XCTAssertNil(store.loadDisplaySnapshot())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent(HRVConstants.displaySnapshotFilename).path))
+    }
+
     func testDisplaySnapshotFallsBackToFullSnapshotWhenLightweightCopyIsStale() throws {
         let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
