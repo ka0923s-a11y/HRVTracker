@@ -5,6 +5,7 @@ import HRVTrackerUI
 
 struct SettingsView: View {
     @EnvironmentObject private var model: AppViewModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("morningNotificationsEnabled") private var morningNotificationsEnabled = false
     @AppStorage("morningNotificationHour") private var morningNotificationHour = 7
     @AppStorage("morningNotificationMinute") private var morningNotificationMinute = 15
@@ -58,7 +59,7 @@ struct SettingsView: View {
         SettingsCard(title: "HealthKit", systemImage: "heart.text.square.fill", tint: HRVTheme.mint) {
             SettingsInfoRow(title: "スナップショット更新", value: HRVFormatting.compactDate(model.snapshot.generatedAt))
             SettingsInfoRow(title: "最新HRV記録", value: HRVFormatting.compactDate(model.snapshot.analysis.latestDate))
-            HStack(spacing: 10) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 135), spacing: 10)], spacing: 10) {
                 settingsActionButton(title: "アプリ設定", systemImage: "gear", tint: HRVTheme.cyan) {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         UIApplication.shared.open(url)
@@ -113,12 +114,21 @@ struct SettingsView: View {
 
     private var appearanceCard: some View {
         SettingsCard(title: "表示", systemImage: "circle.lefthalf.filled", tint: HRVTheme.violet) {
-            Picker("外観", selection: $appearancePreference) {
-                Text("システム").tag("system")
-                Text("ダーク").tag("dark")
-                Text("ライト").tag("light")
+            if dynamicTypeSize >= .xLarge {
+                Picker("外観", selection: $appearancePreference) {
+                    Text("システム").tag("system")
+                    Text("ダーク").tag("dark")
+                    Text("ライト").tag("light")
+                }
+                .pickerStyle(.menu)
+            } else {
+                Picker("外観", selection: $appearancePreference) {
+                    Text("システム").tag("system")
+                    Text("ダーク").tag("dark")
+                    Text("ライト").tag("light")
+                }
+                .pickerStyle(.segmented)
             }
-            .pickerStyle(.segmented)
             Text("アプリの背景色とアクセントカラーは選択した外観に追従します。システムはiOSの表示設定に合わせます。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -127,7 +137,7 @@ struct SettingsView: View {
 
     private var dataCard: some View {
         SettingsCard(title: "データ", systemImage: "externaldrive.fill", tint: HRVTheme.cyan) {
-            HStack(spacing: 10) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 135), spacing: 10)], spacing: 10) {
                 settingsActionButton(title: "デモを表示", systemImage: "eye.fill", tint: HRVTheme.cyan) {
                     model.useDemoData()
                 }
@@ -189,8 +199,9 @@ struct SettingsView: View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
                 .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
         }
@@ -236,19 +247,38 @@ private struct SettingsCard<Content: View>: View {
 }
 
 private struct SettingsInfoRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let title: String
     let value: String
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(title)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 8)
-            Text(value)
-                .font(.subheadline.monospacedDigit().weight(.semibold))
-                .multilineTextAlignment(.trailing)
+        if dynamicTypeSize >= .xLarge {
+            VStack(alignment: .leading, spacing: 4) {
+                titleText
+                valueText
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                titleText
+                Spacer(minLength: 8)
+                valueText
+                    .multilineTextAlignment(.trailing)
+            }
         }
+    }
+
+    private var titleText: some View {
+        Text(title)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+    }
+
+    private var valueText: some View {
+        Text(value)
+            .font(.subheadline.monospacedDigit().weight(.semibold))
+            .lineLimit(2)
+            .minimumScaleFactor(0.85)
     }
 }
 
