@@ -10,23 +10,26 @@ struct WatchTrendsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("14日トレンド")
                     .font(.headline)
-                HRVTrendChart(
-                    daily: AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 14),
-                    baseline: model.snapshot.analysis.baseline28,
-                    height: 116,
-                    showsLegend: false,
-                    expectedDayCount: 14
-                )
-                Text("午前4〜10時の記録を優先して比較します。測定時間がそろうほど精度が上がります。")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                VStack(spacing: 7) {
-                    WatchMetricLine(title: "傾向", value: model.snapshot.analysis.trend.displayName)
-                    WatchMetricLine(title: "7日", value: HRVFormatting.milliseconds(model.snapshot.analysis.baseline7))
-                    WatchMetricLine(title: "28日", value: HRVFormatting.milliseconds(model.snapshot.analysis.baseline28))
-                    WatchMetricLine(title: "変動", value: HRVFormatting.percent(model.snapshot.analysis.volatilityPercent, signed: false))
+                VStack(alignment: .leading, spacing: 9) {
+                    HRVTrendChart(
+                        daily: AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 14),
+                        baseline: model.snapshot.analysis.baseline28,
+                        height: 116,
+                        showsLegend: false,
+                        expectedDayCount: 14
+                    )
+                    Text("午前4〜10時の記録を優先して比較します。測定時間がそろうほど精度が上がります。")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(spacing: 7) {
+                        WatchMetricLine(title: "傾向", value: model.snapshot.analysis.trend.displayName)
+                        WatchMetricLine(title: "7日", value: HRVFormatting.milliseconds(model.snapshot.analysis.baseline7))
+                        WatchMetricLine(title: "28日", value: HRVFormatting.milliseconds(model.snapshot.analysis.baseline28))
+                        WatchMetricLine(title: "変動", value: HRVFormatting.percent(model.snapshot.analysis.volatilityPercent, signed: false))
+                    }
                 }
+                .compactCard(padding: 10, accent: HRVTheme.cyan)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text("今週 vs 先週")
@@ -44,8 +47,7 @@ struct WatchTrendsView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                .padding(10)
-                .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
+                .compactCard(padding: 10, accent: weeklyComparisonColor)
                 if let insight = model.snapshot.insights.first {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(insight.title)
@@ -54,8 +56,7 @@ struct WatchTrendsView: View {
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
-                    .padding(10)
-                    .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
+                    .compactCard(padding: 10, accent: HRVTheme.severityColor(insight.severity))
                 }
             }
             .padding(.horizontal, 4)

@@ -26,8 +26,7 @@ struct WatchDetailView: View {
                     DetailLine(title: "測定頻度", value: qualityPoints(model.snapshot.analysis.dataFrequencyPoints, maximum: 25))
                     DetailLine(title: "新しさ", value: qualityPoints(model.snapshot.analysis.dataRecencyPoints, maximum: 30))
                 }
-                .padding(10)
-                .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
+                .compactCard(padding: 10, accent: qualityColor)
 
                 if !unavailableMetricNames.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
@@ -38,9 +37,8 @@ struct WatchDetailView: View {
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
-                    .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
+                    .compactCard(padding: 10, accent: HRVTheme.amber)
                 }
 
                 VStack(alignment: .leading, spacing: 7) {
@@ -55,9 +53,8 @@ struct WatchDetailView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
+                .compactCard(padding: 10, accent: HRVTheme.mint)
 
                 VStack(spacing: 7) {
                     DetailLine(title: "睡眠との関係", value: correlation(model.snapshot.analysis.sleepCorrelation))
@@ -67,8 +64,7 @@ struct WatchDetailView: View {
                     DetailLine(title: "運動/7日", value: model.snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + "分" } ?? "—")
                     DetailLine(title: "呼吸数", value: model.snapshot.respiratoryRate.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "—")
                 }
-                .padding(10)
-                .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
+                .compactCard(padding: 10, accent: HRVTheme.cyan)
 
                 if let reason = model.snapshot.analysis.dataQualityReasons?.first {
                     Label(reason, systemImage: "exclamationmark.circle")
