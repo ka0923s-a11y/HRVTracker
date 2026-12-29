@@ -115,10 +115,11 @@ final class AppViewModel: ObservableObject {
 
     func clearCachedData() {
         snapshotStore.clear()
-        if !usesDemoData {
-            snapshot = AnalyticsEngine.makeSnapshot(samples: [])
-            updateScheduledMorningNotification(snapshot: snapshot, isDemoData: false)
-        }
+        let emptySnapshot = AnalyticsEngine.makeSnapshot(samples: [])
+        snapshot = emptySnapshot
+        usesDemoData = false
+        UserDefaults.standard.set(false, forKey: demoModeKey)
+        updateScheduledMorningNotification(snapshot: emptySnapshot, isDemoData: false)
         WidgetCenter.shared.reloadAllTimelines()
     }
 
