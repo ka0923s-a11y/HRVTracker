@@ -47,6 +47,7 @@ struct DashboardView: View {
                         }
                     }
                     .accessibilityLabel("最新データに更新")
+                    .accessibilityValue(model.isRefreshing ? "更新中" : "待機中")
                 }
             }
             .refreshable { await model.refresh() }
@@ -101,15 +102,27 @@ struct DashboardView: View {
                     }
                 }
             } else {
-                Image(systemName: "waveform.path.ecg")
-                    .font(.system(size: 48, weight: .semibold))
-                    .foregroundStyle(HRVTheme.mint)
-                Text("HRVデータを待っています")
-                    .font(.title3.weight(.bold))
-                Text("Apple WatchがHRVを記録すると、回復スコアとガイダンスを表示します。それまでは数値による判断を行いません。")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                if model.isRefreshing {
+                    ProgressView()
+                        .controlSize(.large)
+                        .tint(HRVTheme.mint)
+                    Text("HealthKitデータを確認しています")
+                        .font(.title3.weight(.bold))
+                    Text("Apple Watchの記録と利用許可を読み込んでいます。まだ結果がなくても、この画面のまま待てます。")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                } else {
+                    Image(systemName: "waveform.path.ecg")
+                        .font(.system(size: 48, weight: .semibold))
+                        .foregroundStyle(HRVTheme.mint)
+                    Text("HRVデータを待っています")
+                        .font(.title3.weight(.bold))
+                    Text("Apple WatchがHRVを記録すると、回復スコアとガイダンスを表示します。それまでは数値による判断を行いません。")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
                 VStack(alignment: .leading, spacing: 9) {
                     SetupStepRow(number: 1, text: "HealthKitへの接続を許可する")
                     SetupStepRow(number: 2, text: "Apple Watchを装着して眠る")

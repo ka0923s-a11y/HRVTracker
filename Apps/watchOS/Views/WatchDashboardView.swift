@@ -17,14 +17,25 @@ struct WatchDashboardView: View {
                     )
                 } else {
                     VStack(spacing: 6) {
-                        Image(systemName: "waveform.path.ecg")
-                            .font(.title)
-                            .foregroundStyle(HRVTheme.mint)
-                        Text("HRV待ち")
-                            .font(.headline)
-                        Text("記録後にスコアを表示")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                        if model.isRefreshing {
+                            ProgressView()
+                                .tint(HRVTheme.mint)
+                            Text("確認中")
+                                .font(.headline)
+                            Text("HealthKitを読み込んでいます")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                        } else {
+                            Image(systemName: "waveform.path.ecg")
+                                .font(.title)
+                                .foregroundStyle(HRVTheme.mint)
+                            Text("HRV待ち")
+                                .font(.headline)
+                            Text("記録後にスコアを表示")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     .frame(height: 128)
                 }
