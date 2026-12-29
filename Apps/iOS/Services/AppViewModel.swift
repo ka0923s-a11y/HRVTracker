@@ -52,12 +52,12 @@ final class AppViewModel: ObservableObject {
     }
 
     @discardableResult
-    func requestAccessAndRefresh() async -> Bool {
+    func requestAccessAndRefresh(applyEmptyResultInDemo: Bool = false) async -> Bool {
         do {
             _ = try await service.requestAuthorization()
             UserDefaults.standard.set(true, forKey: healthKitConnectionKey)
             authorizationState = .authorized
-            await refresh()
+            await refresh(applyEmptyResultInDemo: applyEmptyResultInDemo)
             return true
         } catch HealthServiceError.healthDataUnavailable {
             authorizationState = .unavailable
@@ -76,7 +76,7 @@ final class AppViewModel: ObservableObject {
         await refresh(preservingNonEmptySnapshotOnEmptyResult: true)
     }
 
-    func refresh(preservingNonEmptySnapshotOnEmptyResult: Bool = false) async {
+    func refresh(preservingNonEmptySnapshotOnEmptyResult: Bool = false, applyEmptyResultInDemo: Bool = false) async {
         guard !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
@@ -86,7 +86,7 @@ final class AppViewModel: ObservableObject {
             let refreshed = try await HealthSnapshotBuilder.makeSnapshot(service: service)
             let shouldUseCachedHRV = preservingNonEmptySnapshotOnEmptyResult && !refreshed.analysis.hasData && snapshot.analysis.hasData
             let finalSnapshot = shouldUseCachedHRV ? refreshed.preservingHRVAndFillingMissingMetrics(from: snapshot) : refreshed
-            let shouldKeepDemoData = wasUsingDemoData && !refreshed.analysis.hasData
+            let shouldKeepDemoData = wasUsingDemoData && !refreshed.analysis.hasData && !applyEmptyResultInDemo
             if !shouldKeepDemoData {
                 apply(finalSnapshot)
             }
@@ -123,7 +123,7 @@ final class AppViewModel: ObservableObject {
     }
 
     func disableDemoDataAndConnect() async {
-        let connected = await requestAccessAndRefresh()
+        let connected = await requestAccessAndRefresh(applyEmptyResultInDemo: true)
         if connected && usesDemoData {
             disableDemoData()
         }
