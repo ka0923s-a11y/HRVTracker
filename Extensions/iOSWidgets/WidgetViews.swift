@@ -208,7 +208,9 @@ struct DetailWidgetView: View {
     let entry: HRVWidgetEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let trendDaily = AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30)
+        let trendDirection = AnalyticsEngine.assessTrend(daily: trendDaily).direction
+        return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("HRVTracker")
@@ -241,7 +243,7 @@ struct DetailWidgetView: View {
                     WidgetMetric(title: "睡眠", value: HRVFormatting.hours(entry.snapshot.sleepHours), tint: HRVTheme.violet)
                 }
             }
-            Sparkline(daily: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30), tint: HRVTheme.mint, trend: AnalyticsEngine.assessTrend(daily: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30)).direction)
+            Sparkline(daily: trendDaily, tint: HRVTheme.mint, trend: trendDirection)
                 .frame(height: 56)
             WidgetDataStatusNote(entry: entry)
             if let insight = entry.snapshot.insights.first {
