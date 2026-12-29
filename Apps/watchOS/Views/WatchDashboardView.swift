@@ -39,8 +39,8 @@ struct WatchDashboardView: View {
                             .multilineTextAlignment(.center)
                     }
                 }
-                if model.snapshot.analysis.hasData && model.snapshot.analysis.dayCount < 28 {
-                    Text("\(model.snapshot.analysis.dayCount)/28日・暫定")
+                if model.snapshot.analysis.hasData && baselineRecordCount < 28 {
+                    Text("\(baselineRecordCount)/28日・暫定")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(HRVTheme.cyan)
                         .padding(.horizontal, 7)
@@ -68,6 +68,10 @@ struct WatchDashboardView: View {
             }
             .padding(.horizontal, 4)
         }
+    }
+
+    private var baselineRecordCount: Int {
+        AnalyticsEngine.baselineRecordCount(daily: model.snapshot.daily, endingAt: model.snapshot.generatedAt)
     }
 
     private var latestMeasurementIsStale: Bool {

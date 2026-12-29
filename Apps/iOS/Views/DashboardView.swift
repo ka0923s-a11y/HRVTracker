@@ -66,8 +66,8 @@ struct DashboardView: View {
                         .padding(.vertical, 6)
                         .background(HRVTheme.amber.opacity(0.14), in: Capsule())
                 }
-                if model.snapshot.analysis.dayCount < 28 {
-                    Label("ベースライン作成中 \(model.snapshot.analysis.dayCount)/28日", systemImage: "calendar.badge.clock")
+                if baselineRecordCount < 28 {
+                    Label("ベースライン作成中 \(baselineRecordCount)/28日", systemImage: "calendar.badge.clock")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(HRVTheme.cyan)
                         .padding(.horizontal, 10)
@@ -337,6 +337,10 @@ struct DashboardView: View {
             return model.snapshot.restingHeartRate == nil ? "直前の更新で取得失敗" : "取得失敗・前回値を表示"
         }
         return model.snapshot.restingHeartRate == nil ? "直近14日の記録なし" : "直近14日の最新値"
+    }
+
+    private var baselineRecordCount: Int {
+        AnalyticsEngine.baselineRecordCount(daily: model.snapshot.daily, endingAt: model.snapshot.generatedAt)
     }
 
     private var recoveryBand: RecoveryBand { model.snapshot.analysis.recoveryBand }

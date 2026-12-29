@@ -162,7 +162,7 @@ struct BaselineWidgetView: View {
             HStack {
                 Label("傾向 \(entry.snapshot.analysis.trend.displayName)", systemImage: trendIcon(entry.snapshot.analysis.trend))
                 Spacer()
-                Text(entry.snapshot.analysis.dayCount < 28 ? "午前優先・暫定\(entry.snapshot.analysis.dayCount)/28" : "午前優先")
+                Text(baselineRecordCount < 28 ? "午前優先・暫定\(baselineRecordCount)/28" : "午前優先")
             }
             .font(.caption2.weight(.medium))
             .foregroundStyle(.secondary)
@@ -171,6 +171,12 @@ struct BaselineWidgetView: View {
             WidgetDataStatusNote(entry: entry)
         }
         .widgetURL(URL(string: "hrvtracker://analytics"))
+    }
+}
+
+private extension BaselineWidgetView {
+    var baselineRecordCount: Int {
+        AnalyticsEngine.baselineRecordCount(daily: entry.snapshot.daily, endingAt: entry.snapshot.generatedAt)
     }
 }
 

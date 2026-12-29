@@ -123,6 +123,12 @@ public enum AnalyticsEngine {
         )
     }
 
+
+    public static func baselineRecordCount(daily: [DailyHRV], days: Int = 28, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> Int {
+        let endDay = calendar.startOfDay(for: referenceDate)
+        return trailingValues(from: daily, days: days, endingBefore: endDay, calendar: calendar).count
+    }
+
     public static func measurementConsistency(daily: [DailyHRV], withinDays days: Int = 14, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> MeasurementConsistency {
         let window = windowedDaily(daily, withinDays: days, endingAt: referenceDate, calendar: calendar)
         let morningCount = window.filter { $0.morningMean != nil }.count

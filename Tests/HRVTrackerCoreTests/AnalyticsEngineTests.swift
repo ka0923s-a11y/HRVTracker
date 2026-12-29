@@ -258,6 +258,21 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(snapshot.insights.contains { $0.title == "週末のHRVは高め" })
     }
 
+    func testBaselineRecordCountExcludesTodayAndDatesOutsideTwentyEightDayWindow() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        let dates = [-40, -29, -28, -1, 0].compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+        let daily = dates.map { date in
+            DailyHRV(date: calendar.startOfDay(for: date), mean: 50, minimum: 50, maximum: 50, sampleCount: 1)
+        }
+
+        let count = AnalyticsEngine.baselineRecordCount(daily: daily, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(count, 2)
+    }
+
     func testMeasurementConsistencyDetectsMixedMorningAndAllDayComparisons() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
