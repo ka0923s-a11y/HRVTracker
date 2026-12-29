@@ -41,6 +41,7 @@ public enum HRVExport {
         let latestMeasurementMode = snapshot.daily.last.map { $0.morningMean == nil ? "全日平均" : "午前4〜10時優先" } ?? "—"
         let measurementCoverage = measurement.morningCoverage.map { HRVFormatting.percent($0 * 100, signed: false) } ?? "—"
         let weekly = AnalyticsEngine.weeklyComparison(daily: snapshot.daily, endingAt: snapshot.generatedAt)
+        let rhythm = AnalyticsEngine.weekdayWeekendComparison(daily: snapshot.daily, endingAt: snapshot.generatedAt)
         let recentSleep = Array((snapshot.sleepNights ?? []).sorted { $0.end < $1.end }.suffix(7))
         let recentSleepAverage = Statistics.mean(recentSleep.map(\.hours))
         let latestSleep = recentSleep.last
@@ -93,6 +94,12 @@ public enum HRVExport {
         - 変化率: \(weekly.hasEnoughData ? HRVFormatting.percent(weekly.deltaPercent) : "—")
         - 比較に使えた記録日数: 直近\(weekly.currentDayCount)日・前週\(weekly.previousDayCount)日
 
+        ## 平日/週末リズム
+        - 平日平均（直近28日）: \(HRVFormatting.milliseconds(rhythm.weekdayMean))
+        - 週末平均（直近28日）: \(HRVFormatting.milliseconds(rhythm.weekendMean))
+        - 週末−平日: \(rhythm.hasEnoughData ? HRVFormatting.percent(rhythm.deltaPercent) : "—")
+        - 比較に使えた記録日数: 平日\(rhythm.weekdayDayCount)日・週末\(rhythm.weekendDayCount)日
+
         ## 測定条件
         - 午前帯で比較できる日: \(measurement.morningDayCount)/\(measurement.recordedDayCount)日（\(measurementCoverage)）
         - 最新値の比較方法: \(latestMeasurementMode)
@@ -120,6 +127,7 @@ public enum HRVExport {
         - 相関係数は因果関係を示しません。睡眠・心拍・運動以外の要因や測定条件も影響します。
         - 14日の傾きは継続的な方向の目安であり、未来の体調を予測するものではありません。
         - HRVは測定時間帯で変わります。午前帯優先と全日平均が混在する期間の短期的な差は慎重に解釈してください。
+        - 平日/週末の差は生活リズムの違いを示すもので、高い・低いだけで良し悪しは判断できません。
 
         > 本レポートは医療診断ではありません。体調不良や症状がある場合は医療専門家に相談してください。
         """
