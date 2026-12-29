@@ -228,6 +228,10 @@ for target, source_dir in target_sources.items():
         if f"product: {product}" not in block:
             fail(f"{target} imports {product} but project.yml does not depend on that package product")
 
+ios_source_text = "\n".join(path.read_text() for path in (ROOT / "Apps/iOS").rglob("*.swift"))
+if "forKey: HRVAppCommand.mainTabSelectionKey" in ios_source_text or "forKey: DeepLinkRouter.mainTabSelectionKey" in ios_source_text:
+    fail("iOS must request tab navigation through DeepLinkRouter.requestTab instead of writing mainTabSelection directly")
+
 # Regression guard for the file export API: notification privacy options must not be
 # passed into export creation, which only accepts snapshot/isDemoData.
 for swift_file in (ROOT / "Apps/iOS").rglob("*.swift"):

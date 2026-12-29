@@ -233,6 +233,37 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(body.contains("古い場合は参考扱い"))
     }
 
+    func testPendingTabCommandIsConsumedOnlyOnce() {
+        let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            XCTFail("テスト用UserDefaultsを作成できません")
+            return
+        }
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        DeepLinkRouter.requestTab(DeepLinkRouter.insightsTab, defaults: defaults)
+
+        XCTAssertEqual(DeepLinkRouter.consumePendingTab(defaults: defaults), DeepLinkRouter.insightsTab)
+        XCTAssertNil(DeepLinkRouter.consumePendingTab(defaults: defaults))
+    }
+
+    func testPendingTabCommandRejectsInvalidTabAndConsumesCorruptedValueOnce() {
+        let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            XCTFail("テスト用UserDefaultsを作成できません")
+            return
+        }
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        DeepLinkRouter.requestTab(99, defaults: defaults)
+        XCTAssertNil(DeepLinkRouter.consumePendingTab(defaults: defaults))
+
+        defaults.set(99, forKey: DeepLinkRouter.pendingMainTabSelectionKey)
+        defaults.set("corrupted", forKey: DeepLinkRouter.pendingMainTabSelectionTokenKey)
+        XCTAssertNil(DeepLinkRouter.consumePendingTab(defaults: defaults))
+        XCTAssertEqual(defaults.string(forKey: DeepLinkRouter.handledMainTabSelectionTokenKey), "corrupted")
+    }
+
     func testDeepLinkRouterMapsWidgetHostsToStableTabs() {
         XCTAssertEqual(DeepLinkRouter.tabIndex(forURLHost: "analytics"), 1)
         XCTAssertEqual(DeepLinkRouter.tabIndex(forURLHost: "trends"), 2)

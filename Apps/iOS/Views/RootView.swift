@@ -91,13 +91,7 @@ struct MainTabView: View {
     }
 
     private func applyPendingTabCommand() {
-        let defaults = UserDefaults.standard
-        guard let token = defaults.string(forKey: HRVAppCommand.pendingMainTabSelectionTokenKey),
-              token != defaults.string(forKey: HRVAppCommand.handledMainTabSelectionTokenKey),
-              defaults.object(forKey: HRVAppCommand.pendingMainTabSelectionKey) != nil else { return }
-        let tab = defaults.integer(forKey: HRVAppCommand.pendingMainTabSelectionKey)
-        guard (0...HRVAppCommand.settingsTab).contains(tab) else { return }
+        guard let tab = HRVAppCommand.consumePendingTab() else { return }
         selectedTab = tab
-        defaults.set(token, forKey: HRVAppCommand.handledMainTabSelectionTokenKey)
     }
 }

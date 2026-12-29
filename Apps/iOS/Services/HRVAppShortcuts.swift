@@ -3,10 +3,7 @@ import Foundation
 import HRVTrackerCore
 
 enum HRVAppCommand {
-    static let mainTabSelectionKey = "mainTabSelection"
-    static let pendingMainTabSelectionKey = "pendingMainTabSelection"
-    static let pendingMainTabSelectionTokenKey = "pendingMainTabSelectionToken"
-    static let handledMainTabSelectionTokenKey = "handledMainTabSelectionToken"
+    static let mainTabSelectionKey = DeepLinkRouter.mainTabSelectionKey
     static let todayTab = DeepLinkRouter.todayTab
     static let analyticsTab = DeepLinkRouter.analyticsTab
     static let trendsTab = DeepLinkRouter.trendsTab
@@ -18,10 +15,11 @@ enum HRVAppCommand {
     }
 
     static func requestTab(_ tab: Int) {
-        let defaults = UserDefaults.standard
-        defaults.set(tab, forKey: mainTabSelectionKey)
-        defaults.set(tab, forKey: pendingMainTabSelectionKey)
-        defaults.set(UUID().uuidString, forKey: pendingMainTabSelectionTokenKey)
+        DeepLinkRouter.requestTab(tab)
+    }
+
+    static func consumePendingTab() -> Int? {
+        DeepLinkRouter.consumePendingTab()
     }
 }
 
