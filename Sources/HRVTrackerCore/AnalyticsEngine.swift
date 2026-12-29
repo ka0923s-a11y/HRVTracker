@@ -143,6 +143,19 @@ public enum AnalyticsEngine {
     }
 
 
+
+    public static func bedtimeVariabilityMinutes(sleepNights: [SleepNight], count: Int = 7, calendar: Calendar = .current) -> Double? {
+        let recent = sleepNights.sorted { $0.end < $1.end }.suffix(count)
+        guard recent.count >= 3 else { return nil }
+        let values = recent.map { night -> Double in
+            let components = calendar.dateComponents([.hour, .minute], from: night.start)
+            var hour = Double(components.hour ?? 0) + Double(components.minute ?? 0) / 60 - 18
+            if hour < 0 { hour += 24 }
+            return hour * 60
+        }
+        return Statistics.standardDeviation(values)
+    }
+
     public static func previousSleepBaseline(sleepNights: [SleepNight], latestHours: Double? = nil, count: Int = 7) -> Double? {
         let sorted = sleepNights.sorted { $0.end < $1.end }
         guard sorted.count > 1 else { return nil }
@@ -280,7 +293,7 @@ public enum AnalyticsEngine {
         return daily.filter { $0.date >= start && $0.date < date }.map(\.preferredMean)
     }
 
-    public static func insights(for analysis: HRVAnalysis, sleepHours: Double? = nil, restingHeartRate: Double? = nil, daily: [DailyHRV] = [], restingHeartRateSeries: [MetricPoint]? = nil, referenceDate: Date = Date(), calendar: Calendar = .current) -> [Insight] {
+    public static func insights(for analysis: HRVAnalysis, sleepHours: Double? = nil, restingHeartRate: Double? = nil, daily: [DailyHRV] = [], restingHeartRateSeries: [MetricPoint]? = nil, sleepNights: [SleepNight]? = nil, referenceDate: Date = Date(), calendar: Calendar = .current) -> [Insight] {
         var insights: [Insight] = []
 
         if let delta = analysis.deltaPercent {
@@ -409,6 +422,15 @@ public enum AnalyticsEngine {
             }
         }
 
+        if let sleepNights, let variability = bedtimeVariabilityMinutes(sleepNights: sleepNights, calendar: calendar), variability >= 90 {
+            insights.append(Insight(
+                title: "就寝時刻がばらついています",
+                message: "直近7夜の就寝時刻のばらつきは約\(Int(variability.rounded()))分です。起床・就寝時間をそろえるとHRV比較が安定しやすくなります。",
+                severity: .attention,
+                systemImage: "moon.circle.fill"
+            ))
+        }
+
         if let sleepCorrelation = analysis.sleepCorrelation, abs(sleepCorrelation) >= 0.35 {
             if sleepCorrelation > 0 {
                 insights.append(Insight(
@@ -503,7 +525,7 @@ public enum AnalyticsEngine {
             workoutMinutes7: workoutMinutes7,
             restingHeartRateSeries: restingHeartRateSeries,
             sleepNights: sleepNights,
-            insights: insights(for: analysis, sleepHours: sleepHours, restingHeartRate: restingHeartRate, daily: daily, restingHeartRateSeries: restingHeartRateSeries, referenceDate: referenceDate, calendar: calendar)
+            insights: insights(for: analysis, sleepHours: sleepHours, restingHeartRate: restingHeartRate, daily: daily, restingHeartRateSeries: restingHeartRateSeries, sleepNights: sleepNights, referenceDate: referenceDate, calendar: calendar)
         )
     }
 

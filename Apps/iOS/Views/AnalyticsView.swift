@@ -290,6 +290,7 @@ struct AnalyticsView: View {
                 HStack(spacing: 12) {
                     SleepSummaryValue(title: "7夜平均", value: HRVFormatting.hours(averageRecentSleepHours))
                     SleepSummaryValue(title: "6時間未満", value: "\(recentSleepNights.filter { $0.hours < 6 }.count)夜")
+                    SleepSummaryValue(title: "就寝ばらつき", value: bedtimeVariabilityText)
                     if let latest = recentSleepNights.last {
                         SleepSummaryValue(title: "最新", value: HRVFormatting.hours(latest.hours))
                     }
@@ -317,6 +318,11 @@ struct AnalyticsView: View {
 
     private var averageRecentSleepHours: Double? {
         Statistics.mean(recentSleepNights.map(\.hours))
+    }
+
+    private var bedtimeVariabilityText: String {
+        guard let minutes = AnalyticsEngine.bedtimeVariabilityMinutes(sleepNights: model.snapshot.sleepNights ?? []) else { return "—" }
+        return "±" + minutes.formatted(.number.precision(.fractionLength(0))) + "分"
     }
 
     private var sleepHistoryAccessibilityValue: String {

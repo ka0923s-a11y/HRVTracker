@@ -336,6 +336,36 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(baseline ?? 0, 6.5, accuracy: 0.001)
     }
 
+    func testBedtimeVariabilityHandlesTimesAcrossMidnight() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let day = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
+        func night(hour: Double, offset: Int) -> SleepNight {
+            let start = calendar.date(byAdding: .day, value: offset, to: day)!.addingTimeInterval(hour * 3_600)
+            return SleepNight(start: start, end: start.addingTimeInterval(7 * 3_600), hours: 7)
+        }
+        let nights = [night(hour: 23, offset: 0), night(hour: 25, offset: 1), night(hour: 21.5, offset: 2)]
+
+        let variability = AnalyticsEngine.bedtimeVariabilityMinutes(sleepNights: nights, calendar: calendar)
+
+        XCTAssertEqual(variability ?? 0, 105.36, accuracy: 1.0)
+    }
+
+    func testInsightsSurfaceLargeBedtimeVariability() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let day = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
+        let nights = [20.0, 25.5, 22.0].enumerated().map { index, hour in
+            let start = calendar.date(byAdding: .day, value: index, to: day)!.addingTimeInterval(hour.truncatingRemainder(dividingBy: 24) * 3_600)
+            return SleepNight(start: start, end: start.addingTimeInterval(7 * 3_600), hours: 7)
+        }
+        let analysis = HRVAnalysis(sampleCount: 4, dayCount: 4)
+
+        let insights = AnalyticsEngine.insights(for: analysis, sleepNights: nights, referenceDate: day, calendar: calendar)
+
+        XCTAssertTrue(insights.contains { $0.title == "就寝時刻がばらついています" })
+    }
+
     func testMeasurementConsistencyDetectsMixedMorningAndAllDayComparisons() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
