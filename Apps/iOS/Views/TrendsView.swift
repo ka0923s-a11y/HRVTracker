@@ -52,7 +52,7 @@ struct TrendsView: View {
                     .background(trendColor.opacity(0.14), in: Capsule())
             }
             HRVTrendChart(daily: filteredDaily, baseline: model.snapshot.analysis.baseline28, height: 245)
-            Text("\(selectedRange)日範囲の傾き: \(rangeSlopeText)。午前4〜10時の記録を優先しているため、測定時間の差による見誤りを減らせます。")
+            Text("\(selectedRange)日範囲の傾き: \(rangeSlopeText)。午前4〜10時の記録を優先しているため、測定時間の差による見誤りを減らせます。\(missingDayChartNote)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -247,6 +247,40 @@ struct TrendsView: View {
         Array(filteredDaily.suffix(10).reversed())
     }
 
+    private var missingDayStats: (count: Int, longestRun: Int) {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        var recordedDays: Set<Date> = []
+        for day in filteredDaily {
+            recordedDays.insert(calendar.startOfDay(for: day.date))
+        }
+        var missingCount = 0
+        var currentRun = 0
+        var longestRun = 0
+        for date in AnalyticsEngine.trailingDayStarts(count: selectedRange, endingAt: today, calendar: calendar).reversed() {
+            if recordedDays.contains(date) {
+                currentRun = 0
+            } else {
+                missingCount += 1
+                currentRun += 1
+                longestRun = max(longestRun, currentRun)
+            }
+        }
+        return (missingCount, longestRun)
+    }
+
+    private var missingDaySummaryText: String {
+        let stats = missingDayStats
+        guard stats.count > 0 else { return "なし" }
+        return "\(stats.count)日・最長連続\(stats.longestRun)日"
+    }
+
+    private var missingDayChartNote: String {
+        let stats = missingDayStats
+        guard stats.count > 0 else { return "" }
+        return "未記録\(stats.count)日（最長連続\(stats.longestRun)日）は実測値がないため、線がつながっていても空白期間として読んでください。"
+    }
+
     private var statisticsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("期間サマリー", systemImage: "list.number")
@@ -254,6 +288,7 @@ struct TrendsView: View {
             SummaryRow(title: "平均", value: HRVFormatting.milliseconds(Statistics.mean(filteredDaily.map(\.preferredMean))))
             SummaryRow(title: "記録日数", value: "\(filteredDaily.count)/\(selectedRange) 日")
             SummaryRow(title: "記録カバー率", value: coverageText)
+            SummaryRow(title: "未記録", value: missingDaySummaryText)
             SummaryRow(title: "最高の日", value: extremeDayText(isMaximum: true))
             SummaryRow(title: "最低の日", value: extremeDayText(isMaximum: false))
             SummaryRow(title: "総サンプル数", value: "\(filteredDaily.reduce(0) { $0 + $1.sampleCount }) 件")
