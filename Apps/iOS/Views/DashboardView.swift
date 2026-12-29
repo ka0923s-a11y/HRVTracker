@@ -64,7 +64,7 @@ struct DashboardView: View {
                 )
                 if model.usesDemoData {
                     PremiumStatusPill("デモデータを表示中", systemImage: "eye.fill", tint: HRVTheme.amber)
-                    Text("デモは画面確認用で、健康データとして保存されません")
+                    Text("デモは画面確認用です。ウィジェットと通知は実データ専用で、共有CSV/レポートには「デモ」と明記されます")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)

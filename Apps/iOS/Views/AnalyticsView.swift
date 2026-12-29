@@ -12,9 +12,10 @@ struct AnalyticsView: View {
             ScrollView {
                 VStack(spacing: 18) {
                     if model.usesDemoData {
-                        Label("デモデータを表示中。共有CSVとレポートにもデモと明記されます。", systemImage: "eye.fill")
+                        Label("デモデータを表示中。ウィジェットと通知は実データ専用で、共有CSV/レポートにはデモと明記されます。", systemImage: "eye.fill")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(HRVTheme.amber)
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(10)
                             .background(HRVTheme.amber.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
