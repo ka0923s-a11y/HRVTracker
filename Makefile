@@ -1,4 +1,4 @@
-.PHONY: project build test open
+.PHONY: project build test validate open
 
 project:
 	./scripts/generate-project.sh
@@ -6,8 +6,11 @@ project:
 build:
 	./scripts/build-simulator.sh
 
-test:
+test: validate
 	./scripts/test-core.sh
+
+validate:
+	python3 ./scripts/validate-project.py
 
 open: project
 	open HRVTracker.xcodeproj

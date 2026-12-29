@@ -108,8 +108,9 @@ Apple Developerアカウントで利用できない場合は、各TargetのBundl
 GitHub Actionsは**使用しません**。検証はローカルXcode / xcodebuildで行います。
 
 ```sh
+make validate # 署名・権限・Bundle ID・Privacy Manifestなどの静的確認
 make build
-make test
+make test    # validateを実行してからxcodebuildテスト
 ```
 
 LinuxではAppleフレームワーク依存ターゲットを除外し、Core解析ロジックだけを次で検証できます。

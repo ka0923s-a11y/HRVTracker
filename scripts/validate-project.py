@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Repository-level release configuration checks that do not require Xcode."""
+
+import plistlib
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+APP_GROUP = "group.com.ka0923s.hrvtracker"
+BACKGROUND_ID = "com.ka0923s.hrvtracker.refresh"
+errors = []
+
+
+def fail(message: str) -> None:
+    errors.append(message)
+
+
+def read_plist(path: str) -> dict:
+    file_path = ROOT / path
+    if not file_path.exists():
+        fail(f"missing {path}")
+        return {}
+    try:
+        return plistlib.loads(file_path.read_bytes())
+    except Exception as error:
+        fail(f"invalid plist {path}: {error}")
+        return {}
+
+
+project_path = ROOT / "project.yml"
+project = project_path.read_text() if project_path.exists() else ""
+if not project:
+    fail("missing project.yml")
+
+for target in [
+    "HRVTracker",
+    "HRVTrackerWidgets",
+    "HRVTrackerWatch",
+    "HRVTrackerComplications",
+    "HRVTrackerCoreTests",
+    "HRVTrackerHealthTests",
+]:
+    if not re.search(rf"^  {re.escape(target)}:$", project, re.MULTILINE):
+        fail(f"project.yml missing target {target}")
+
+for product in ["HRVTrackerCore", "HRVTrackerHealth", "HRVTrackerUI"]:
+    if product not in project:
+        fail(f"project.yml does not reference package product {product}")
+
+for path, needs_healthkit in [
+    ("Apps/iOS/HRVTracker.entitlements", True),
+    ("Apps/watchOS/HRVTrackerWatch.entitlements", True),
+    ("Extensions/iOSWidgets/HRVTrackerWidgets.entitlements", True),
+    ("Extensions/WatchComplications/HRVTrackerComplications.entitlements", False),
+]:
+    entitlements = read_plist(path)
+    groups = entitlements.get("com.apple.security.application-groups", [])
+    if APP_GROUP not in groups:
+        fail(f"{path} missing app group {APP_GROUP}")
+    if needs_healthkit and entitlements.get("com.apple.developer.healthkit") is not True:
+        fail(f"{path} missing HealthKit entitlement")
+    if not needs_healthkit and "com.apple.developer.healthkit" in entitlements:
+        fail(f"{path} unnecessarily requests HealthKit")
+
+models = (ROOT / "Sources/HRVTrackerCore/Models.swift").read_text()
+if APP_GROUP not in models:
+    fail("HRVConstants.appGroupIdentifier does not match project entitlements")
+if BACKGROUND_ID not in models:
+    fail("HRVConstants.backgroundRefreshIdentifier is missing")
+
+ios_info = read_plist("Apps/iOS/Info.plist")
+if BACKGROUND_ID not in ios_info.get("BGTaskSchedulerPermittedIdentifiers", []):
+    fail("iOS Info.plist missing background refresh identifier")
+if "fetch" not in ios_info.get("UIBackgroundModes", []):
+    fail("iOS Info.plist missing fetch background mode")
+if not ios_info.get("NSHealthShareUsageDescription"):
+    fail("iOS Info.plist missing health share usage description")
+if not ios_info.get("NSHealthUpdateUsageDescription"):
+    fail("iOS Info.plist missing health update usage description")
+
+watch_info = read_plist("Apps/watchOS/Info.plist")
+if watch_info.get("WKCompanionAppBundleIdentifier") != "com.ka0923s.hrvtracker":
+    fail("watchOS companion bundle identifier mismatch")
+
+for path in [
+    "Apps/iOS/PrivacyInfo.xcprivacy",
+    "Apps/watchOS/PrivacyInfo.xcprivacy",
+    "Extensions/iOSWidgets/PrivacyInfo.xcprivacy",
+    "Extensions/WatchComplications/PrivacyInfo.xcprivacy",
+]:
+    privacy = read_plist(path)
+    if privacy.get("NSPrivacyTracking") is not False:
+        fail(f"{path} must explicitly disable tracking")
+    collected = privacy.get("NSPrivacyCollectedDataTypes", [])
+    if not any(item.get("NSPrivacyCollectedDataType") == "NSPrivacyCollectedDataTypeHealth" for item in collected):
+        fail(f"{path} does not declare Health data usage")
+
+for path in [
+    "Apps/iOS/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+    "Apps/watchOS/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+]:
+    icon = ROOT / path
+    if not icon.exists():
+        fail(f"missing {path}")
+        continue
+    data = icon.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        fail(f"{path} is not a PNG")
+    elif len(data) < 26 or int.from_bytes(data[16:20], "big") != 1024 or int.from_bytes(data[20:24], "big") != 1024:
+        fail(f"{path} is not 1024x1024")
+
+if (ROOT / ".github/workflows").exists():
+    fail("GitHub Actions workflows are explicitly prohibited for this project")
+
+if errors:
+    for error in errors:
+        print(f"error: {error}")
+    sys.exit(1)
+
+print("project validation passed")
