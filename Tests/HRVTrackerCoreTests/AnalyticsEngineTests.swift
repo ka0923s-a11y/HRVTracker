@@ -351,6 +351,37 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertNil(UserDefaults(suiteName: suiteName)?.data(forKey: "HRVSnapshot.v1"))
     }
 
+
+    func testCSVExportUsesCalendarDateAndMachineStableDecimals() {
+        var calendar = Calendar(identifier: .gregorian)
+        let timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        calendar.timeZone = timeZone
+        let dayStart = calendar.date(from: DateComponents(year: 2024, month: 3, day: 2))!
+        let snapshot = HRVSnapshot(
+            analysis: HRVAnalysis(),
+            daily: [DailyHRV(date: dayStart, mean: 55.234, minimum: 48.1, maximum: 62, sampleCount: 3, morningMean: 57.891)]
+        )
+
+        let csv = HRVExport.csv(snapshot: snapshot, timeZone: timeZone)
+
+        XCTAssertTrue(csv.contains("2024-03-02,55.23,48.10,62.00,3,57.89,measured"))
+    }
+
+    func testMarkdownReportExplainsDemoDataAndCoverage() {
+        let snapshot = HRVSnapshot(
+            analysis: HRVAnalysis(sampleCount: 4, dayCount: 2),
+            daily: [],
+            sleepHours: 7.25
+        )
+
+        let report = HRVExport.analysisMarkdown(snapshot: snapshot, isDemoData: true)
+
+        XCTAssertTrue(report.contains("デモデータ"))
+        XCTAssertTrue(report.contains("記録日数: 2日"))
+        XCTAssertTrue(report.contains("HRVサンプル数: 4件"))
+        XCTAssertTrue(report.contains("昨夜の睡眠: 7.3 時間") || report.contains("昨夜の睡眠: 7.2 時間"))
+    }
+
     func testSnapshotRoundTripsThroughJSON() throws {
         let original = SampleData.snapshot
         let data = try JSONEncoder.hrvEncoder.encode(original)
