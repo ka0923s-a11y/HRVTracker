@@ -7,9 +7,9 @@ import UIKit
 public enum HRVTheme {
     public static let mint = adaptiveColor(light: (0.0, 0.48, 0.33), dark: (0.16, 0.86, 0.64), lightHighContrast: (0.0, 0.42, 0.29), darkHighContrast: (0.12, 0.94, 0.70))
     public static let cyan = adaptiveColor(light: (0.0, 0.42, 0.76), dark: (0.20, 0.72, 1.0), lightHighContrast: (0.0, 0.34, 0.68), darkHighContrast: (0.36, 0.82, 1.0))
-    public static let violet = adaptiveColor(light: (0.38, 0.25, 0.78), dark: (0.58, 0.45, 1.0), darkHighContrast: (0.68, 0.58, 1.0))
-    public static let amber = adaptiveColor(light: (0.66, 0.35, 0.0), dark: (1.0, 0.68, 0.20), lightHighContrast: (0.56, 0.29, 0.0))
-    public static let rose = adaptiveColor(light: (0.74, 0.12, 0.23), dark: (1.0, 0.30, 0.42))
+    public static let violet = adaptiveColor(light: (0.38, 0.25, 0.78), dark: (0.58, 0.45, 1.0), lightHighContrast: (0.29, 0.18, 0.68), darkHighContrast: (0.68, 0.58, 1.0))
+    public static let amber = adaptiveColor(light: (0.66, 0.35, 0.0), dark: (1.0, 0.68, 0.20), lightHighContrast: (0.56, 0.29, 0.0), darkHighContrast: (1.0, 0.76, 0.28))
+    public static let rose = adaptiveColor(light: (0.74, 0.12, 0.23), dark: (1.0, 0.30, 0.42), lightHighContrast: (0.62, 0.06, 0.16), darkHighContrast: (1.0, 0.42, 0.54))
     public static let onAccent = adaptiveColor(light: (1, 1, 1), dark: (0, 0, 0))
 
     public static var appGradient: LinearGradient {
