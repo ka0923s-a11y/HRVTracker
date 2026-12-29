@@ -84,8 +84,10 @@ final class AppViewModel: ObservableObject {
 
         do {
             let refreshed = try await HealthSnapshotBuilder.makeSnapshot(service: service)
-            let shouldUseCachedHRV = preservingNonEmptySnapshotOnEmptyResult && !refreshed.analysis.hasData && snapshot.analysis.hasData
-            let finalSnapshot = shouldUseCachedHRV ? refreshed.preservingHRVAndFillingMissingMetrics(from: snapshot) : refreshed
+            let preservedSnapshot: HRVSnapshot? = wasUsingDemoData ? snapshotStore.load() : snapshot
+            let shouldUseCachedHRV = !refreshed.analysis.hasData && preservedSnapshot?.analysis.hasData == true &&
+                (preservingNonEmptySnapshotOnEmptyResult || (wasUsingDemoData && applyEmptyResultInDemo))
+            let finalSnapshot = shouldUseCachedHRV ? refreshed.preservingHRVAndFillingMissingMetrics(from: preservedSnapshot ?? snapshot) : refreshed
             let shouldKeepDemoData = wasUsingDemoData && !refreshed.analysis.hasData && !applyEmptyResultInDemo
             if !shouldKeepDemoData {
                 apply(finalSnapshot)
