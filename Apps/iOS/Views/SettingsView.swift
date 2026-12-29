@@ -40,7 +40,7 @@ struct SettingsView: View {
                 }
                 Button("キャンセル", role: .cancel) {}
             } message: {
-                Text("アプリに保存したスナップショットとウィジェット表示が消え、通知内容も空状態へ戻ります。デモ表示中はデモも終了します。HealthKit本体の記録は削除されません。")
+                Text("アプリに保存したスナップショットとウィジェット表示が消え、通知内容も空状態へ戻ります。デモ表示中はデモも終了します。HealthKit本体の記録は削除されません。接続を残したまま次回更新すると、表示用キャッシュは再生成されます。")
             }
             .task {
                 guard !morningNotificationTimeMigrated else { return }
@@ -166,7 +166,7 @@ struct SettingsView: View {
             settingsActionButton(title: "アプリ内キャッシュを削除", systemImage: "trash.fill", tint: HRVTheme.rose) {
                 showingCacheDeleteConfirmation = true
             }
-            Text("キャッシュ削除で表示データ・ウィジェット・通知内容が空状態へ戻り、デモ表示中はデモも終了します。HealthKitの記録は削除されません。")
+            Text("キャッシュ削除で表示データ・ウィジェット・通知内容が空状態へ戻り、デモ表示中はデモも終了します。HealthKitの記録は削除されません。接続を残したまま次回更新するとキャッシュは再生成されます。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
