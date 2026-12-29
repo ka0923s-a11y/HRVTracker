@@ -320,10 +320,7 @@ private struct WellnessMetric: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            Image(systemName: icon)
-                .font(.caption.weight(.bold))
-                .foregroundStyle(tint)
-                .frame(width: 18)
+            PremiumIconBadge(systemImage: icon, tint: tint, size: 26)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(.caption2)

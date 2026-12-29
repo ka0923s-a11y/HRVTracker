@@ -27,6 +27,17 @@ public enum HRVTheme {
         adaptiveColor(light: (0.93, 0.98, 0.97), dark: (0.04, 0.10, 0.13))
     }
 
+    public static var widgetGradient: LinearGradient {
+        LinearGradient(
+            colors: [
+                widgetBackground,
+                adaptiveColor(light: (0.87, 0.95, 1.0), dark: (0.02, 0.16, 0.20))
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
     public static var cardBackground: Color {
         #if os(watchOS)
         Color.white.opacity(0.10)
