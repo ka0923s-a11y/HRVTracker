@@ -4,6 +4,7 @@ import HRVTrackerUI
 
 struct DashboardView: View {
     @EnvironmentObject private var model: AppViewModel
+    private let dashboardTrendDays = 30
 
     var body: some View {
         NavigationStack {
@@ -75,7 +76,7 @@ struct DashboardView: View {
                     .multilineTextAlignment(.center)
                 VStack(spacing: 8) {
                     HStack(spacing: 8) {
-                        Label(model.snapshot.analysis.trend.displayName, systemImage: trendIcon)
+                        Label("\(dashboardTrendDays)日・\(dashboardTrend.direction.displayName)", systemImage: trendIcon)
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
@@ -285,7 +286,7 @@ struct DashboardView: View {
     private var recoveryBand: RecoveryBand { model.snapshot.analysis.recoveryBand }
 
     private var dashboardTrendDaily: [DailyHRV] {
-        AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 30)
+        AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: dashboardTrendDays)
     }
 
     private var baselineDeltaSummary: String {
@@ -309,6 +310,19 @@ struct DashboardView: View {
     }
 
     private var sleepGuidance: (title: String, detail: String) {
+        if model.snapshot.isMetricUnavailable(.sleepHours) {
+            return ("睡眠データは前回値", "直前の更新で取得できなかったため、昨夜の睡眠として断定せず記録の継続を優先してください。")
+        }
+        if let hours = model.snapshot.sleepHours {
+            if hours < 6 {
+                return ("今夜は睡眠不足を回復", "昨夜の睡眠は短めです。予定を詰め込みすぎず、可能な範囲で早めに就寝しましょう。")
+            }
+            if hours < 7 {
+                return ("少し早めの就寝がおすすめ", "昨夜の睡眠はやや短めです。15〜30分早い就寝で回復時間を確保しましょう。")
+            }
+        } else {
+            return ("睡眠記録をつける", "睡眠記録があるとHRV低下の理由を分かりやすく解釈できます。Apple Watchを装着して眠りましょう。")
+        }
         switch recoveryBand {
         case .prime, .ready:
             return ("睡眠リズムを維持", "起床時刻をそろえるとHRV比較が安定しやすくなります。")
@@ -339,8 +353,12 @@ struct DashboardView: View {
         return Date().timeIntervalSince(date) > 36 * 3_600
     }
 
+    private var dashboardTrend: TrendAssessment {
+        AnalyticsEngine.assessTrend(daily: dashboardTrendDaily)
+    }
+
     private var trendIcon: String {
-        switch model.snapshot.analysis.trend {
+        switch dashboardTrend.direction {
         case .rising: return "arrow.up.right"
         case .stable: return "arrow.right"
         case .insufficient: return "clock"
