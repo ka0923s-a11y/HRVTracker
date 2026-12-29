@@ -85,7 +85,7 @@ public enum HRVExport {
 
         ## 睡眠履歴
         - 直近7夜平均: \(HRVFormatting.hours(recentSleepAverage))
-        - 6時間未満の夜: \(recentSleep.filter { $0.hours < 6 }.count)夜
+        - 6時間未満の夜: \(recentSleep.isEmpty ? "—" : "\(recentSleep.filter { $0.hours < 6 }.count)夜")
         - 最新の睡眠: \(latestSleep.map { HRVFormatting.hours($0.hours) + "（就寝" + timeText($0.start) + "・起床" + timeText($0.end) + "）" } ?? "—")
 
         ## 関連指標

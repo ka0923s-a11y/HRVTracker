@@ -278,7 +278,7 @@ struct AnalyticsView: View {
             } else {
                 Chart(recentSleepNights) { night in
                     BarMark(
-                        x: .value("日", night.end.formatted(.dateTime.weekday(.abbreviated))),
+                        x: .value("日", night.end.formatted(.dateTime.month(.abbreviated).day())),
                         y: .value("睡眠", night.hours)
                     )
                     .foregroundStyle(LinearGradient(colors: [HRVTheme.violet, HRVTheme.cyan], startPoint: .bottom, endPoint: .top))

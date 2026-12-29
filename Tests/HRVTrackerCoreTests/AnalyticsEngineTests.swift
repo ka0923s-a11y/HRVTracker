@@ -404,6 +404,20 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(nights[midnight]?.count, 2)
     }
 
+
+    func testSleepNightsExcludeLongAfternoonNapFromWakeDay() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let midnight = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
+        let night = SleepInterval(start: midnight.addingTimeInterval(-3_600), end: midnight.addingTimeInterval(7 * 3_600))
+        let afternoonNap = SleepInterval(start: midnight.addingTimeInterval(14 * 3_600), end: midnight.addingTimeInterval(17 * 3_600))
+
+        let nights = SleepEpisodeBuilder.nightsByWakeDay(from: [night, afternoonNap], calendar: calendar)
+
+        XCTAssertEqual(nights[midnight]?.count, 1)
+        XCTAssertEqual(nights[midnight]?.first?.end, night.end)
+    }
+
     func testSleepEpisodesSeparateIndependentNapFromNightSleep() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -600,6 +614,16 @@ final class AnalyticsEngineTests: XCTestCase {
         let merged = refreshed.fillingUnavailableMetrics(from: refreshed, unavailableMetrics: [])
 
         XCTAssertTrue(merged.insights.contains { $0.title == "測定時間が混在しています" })
+    }
+
+
+    func testMarkdownReportDoesNotClaimZeroShortNightsWithoutSleepHistory() {
+        let snapshot = AnalyticsEngine.makeSnapshot(samples: [], referenceDate: Date(timeIntervalSince1970: 1_700_000_000))
+
+        let report = HRVExport.analysisMarkdown(snapshot: snapshot)
+
+        XCTAssertTrue(report.contains("6時間未満の夜: —"))
+        XCTAssertFalse(report.contains("6時間未満の夜: 0夜"))
     }
 
     func testMarkdownReportIncludesScoreBreakdownAndMeasurementContext() {

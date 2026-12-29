@@ -49,11 +49,23 @@ public enum SleepEpisodeBuilder {
         maximumGap: TimeInterval = defaultMaximumGap
     ) -> [Date: [SleepInterval]] {
         var intervalsByDay: [Date: [SleepInterval]] = [:]
-        for episode in episodes(from: intervals, maximumGap: maximumGap) {
+        for episode in episodes(from: intervals, maximumGap: maximumGap) where isNighttimeEpisode(episode, calendar: calendar) {
             guard let episodeEnd = episode.map(\.end).max() else { continue }
             let day = calendar.startOfDay(for: episodeEnd)
             intervalsByDay[day, default: []].append(contentsOf: episode)
         }
         return intervalsByDay
+    }
+
+    private static func isNighttimeEpisode(_ episode: [SleepInterval], calendar: Calendar) -> Bool {
+        guard let start = episode.map(\.start).min(), let end = episode.map(\.end).max() else { return false }
+        let asleepSeconds = Statistics.mergedDuration(episode)
+        guard asleepSeconds >= 3 * 3_600 else { return false }
+        let crossesMidnight = calendar.startOfDay(for: start) != calendar.startOfDay(for: end)
+        let startComponents = calendar.dateComponents([.hour, .minute], from: start)
+        let endComponents = calendar.dateComponents([.hour, .minute], from: end)
+        let startHour = Double(startComponents.hour ?? 0) + Double(startComponents.minute ?? 0) / 60
+        let endHour = Double(endComponents.hour ?? 0) + Double(endComponents.minute ?? 0) / 60
+        return crossesMidnight || endHour <= 12 || startHour >= 18
     }
 }
