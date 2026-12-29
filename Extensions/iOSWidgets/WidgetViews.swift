@@ -68,7 +68,18 @@ struct Sparkline: View {
 
     private var accessibilityValue: String {
         guard let latest = values.last else { return "データなし" }
-        return "最新値" + latest.formatted(.number.precision(.fractionLength(0))) + "ミリ秒"
+        var text = "最新値" + latest.formatted(.number.precision(.fractionLength(0))) + "ミリ秒"
+        if let first = values.first, first > 0, values.count > 1 {
+            let change = (latest - first) / first * 100
+            if change >= 3 {
+                text += "、期間内は上昇傾向"
+            } else if change <= -3 {
+                text += "、期間内は下降傾向"
+            } else {
+                text += "、期間内はほぼ安定"
+            }
+        }
+        return text
     }
 
     private var normalizedValues: [CGFloat] {
@@ -145,6 +156,15 @@ struct BaselineWidgetView: View {
             }
             Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 14).map(\.preferredMean), tint: HRVTheme.cyan)
                 .frame(height: 42)
+            HStack {
+                Label("傾向 \(entry.snapshot.analysis.trend.displayName)", systemImage: trendIcon(entry.snapshot.analysis.trend))
+                Spacer()
+                Text("午前優先")
+            }
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
             WidgetDataStatusNote(entry: entry)
         }
         .widgetURL(URL(string: "hrvtracker://analytics"))
@@ -226,9 +246,35 @@ struct WellnessWidgetView: View {
                 WellnessMetric(icon: "figure.run", title: "運動/7日", value: entry.snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + "分" } ?? "—", tint: HRVTheme.cyan)
                 WellnessMetric(icon: "checkmark.shield.fill", title: "信頼性", value: HRVFormatting.percent(entry.snapshot.analysis.dataQualityScore, signed: false), tint: HRVTheme.mint)
             }
+            Text("目安: \(widgetActionHint)")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(HRVTheme.scoreColor(entry.snapshot.analysis.recoveryScore))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
             WidgetDataStatusNote(entry: entry)
         }
         .widgetURL(URL(string: "hrvtracker://analytics"))
+    }
+}
+
+
+private func trendIcon(_ trend: TrendDirection) -> String {
+    switch trend {
+    case .rising: return "arrow.up.right"
+    case .stable: return "arrow.right"
+    case .insufficient: return "clock"
+    case .falling: return "arrow.down.right"
+    }
+}
+
+private extension WellnessWidgetView {
+    var widgetActionHint: String {
+        guard entry.snapshot.analysis.hasData else { return "記録をつける" }
+        switch entry.snapshot.analysis.recoveryBand {
+        case .prime, .ready: return "通常の活動を検討"
+        case .balanced: return "中強度までが目安"
+        case .strained, .recover: return "回復を優先"
+        }
     }
 }
 
