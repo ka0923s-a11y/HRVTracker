@@ -40,7 +40,7 @@ struct SettingsView: View {
                                 if enabled {
                                     let granted = await NotificationManager.requestAuthorization()
                                     if granted {
-                                        await NotificationManager.scheduleMorningInsight(at: morningNotificationTime)
+                                        await NotificationManager.scheduleMorningInsight(hour: morningNotificationHour, minute: morningNotificationMinute)
                                     } else {
                                         await MainActor.run { morningNotificationsEnabled = false }
                                     }
@@ -51,9 +51,6 @@ struct SettingsView: View {
                         }
                     if morningNotificationsEnabled {
                         DatePicker("通知時刻", selection: morningNotificationTimeBinding, displayedComponents: .hourAndMinute)
-                            .onChange(of: morningNotificationTime) { _, time in
-                                Task { await NotificationManager.scheduleMorningInsight(at: time) }
-                            }
                     }
                     Text("選んだ時刻に最新データの確認を促します。数値は開いた時点の最新スナップショットで表示されます。通知が許可されない場合は「アプリ設定を開く」から有効にしてください。")
                         .font(.caption)
@@ -130,6 +127,9 @@ struct SettingsView: View {
                 let components = Calendar.current.dateComponents([.hour, .minute], from: time)
                 morningNotificationHour = components.hour ?? morningNotificationHour
                 morningNotificationMinute = components.minute ?? morningNotificationMinute
+                Task {
+                    await NotificationManager.scheduleMorningInsight(hour: morningNotificationHour, minute: morningNotificationMinute)
+                }
             }
         )
     }
