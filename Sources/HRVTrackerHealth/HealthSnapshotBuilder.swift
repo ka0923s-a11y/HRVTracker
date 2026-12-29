@@ -3,56 +3,58 @@ import HRVTrackerCore
 
 public enum HealthSnapshotBuilder {
     public static func makeSnapshot(service: any HealthDataServicing, days: Int = 180) async throws -> HRVSnapshotFetchResult {
-        let samples = try await service.fetchHRVSamples(days: days)
+        async let samplesFetch = service.fetchHRVSamples(days: days)
+        async let restingFetch = outcome { try await service.latestRestingHeartRate() }
+        async let respiratoryFetch = outcome { try await service.latestRespiratoryRate() }
+        async let sleepFetch = outcome { try await service.sleepHoursLastNight() }
+        async let mindfulFetch = outcome { try await service.mindfulMinutes(days: 7) }
+        async let restingSeriesFetch = outcome { try await service.fetchRestingHeartRateSeries(days: days) }
+        async let sleepNightsFetch = outcome { try await service.fetchSleepNights(days: days) }
+        async let workoutFetch = outcome { try await service.workoutMinutes(days: 7) }
+
+        let samples = try await samplesFetch
         var unavailableMetrics: Set<SnapshotMetricKind> = []
 
         var resting: Double?
-        do {
-            resting = try await service.latestRestingHeartRate()
-        } catch {
-            unavailableMetrics.insert(.restingHeartRate)
+        switch await restingFetch {
+        case .success(let value): resting = value
+        case .failure: unavailableMetrics.insert(.restingHeartRate)
         }
 
         var respiratory: Double?
-        do {
-            respiratory = try await service.latestRespiratoryRate()
-        } catch {
-            unavailableMetrics.insert(.respiratoryRate)
+        switch await respiratoryFetch {
+        case .success(let value): respiratory = value
+        case .failure: unavailableMetrics.insert(.respiratoryRate)
         }
 
         var sleep: Double?
-        do {
-            sleep = try await service.sleepHoursLastNight()
-        } catch {
-            unavailableMetrics.insert(.sleepHours)
+        switch await sleepFetch {
+        case .success(let value): sleep = value
+        case .failure: unavailableMetrics.insert(.sleepHours)
         }
 
         var mindful: Double?
-        do {
-            mindful = try await service.mindfulMinutes(days: 7)
-        } catch {
-            unavailableMetrics.insert(.mindfulMinutes)
+        switch await mindfulFetch {
+        case .success(let value): mindful = value
+        case .failure: unavailableMetrics.insert(.mindfulMinutes)
         }
 
         var restingSeries: [MetricPoint]?
-        do {
-            restingSeries = try await service.fetchRestingHeartRateSeries(days: days)
-        } catch {
-            unavailableMetrics.insert(.restingHeartRateSeries)
+        switch await restingSeriesFetch {
+        case .success(let value): restingSeries = value
+        case .failure: unavailableMetrics.insert(.restingHeartRateSeries)
         }
 
         var sleepNights: [SleepNight]?
-        do {
-            sleepNights = try await service.fetchSleepNights(days: days)
-        } catch {
-            unavailableMetrics.insert(.sleepNights)
+        switch await sleepNightsFetch {
+        case .success(let value): sleepNights = value
+        case .failure: unavailableMetrics.insert(.sleepNights)
         }
 
         var workoutMinutes: Double?
-        do {
-            workoutMinutes = try await service.workoutMinutes(days: 7)
-        } catch {
-            unavailableMetrics.insert(.workoutMinutes)
+        switch await workoutFetch {
+        case .success(let value): workoutMinutes = value
+        case .failure: unavailableMetrics.insert(.workoutMinutes)
         }
 
         let snapshot = AnalyticsEngine.makeSnapshot(
@@ -66,5 +68,13 @@ public enum HealthSnapshotBuilder {
             sleepNights: sleepNights
         )
         return HRVSnapshotFetchResult(snapshot: snapshot, unavailableMetrics: unavailableMetrics)
+    }
+
+    private static func outcome<T>(_ operation: @Sendable () async throws -> T) async -> Result<T, Error> {
+        do {
+            return .success(try await operation())
+        } catch {
+            return .failure(error)
+        }
     }
 }
