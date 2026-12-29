@@ -43,6 +43,17 @@ struct OnboardingView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .premiumCard(padding: 14, accent: HRVTheme.cyan)
 
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("HRVを記録するには", systemImage: "applewatch")
+                        .font(.headline)
+                    Text("Apple Watchを装着して眠ると自動で記録されます。今すぐ試す場合はWatchのマインドフルネスAppで呼吸セッションを行い、終了後にこのアプリを更新してください。")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .premiumCard(padding: 14, accent: HRVTheme.mint)
+
                 VStack(spacing: 12) {
                     OnboardingFeature(icon: "heart.fill", title: "毎朝の回復スコア", detail: "最新HRVと28日ベースラインを比較し、今日の活動目安を100点満点で表示。", tint: HRVTheme.mint)
                     OnboardingFeature(icon: "chart.line.uptrend.xyaxis", title: "詳細なトレンド解析", detail: "7/28/90日ベースライン、分布、変動性、一貫性、睡眠や安静時心拍との関係を確認。", tint: HRVTheme.cyan)

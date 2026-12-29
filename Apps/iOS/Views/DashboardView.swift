@@ -126,7 +126,8 @@ struct DashboardView: View {
                 VStack(alignment: .leading, spacing: 9) {
                     SetupStepRow(number: 1, text: "HealthKitへの接続を許可する")
                     SetupStepRow(number: 2, text: "Apple Watchを装着して眠る")
-                    SetupStepRow(number: 3, text: "翌朝このアプリで結果を確認する")
+                    SetupStepRow(number: 3, text: "今すぐ試す場合はWatchのマインドフルネスAppで呼吸セッションを行う")
+                    SetupStepRow(number: 4, text: "記録後にこのアプリで結果を確認する")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 4)
