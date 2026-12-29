@@ -1000,6 +1000,7 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("ベースライン差: +2.5点"))
         XCTAssertTrue(report.contains("## 測定条件"))
         XCTAssertTrue(report.contains("## 週次比較"))
+        XCTAssertTrue(report.contains("直近7日の範囲: 記録済みの当日を含みます"))
         XCTAssertTrue(report.contains("## 平日/週末リズム"))
         XCTAssertTrue(report.contains("## データ信頼性の内訳"))
         XCTAssertTrue(report.contains("## 睡眠履歴"))

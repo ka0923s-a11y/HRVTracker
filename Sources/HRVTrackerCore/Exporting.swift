@@ -95,6 +95,7 @@ public enum HRVExport {
         - 前の7日平均: \(HRVFormatting.milliseconds(weekly.previousMean))
         - 変化率: \(weekly.hasEnoughData ? HRVFormatting.percent(weekly.deltaPercent) : "—")
         - 比較に使えた記録日数: 直近\(weekly.currentDayCount)日・前週\(weekly.previousDayCount)日
+        - 直近7日の範囲: 記録済みの当日を含みます
 
         ## 平日/週末リズム
         - 平日平均（直近28日）: \(HRVFormatting.milliseconds(rhythm.weekdayMean))

@@ -81,7 +81,7 @@ struct TrendsView: View {
             }
             weeklyComparisonSection
             weekdayWeekendSection
-            Text("週平均は睡眠・運動量の違いによる一日の変動を平滑化し、生活習慣の変化を確認しやすくします。週次比較は直近7日とその前7日を比べた変化率で、体調や測定条件の差も考えて解釈してください。")
+            Text("週平均は睡眠・運動量の違いによる一日の変動を平滑化し、生活習慣の変化を確認しやすくします。週次比較は記録済みの当日を含む直近7日とその前7日を比べた変化率で、体調や測定条件の差も考えて解釈してください。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
