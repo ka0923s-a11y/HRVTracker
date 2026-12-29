@@ -3,6 +3,25 @@ import XCTest
 
 final class AnalyticsEngineTests: XCTestCase {
 
+
+    func testDailyAggregatesExcludeInvalidMorningValues() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let day = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
+        let morning = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: day)!
+        let samples = [
+            HRVSample(date: morning, milliseconds: 0),
+            HRVSample(date: morning.addingTimeInterval(60), milliseconds: .nan),
+            HRVSample(date: morning.addingTimeInterval(120), milliseconds: 60),
+            HRVSample(date: morning.addingTimeInterval(6 * 3_600), milliseconds: 50)
+        ]
+
+        let aggregate = AnalyticsEngine.dailyAggregates(from: samples, calendar: calendar).first
+
+        XCTAssertEqual(aggregate?.morningMean, 60)
+        XCTAssertEqual(aggregate?.mean, 55)
+    }
+
     func testInvalidHRVValuesAreExcludedFromAnalysis() {
         let now = Date(timeIntervalSince1970: 1_700_000_000)
         let samples = [

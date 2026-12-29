@@ -16,7 +16,7 @@ public enum AnalyticsEngine {
             let morningValues = daySamples.filter { sample in
                 let hour = calendar.component(.hour, from: sample.date)
                 return (4...10).contains(hour)
-            }.map(\.milliseconds)
+            }.map(\.milliseconds).filter { $0.isFinite && $0 > 0 }
             return DailyHRV(
                 date: date,
                 dayKey: isoDayKey(for: date, calendar: calendar),
