@@ -43,6 +43,7 @@ struct Sparkline: View {
     let values: [Double]
     let tint: Color
     var trend: TrendDirection? = nil
+    var daily: [DailyHRV]? = nil
 
     var body: some View {
         GeometryReader { proxy in
@@ -70,6 +71,12 @@ struct Sparkline: View {
     private var accessibilityValue: String {
         guard let latest = values.last else { return "データなし" }
         var text = "最新値" + latest.formatted(.number.precision(.fractionLength(0))) + "ミリ秒"
+        if let daily, daily.count == values.count,
+           let minimumDay = daily.min(by: { $0.preferredMean < $1.preferredMean }),
+           let maximumDay = daily.max(by: { $0.preferredMean < $1.preferredMean }) {
+            let dateText: (Date) -> String = { $0.formatted(.dateTime.month(.abbreviated).day()) }
+            text += "、最低は" + dateText(minimumDay.date) + "、最高は" + dateText(maximumDay.date)
+        }
         if let trend {
             text += "、傾向は" + trend.displayName
         } else if let first = values.first, first > 0, values.count > 1 {
@@ -157,7 +164,7 @@ struct BaselineWidgetView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 14).map(\.preferredMean), tint: HRVTheme.cyan, trend: entry.snapshot.analysis.trend)
+            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 14).map(\.preferredMean), tint: HRVTheme.cyan, trend: entry.snapshot.analysis.trend, daily: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 14))
                 .frame(height: 42)
             HStack {
                 Label("傾向 \(entry.snapshot.analysis.trend.displayName)", systemImage: trendIcon(entry.snapshot.analysis.trend))
@@ -217,7 +224,7 @@ struct DetailWidgetView: View {
                     WidgetMetric(title: "睡眠", value: HRVFormatting.hours(entry.snapshot.sleepHours), tint: HRVTheme.violet)
                 }
             }
-            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30).map(\.preferredMean), tint: HRVTheme.mint, trend: AnalyticsEngine.assessTrend(daily: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30)).direction)
+            Sparkline(values: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30).map(\.preferredMean), tint: HRVTheme.mint, trend: AnalyticsEngine.assessTrend(daily: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30)).direction, daily: AnalyticsEngine.windowedDaily(entry.snapshot.daily, withinDays: 30))
                 .frame(height: 56)
             WidgetDataStatusNote(entry: entry)
             if let insight = entry.snapshot.insights.first {
