@@ -296,6 +296,30 @@ final class AnalyticsEngineTests: XCTestCase {
         UserDefaults().removePersistentDomain(forName: suiteName)
     }
 
+
+    func testSnapshotStorePrefersNewerDefaultsCopyOverStaleFile() throws {
+        let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+            UserDefaults().removePersistentDomain(forName: suiteName)
+        }
+        let store = SnapshotStore(suiteName: suiteName, storageDirectory: directory)
+        let oldSnapshot = AnalyticsEngine.makeSnapshot(samples: [], referenceDate: Date(timeIntervalSince1970: 1_000))
+        let newSnapshot = AnalyticsEngine.makeSnapshot(
+            samples: [HRVSample(date: Date(timeIntervalSince1970: 900), milliseconds: 52)],
+            referenceDate: Date(timeIntervalSince1970: 2_000)
+        )
+        let oldData = try JSONEncoder.hrvEncoder.encode(oldSnapshot)
+        let newData = try JSONEncoder.hrvEncoder.encode(newSnapshot)
+        try oldData.write(to: directory.appendingPathComponent(HRVConstants.snapshotFilename))
+        UserDefaults(suiteName: suiteName)?.set(newData, forKey: "HRVSnapshot.v1")
+
+        XCTAssertEqual(store.load()?.analysis.sampleCount, 1)
+        XCTAssertNil(UserDefaults(suiteName: suiteName)?.data(forKey: "HRVSnapshot.v1"))
+    }
+
     func testSnapshotRoundTripsThroughJSON() throws {
         let original = SampleData.snapshot
         let data = try JSONEncoder.hrvEncoder.encode(original)

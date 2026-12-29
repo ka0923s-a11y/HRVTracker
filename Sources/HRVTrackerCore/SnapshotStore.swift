@@ -2,10 +2,16 @@ import Foundation
 
 public struct SnapshotStore: Sendable {
     private let suiteName: String
+    private let storageDirectory: URL?
     private let legacyDefaultsKey = "HRVSnapshot.v1"
 
     public init(suiteName: String = HRVConstants.appGroupIdentifier) {
+        self.init(suiteName: suiteName, storageDirectory: nil)
+    }
+
+    init(suiteName: String, storageDirectory: URL?) {
         self.suiteName = suiteName
+        self.storageDirectory = storageDirectory
     }
 
     private var defaults: UserDefaults {
@@ -13,6 +19,9 @@ public struct SnapshotStore: Sendable {
     }
 
     private var snapshotURL: URL? {
+        if let storageDirectory {
+            return storageDirectory.appendingPathComponent(HRVConstants.snapshotFilename, isDirectory: false)
+        }
         #if canImport(Darwin)
         return FileManager.default.containerURL(forSecurityApplicationGroup: suiteName)?
             .appendingPathComponent(HRVConstants.snapshotFilename, isDirectory: false)
