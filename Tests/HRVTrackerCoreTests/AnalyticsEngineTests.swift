@@ -237,6 +237,7 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(DeepLinkRouter.tabIndex(forURLHost: "analytics"), 1)
         XCTAssertEqual(DeepLinkRouter.tabIndex(forURLHost: "trends"), 2)
         XCTAssertEqual(DeepLinkRouter.tabIndex(forURLHost: "insights"), 3)
+        XCTAssertEqual(DeepLinkRouter.tabIndex(forURLHost: "settings"), 4)
         XCTAssertEqual(DeepLinkRouter.tabIndex(forURLHost: "today"), 0)
         XCTAssertEqual(DeepLinkRouter.tabIndex(forURLHost: nil), 0)
     }

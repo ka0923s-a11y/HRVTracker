@@ -8,6 +8,7 @@ enum HRVAppCommand {
     static let analyticsTab = DeepLinkRouter.analyticsTab
     static let trendsTab = DeepLinkRouter.trendsTab
     static let insightsTab = DeepLinkRouter.insightsTab
+    static let settingsTab = DeepLinkRouter.settingsTab
 
     static func tabIndex(forURLHost host: String?) -> Int {
         DeepLinkRouter.tabIndex(forURLHost: host)
@@ -39,7 +40,7 @@ struct OpenDetailedAnalyticsIntent: AppIntent {
 
 struct OpenTrendsIntent: AppIntent {
     static var title: LocalizedStringResource = "HRVの推移を開く"
-    static var description = IntentDescription("HRVTrackerを開いて14日トレンドと10週ヒートマップを確認します")
+    static var description = IntentDescription("HRVTrackerを開いて選択した期間のトレンドと週別ヒートマップを確認します")
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
@@ -59,14 +60,26 @@ struct OpenInsightsIntent: AppIntent {
     }
 }
 
+
+struct OpenSettingsIntent: AppIntent {
+    static var title: LocalizedStringResource = "HRVTrackerの設定を開く"
+    static var description = IntentDescription("HRVTrackerを開いてHealthKit、通知、表示、データ管理の設定を確認します")
+    static var openAppWhenRun = true
+
+    func perform() async throws -> some IntentResult {
+        UserDefaults.standard.set(HRVAppCommand.settingsTab, forKey: HRVAppCommand.mainTabSelectionKey)
+        return .result()
+    }
+}
+
 struct HRVAppShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         [
             AppShortcut(
                 intent: OpenRecoveryDashboardIntent(),
                 phrases: [
-                    "\(.applicationName)で回復スコア",
-                    "\(.applicationName)で今日のHRV"
+                    "\(.applicationName)で回復スコアを見せて",
+                    "\(.applicationName)で今日のHRVを見せて"
                 ],
                 shortTitle: "回復スコア",
                 systemImageName: "waveform.path.ecg"
@@ -74,7 +87,7 @@ struct HRVAppShortcuts: AppShortcutsProvider {
             AppShortcut(
                 intent: OpenDetailedAnalyticsIntent(),
                 phrases: [
-                    "\(.applicationName)で詳細解析",
+                    "\(.applicationName)で詳細解析を見せて",
                     "\(.applicationName)でHRVを詳しく見て"
                 ],
                 shortTitle: "詳細解析",
@@ -83,8 +96,8 @@ struct HRVAppShortcuts: AppShortcutsProvider {
             AppShortcut(
                 intent: OpenTrendsIntent(),
                 phrases: [
-                    "\(.applicationName)でHRVの推移",
-                    "\(.applicationName)でトレンド"
+                    "\(.applicationName)でHRVの推移を見せて",
+                    "\(.applicationName)でトレンドを見せて"
                 ],
                 shortTitle: "推移",
                 systemImageName: "chart.xyaxis.line"
@@ -92,11 +105,20 @@ struct HRVAppShortcuts: AppShortcutsProvider {
             AppShortcut(
                 intent: OpenInsightsIntent(),
                 phrases: [
-                    "\(.applicationName)で洞察",
-                    "\(.applicationName)で今日の過ごし方"
+                    "\(.applicationName)で洞察を見せて",
+                    "\(.applicationName)で今日の過ごし方を教えて"
                 ],
                 shortTitle: "洞察",
                 systemImageName: "sparkles"
+            ),
+            AppShortcut(
+                intent: OpenSettingsIntent(),
+                phrases: [
+                    "\(.applicationName)で設定を開いて",
+                    "\(.applicationName)で通知設定を開いて"
+                ],
+                shortTitle: "設定",
+                systemImageName: "gearshape.fill"
             )
         ]
     }
