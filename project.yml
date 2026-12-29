@@ -201,6 +201,8 @@ targets:
         type: group
     dependencies:
       - package: HRVTrackerPackage
+        product: HRVTrackerCore
+      - package: HRVTrackerPackage
         product: HRVTrackerHealth
     settings:
       base:

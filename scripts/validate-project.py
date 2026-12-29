@@ -131,6 +131,35 @@ for path in [
     elif len(data) < 26 or int.from_bytes(data[16:20], "big") != 1024 or int.from_bytes(data[20:24], "big") != 1024:
         fail(f"{path} is not 1024x1024")
 
+
+# Swift package product dependencies must cover every direct module import in each target.
+# This catches Xcode-only integration mistakes that Linux SwiftPM cannot typecheck.
+target_sources = {
+    "HRVTracker": "Apps/iOS",
+    "HRVTrackerWidgets": "Extensions/iOSWidgets",
+    "HRVTrackerWatch": "Apps/watchOS",
+    "HRVTrackerComplications": "Extensions/WatchComplications",
+    "HRVTrackerCoreTests": "Tests/HRVTrackerCoreTests",
+    "HRVTrackerHealthTests": "Tests/HRVTrackerHealthTests",
+}
+for target, source_dir in target_sources.items():
+    imported_products = set()
+    for swift_file in (ROOT / source_dir).rglob("*.swift"):
+        imported_products.update(re.findall(r"\bimport\s+(HRVTracker(?:Core|Health|UI))\b", swift_file.read_text()))
+    block = target_block(target)
+    for product in sorted(imported_products):
+        if f"product: {product}" not in block:
+            fail(f"{target} imports {product} but project.yml does not depend on that package product")
+
+# Regression guard for the file export API: notification privacy options must not be
+# passed into export creation, which only accepts snapshot/isDemoData.
+for swift_file in (ROOT / "Apps/iOS").rglob("*.swift"):
+    for line_number, line in enumerate(swift_file.read_text().splitlines(), start=1):
+        if "ExportService.csvFile" in line and "includeMetrics:" in line:
+            fail(f"{swift_file.relative_to(ROOT)}:{line_number} passes includeMetrics to csvFile")
+        if "ExportService.markdownReportFile" in line and "includeMetrics:" in line:
+            fail(f"{swift_file.relative_to(ROOT)}:{line_number} passes includeMetrics to markdownReportFile")
+
 if (ROOT / ".github/workflows").exists():
     fail("GitHub Actions workflows are explicitly prohibited for this project")
 
