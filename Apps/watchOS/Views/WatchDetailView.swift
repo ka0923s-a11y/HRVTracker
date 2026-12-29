@@ -28,6 +28,9 @@ struct WatchDetailView: View {
                 }
                 .compactCard(padding: 10, accent: qualityColor)
 
+                BaselineMaturityCard(maturity: baselineMaturity, compact: true)
+                    .compactCard(padding: 10, accent: HRVTheme.cyan)
+
                 if !unavailableMetricNames.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         Label("一部の指標は前回値", systemImage: "arrow.triangle.2.circlepath.circle.fill")
@@ -86,6 +89,10 @@ struct WatchDetailView: View {
 
     private var unavailableMetricNames: [String] {
         (model.snapshot.unavailableMetrics ?? []).map(\.displayName)
+    }
+
+    private var baselineMaturity: BaselineMaturity {
+        AnalyticsEngine.baselineMaturity(daily: model.snapshot.daily, endingAt: model.snapshot.generatedAt)
     }
 
     private var latestSleepRecordEnd: Date? {

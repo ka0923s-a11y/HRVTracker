@@ -13,6 +13,9 @@ struct DashboardView: View {
                 VStack(spacing: 18) {
                     heroSection
                     quickMetrics
+                    if model.snapshot.analysis.hasData && !baselineMaturity.isComplete {
+                        baselineJourneySection
+                    }
                     if !unavailableMetricNames.isEmpty {
                         metricFallbackNotice
                     }
@@ -77,13 +80,6 @@ struct DashboardView: View {
                     }
                     .buttonStyle(PremiumPrimaryButtonStyle(tint: HRVTheme.mint))
                     .disabled(model.isRefreshing)
-                }
-                if baselineRecordCount < 28 {
-                    PremiumStatusPill("ベースライン作成中 \(baselineRecordCount)/28日", systemImage: "calendar.badge.clock", tint: HRVTheme.cyan)
-                    Text("記録が増えるほど「いつもの自分」との比較精度が上がります。開始直後のスコアは暫定的な目安です。")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
                 }
                 if hasLowDataQuality {
                     PremiumStatusPill("データ信頼性が低め", systemImage: "exclamationmark.shield.fill", tint: HRVTheme.amber)
@@ -223,6 +219,11 @@ struct DashboardView: View {
             return [GridItem(.flexible(), spacing: 12)]
         }
         return [GridItem(.adaptive(minimum: 155), spacing: 12)]
+    }
+
+    private var baselineJourneySection: some View {
+        BaselineMaturityCard(maturity: baselineMaturity)
+            .premiumCard(accent: HRVTheme.cyan)
     }
 
     private var metricFallbackNotice: some View {
@@ -387,8 +388,8 @@ struct DashboardView: View {
         return "・最新 " + date.formatted(.dateTime.month().day().hour().minute())
     }
 
-    private var baselineRecordCount: Int {
-        AnalyticsEngine.baselineRecordCount(daily: model.snapshot.daily, endingAt: model.snapshot.generatedAt)
+    private var baselineMaturity: BaselineMaturity {
+        AnalyticsEngine.baselineMaturity(daily: model.snapshot.daily, endingAt: model.snapshot.generatedAt)
     }
 
     private var recoveryBand: RecoveryBand { model.snapshot.analysis.recoveryBand }

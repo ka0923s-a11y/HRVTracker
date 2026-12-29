@@ -151,6 +151,48 @@ public enum AnalyticsEngine {
         return trailingValues(from: daily, days: days, endingBefore: endDay, calendar: calendar).count
     }
 
+    public static func baselineMaturity(daily: [DailyHRV], targetDays: Int = 28, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> BaselineMaturity {
+        let target = max(1, targetDays)
+        let count = min(baselineRecordCount(daily: daily, days: target, endingAt: referenceDate, calendar: calendar), target)
+        let remaining = max(0, target - count)
+        let stage: BaselineMaturityStage
+        let detail: String
+        let nextAction: String
+        if count == 0 {
+            stage = .starting
+            let hasRecordedToday = daily.contains { calendar.isDate($0.date, inSameDayAs: referenceDate) }
+            detail = hasRecordedToday
+                ? "今日の記録は比較の公平さを保つため、完了した日になるまでベースラインへ含めません。まずは同じ条件で記録を続けることが大切です。"
+                : "まだ比較用の記録がありません。最初の数日はスコアよりも、同じ条件で記録を集めることが大切です。"
+            nextAction = "Apple Watchを装着して眠るか、純正マインドフルネスAppの呼吸セッションでHRVを記録してください。"
+        } else if count < 7 {
+            stage = .firstWeek
+            detail = "記録を集め始めています。この時期の差は測定時間や体調の影響を強く受けるため、傾向の断定はまだ避けます。"
+            nextAction = "睡眠中または起床直後など、同じ時間帯の記録を増やしてください。"
+        } else if count < 14 {
+            stage = .earlyComparison
+            detail = "短期のいつもの水準が見え始めています。ただし28日分そろうまでは、週末・疲労・季節差を十分に反映しません。"
+            nextAction = "現在の記録習慣を続け、午前帯の記録を優先してください。"
+        } else if count < target {
+            stage = .strengthening
+            detail = "ベースラインの精度が高まっています。残り\(remaining)日で28日分の個人比較がそろいます。"
+            nextAction = "欠測日を減らし、測定時間帯をそろえて残りの記録を集めてください。"
+        } else {
+            stage = .established
+            detail = "28日分の個人ベースラインがそろいました。以降は直近の完了した日へ自動更新され、いつもの自分との比較が安定します。"
+            nextAction = "数値の上下は睡眠・運動・測定条件とあわせて確認し、体感を優先してください。"
+        }
+        return BaselineMaturity(
+            completedDayCount: count,
+            targetDayCount: target,
+            progress: min(1, Double(count) / Double(target)),
+            stage: stage,
+            daysRemaining: remaining,
+            detail: detail,
+            nextAction: nextAction
+        )
+    }
+
 
     public static func dailyMeanMetricBaseline(from series: [MetricPoint], days: Int = 14, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> Double? {
         let endDay = calendar.startOfDay(for: referenceDate)

@@ -53,11 +53,18 @@ struct AnalyticsView: View {
         AnalyticsEngine.measurementConsistency(daily: model.snapshot.daily, withinDays: 14)
     }
 
+    private var baselineMaturity: BaselineMaturity {
+        AnalyticsEngine.baselineMaturity(daily: model.snapshot.daily, endingAt: model.snapshot.generatedAt)
+    }
+
     private var baselineSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label("いつもとの差", systemImage: "chart.bar.fill")
                 .font(.headline)
                 .foregroundStyle(HRVTheme.cyan)
+            BaselineMaturityCard(maturity: baselineMaturity, compact: true)
+                .padding(10)
+                .background(HRVTheme.cyan.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             BaselineRow(title: "7日", value: analysis.baseline7, comparison: model.snapshot.daily.last?.preferredMean, tint: HRVTheme.cyan)
             BaselineRow(title: "28日", value: analysis.baseline28, comparison: model.snapshot.daily.last?.preferredMean, tint: HRVTheme.mint)
             BaselineRow(title: "90日", value: analysis.baseline90, comparison: model.snapshot.daily.last?.preferredMean, tint: HRVTheme.violet)

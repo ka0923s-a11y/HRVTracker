@@ -43,6 +43,7 @@ public enum HRVExport {
         let measurementCoverage = measurement.morningCoverage.map { HRVFormatting.percent($0 * 100, signed: false) } ?? "—"
         let weekly = AnalyticsEngine.weeklyComparison(daily: snapshot.daily, endingAt: snapshot.generatedAt)
         let rhythm = AnalyticsEngine.weekdayWeekendComparison(daily: snapshot.daily, endingAt: snapshot.generatedAt)
+        let baselineMaturity = AnalyticsEngine.baselineMaturity(daily: snapshot.daily, endingAt: snapshot.generatedAt)
         let recentSleep = Array((snapshot.sleepNights ?? []).sorted { $0.end < $1.end }.suffix(7))
         let recentSleepAverage = Statistics.mean(recentSleep.map(\.hours))
         let bedtimeVariability = AnalyticsEngine.bedtimeVariabilityMinutes(sleepNights: recentSleep)
@@ -58,6 +59,7 @@ public enum HRVExport {
         let lastRecordDate = orderedDaily.last?.date
         let isoFormatter = ISO8601DateFormatter()
         isoFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+        let baselineRemainingText = baselineMaturity.isComplete ? "完了" : "\(baselineMaturity.daysRemaining)日"
         return """
         # HRVTracker 詳細レポート
 
@@ -89,6 +91,13 @@ public enum HRVExport {
         - 記録カバー率: \(qualityPointsText(analysis.dataCoveragePoints, maximum: 45))
         - 測定頻度: \(qualityPointsText(analysis.dataFrequencyPoints, maximum: 25))
         - 新しさ: \(qualityPointsText(analysis.dataRecencyPoints, maximum: 30))
+
+        ## ベースライン成熟度
+        - 段階: \(baselineMaturity.stage.displayName)
+        - 記録済みの比較日数: \(baselineMaturity.countText)
+        - 残り: \(baselineRemainingText)
+        - 解釈: \(baselineMaturity.detail)
+        - 次にすること: \(baselineMaturity.nextAction)
 
         ## 回復スコアの内訳
         - 基準値: 52点

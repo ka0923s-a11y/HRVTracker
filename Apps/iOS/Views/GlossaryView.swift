@@ -46,6 +46,12 @@ struct GlossaryView: View {
                 tint: HRVTheme.cyan
             )
             GlossaryTermRow(
+                title: "ベースライン成熟度",
+                detail: "比較に使える完了日が28日分そろうまでの進み具合です。公平さを保つため、記録中の今日はベースラインへ含めません。日数が少ないほどスコアは暫定的です。",
+                icon: "calendar.badge.clock",
+                tint: HRVTheme.cyan
+            )
+            GlossaryTermRow(
                 title: "回復スコア",
                 detail: "ベースライン差、通常との差、14日の傾き、ばらつきを0〜100にまとめた目安です。高いほど回復している可能性を示しますが、医療評価ではありません。",
                 icon: "speedometer",

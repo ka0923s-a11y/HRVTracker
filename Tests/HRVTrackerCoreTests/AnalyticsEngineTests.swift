@@ -320,6 +320,45 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(body.contains("古い場合は参考扱い"))
     }
 
+    func testMorningNotificationExplainsIncompleteBaselineWithoutCrowdingOutRecordDate() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        var analysis = HRVAnalysis(sampleCount: 4, dayCount: 4)
+        analysis.recoveryScore = 74
+        analysis.latestMilliseconds = 62
+        analysis.latestDate = reference
+        let daily = [1, 2].compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }.map {
+            DailyHRV(date: calendar.startOfDay(for: $0), mean: 55, minimum: 50, maximum: 60, sampleCount: 1)
+        }
+        let snapshot = HRVSnapshot(generatedAt: reference, analysis: analysis, daily: daily)
+
+        let body = NotificationCopy.morningBody(snapshot: snapshot, isDemoData: false)
+
+        XCTAssertTrue(body.contains("基準作成中2/28日"))
+        XCTAssertLessThan(body.range(of: "記録")?.lowerBound ?? body.endIndex, body.range(of: "基準作成中")?.lowerBound ?? body.endIndex)
+    }
+
+    func testMorningNotificationOmitsBaselineProgressWhenComplete() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        var analysis = HRVAnalysis(sampleCount: 28, dayCount: 28)
+        analysis.recoveryScore = 74
+        analysis.latestMilliseconds = 62
+        analysis.latestDate = reference
+        let daily = (1...28).compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }.map {
+            DailyHRV(date: calendar.startOfDay(for: $0), mean: 55, minimum: 50, maximum: 60, sampleCount: 1)
+        }
+        let snapshot = HRVSnapshot(generatedAt: reference, analysis: analysis, daily: daily)
+
+        let body = NotificationCopy.morningBody(snapshot: snapshot, isDemoData: false)
+
+        XCTAssertFalse(body.contains("基準作成中"))
+    }
+
     func testPendingTabCommandIsConsumedOnlyOnce() {
         let suiteName = "HRVTrackerTests.\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suiteName) else {
@@ -432,6 +471,57 @@ final class AnalyticsEngineTests: XCTestCase {
         let count = AnalyticsEngine.baselineRecordCount(daily: daily, endingAt: reference, calendar: calendar)
 
         XCTAssertEqual(count, 2)
+    }
+
+    func testBaselineMaturityUsesActionableStagesAtKeyBoundaries() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        func daily(recordingCompletedDays count: Int) -> [DailyHRV] {
+            (1...max(count, 1)).compactMap { offset in
+                guard count > 0, let date = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
+                return DailyHRV(date: calendar.startOfDay(for: date), mean: 50, minimum: 48, maximum: 52, sampleCount: 1)
+            }
+        }
+
+        XCTAssertEqual(AnalyticsEngine.baselineMaturity(daily: [], endingAt: reference, calendar: calendar).stage, .starting)
+        XCTAssertEqual(AnalyticsEngine.baselineMaturity(daily: daily(recordingCompletedDays: 6), endingAt: reference, calendar: calendar).stage, .firstWeek)
+        XCTAssertEqual(AnalyticsEngine.baselineMaturity(daily: daily(recordingCompletedDays: 7), endingAt: reference, calendar: calendar).stage, .earlyComparison)
+        XCTAssertEqual(AnalyticsEngine.baselineMaturity(daily: daily(recordingCompletedDays: 14), endingAt: reference, calendar: calendar).stage, .strengthening)
+        XCTAssertEqual(AnalyticsEngine.baselineMaturity(daily: daily(recordingCompletedDays: 28), endingAt: reference, calendar: calendar).stage, .established)
+    }
+
+    func testBaselineMaturityProgressExcludesTodayAndExplainsRemainingDays() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        let daily = [0, -1, -2].compactMap { calendar.date(byAdding: .day, value: $0, to: today) }.map {
+            DailyHRV(date: calendar.startOfDay(for: $0), mean: 50, minimum: 48, maximum: 52, sampleCount: 1)
+        }
+
+        let maturity = AnalyticsEngine.baselineMaturity(daily: daily, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(maturity.completedDayCount, 2)
+        XCTAssertEqual(maturity.daysRemaining, 26)
+        XCTAssertEqual(maturity.countText, "2/28日")
+        XCTAssertEqual(maturity.progress, 2.0 / 28.0, accuracy: 0.001)
+        XCTAssertFalse(maturity.nextAction.isEmpty)
+    }
+
+    func testBaselineMaturityExplainsWhyTodayDoesNotCountUntilComplete() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        let daily = [DailyHRV(date: today, mean: 50, minimum: 48, maximum: 52, sampleCount: 1)]
+
+        let maturity = AnalyticsEngine.baselineMaturity(daily: daily, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(maturity.completedDayCount, 0)
+        XCTAssertTrue(maturity.detail.contains("今日の記録"))
+        XCTAssertTrue(maturity.detail.contains("完了した日"))
     }
 
     func testDailyMeanMetricBaselineAveragesDaysRatherThanRawSampleCount() {
@@ -1276,6 +1366,9 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("## 平日/週末リズム"))
         XCTAssertTrue(report.contains("平日/週末の範囲: 未完了の当日は除外します"))
         XCTAssertTrue(report.contains("## データ信頼性の内訳"))
+        XCTAssertTrue(report.contains("## ベースライン成熟度"))
+        XCTAssertTrue(report.contains("記録済みの比較日数: 1/28日"))
+        XCTAssertTrue(report.contains("次にすること:"))
         XCTAssertTrue(report.contains("## 睡眠履歴"))
         XCTAssertTrue(report.contains("## エクスポート情報"))
         XCTAssertTrue(report.contains("午前帯で比較できる日: 1/2日"))
