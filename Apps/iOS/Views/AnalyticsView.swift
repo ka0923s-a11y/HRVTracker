@@ -81,6 +81,14 @@ struct AnalyticsView: View {
         AnalyticsEngine.measurementSourceDistribution(samples: model.snapshot.samples ?? [])
     }
 
+    private var duplicatedMeasurementSourceNames: Set<String> {
+        var counts: [String: Int] = [:]
+        for source in measurementSourceDistribution {
+            counts[source.sourceName, default: 0] += 1
+        }
+        return Set(counts.filter { $0.value > 1 }.map(\.key))
+    }
+
     private var baselineMaturity: BaselineMaturity {
         AnalyticsEngine.baselineMaturity(daily: model.snapshot.daily, endingAt: model.snapshot.generatedAt)
     }
@@ -237,7 +245,7 @@ struct AnalyticsView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(measurementSourceDistribution) { source in
-                MeasurementSourceRow(source: source)
+                MeasurementSourceRow(source: source, showsIdentifier: duplicatedMeasurementSourceNames.contains(source.sourceName))
             }
             Text("平均差は測定条件や記録タイミングの違いを含みます。提供元ごとの数値だけで回復の良し悪しを判断しないでください。")
                 .font(.caption2)
@@ -516,7 +524,7 @@ struct AnalyticsView: View {
                 .buttonStyle(.plain)
                 .accessibilityHint("解釈と注意を含む詳細レポートを共有します")
             }
-            Text("測定CSVには個別HRVの正確な記録時刻と提供元が含まれます。共有先での保管に注意してください。")
+            Text("測定CSVには個別HRVの正確な記録時刻・提供元・提供元識別子が含まれます。共有先での保管に注意してください。")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -677,6 +685,7 @@ private struct MeasurementTimeBucketRow: View {
 private struct MeasurementSourceRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let source: MeasurementSourceSummary
+    let showsIdentifier: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -719,15 +728,21 @@ private struct MeasurementSourceRow: View {
         }
     }
 
+    private var identifierText: String {
+        guard showsIdentifier, let sourceIdentifier = source.sourceIdentifier else { return "" }
+        return "・ID " + sourceIdentifier
+    }
+
     private var titleGroup: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(source.sourceName)
                 .font(.caption.weight(.bold))
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
-            Text("最新 " + HRVFormatting.compactDate(source.latestAt))
+            Text("最新 " + HRVFormatting.compactDate(source.latestAt) + identifierText)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

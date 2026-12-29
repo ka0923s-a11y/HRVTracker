@@ -317,24 +317,38 @@ public enum AnalyticsEngine {
     public static func measurementSourceDistribution(samples: [HRVSample]) -> [MeasurementSourceSummary] {
         let validSamples = samples.filter { $0.milliseconds.isFinite && $0.milliseconds > 0 }
         guard !validSamples.isEmpty else { return [] }
-        var grouped: [String: [HRVSample]] = [:]
+        var grouped: [String: (identifier: String?, samples: [HRVSample])] = [:]
         for sample in validSamples {
             let trimmedName = sample.sourceName.trimmingCharacters(in: .whitespacesAndNewlines)
             let sourceName = trimmedName.isEmpty ? "不明な提供元" : trimmedName
-            grouped[sourceName, default: []].append(sample)
+            let trimmedIdentifier = sample.sourceIdentifier?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let sourceIdentifier = trimmedIdentifier?.isEmpty == false ? trimmedIdentifier : nil
+            let key = sourceIdentifier ?? sourceName
+            var group = grouped[key] ?? (identifier: sourceIdentifier, samples: [])
+            if group.identifier == nil {
+                group.identifier = sourceIdentifier
+            }
+            group.samples.append(sample)
+            grouped[key] = group
         }
-        return grouped.map { sourceName, sourceSamples in
-            MeasurementSourceSummary(
+        return grouped.map { _, group in
+            let sourceSamples = group.samples
+            let latestSample = sourceSamples.max(by: { $0.date < $1.date })
+            let latestName = latestSample?.sourceName.trimmingCharacters(in: .whitespacesAndNewlines)
+            let sourceName = latestName?.isEmpty == false ? latestName! : "不明な提供元"
+            return MeasurementSourceSummary(
                 sourceName: sourceName,
+                sourceIdentifier: group.identifier,
                 sampleCount: sourceSamples.count,
                 ratio: Double(sourceSamples.count) / Double(validSamples.count),
                 mean: Statistics.mean(sourceSamples.map(\.milliseconds)),
-                latestAt: sourceSamples.map(\.date).max() ?? Date.distantPast
+                latestAt: latestSample?.date ?? Date.distantPast
             )
         }.sorted { left, right in
             if left.sampleCount != right.sampleCount { return left.sampleCount > right.sampleCount }
             if left.latestAt != right.latestAt { return left.latestAt > right.latestAt }
-            return left.sourceName < right.sourceName
+            if left.sourceName != right.sourceName { return left.sourceName < right.sourceName }
+            return (left.sourceIdentifier ?? "") < (right.sourceIdentifier ?? "")
         }
     }
 

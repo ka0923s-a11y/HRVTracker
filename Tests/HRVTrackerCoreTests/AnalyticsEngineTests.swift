@@ -736,6 +736,25 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(distribution[0].latestAt, calendar.date(byAdding: .hour, value: 8, to: day)!)
     }
 
+    func testMeasurementSourceDistributionSeparatesSameDisplayNameBySourceIdentifier() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let day = calendar.date(from: DateComponents(year: 2024, month: 3, day: 2))!
+        let samples = [
+            HRVSample(date: calendar.date(byAdding: .hour, value: 7, to: day)!, milliseconds: 50, sourceName: "Apple Watch", sourceIdentifier: "device.one"),
+            HRVSample(date: calendar.date(byAdding: .hour, value: 8, to: day)!, milliseconds: 60, sourceName: "Apple Watch", sourceIdentifier: "device.two"),
+            HRVSample(date: calendar.date(byAdding: .hour, value: 9, to: day)!, milliseconds: 70, sourceName: "Renamed Apple Watch", sourceIdentifier: "device.one")
+        ]
+
+        let distribution = AnalyticsEngine.measurementSourceDistribution(samples: samples)
+
+        XCTAssertEqual(distribution.count, 2)
+        XCTAssertEqual(distribution.map(\.sampleCount), [2, 1])
+        XCTAssertEqual(distribution.map(\.sourceName), ["Renamed Apple Watch", "Apple Watch"])
+        XCTAssertEqual(distribution.map(\.sourceIdentifier), ["device.one", "device.two"])
+        XCTAssertEqual(distribution[0].mean, 60)
+    }
+
     func testMeasurementConsistencyDetectsMixedMorningAndAllDayComparisons() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -1400,7 +1419,7 @@ final class AnalyticsEngineTests: XCTestCase {
             analysis: HRVAnalysis(),
             daily: [],
             samples: [
-                HRVSample(date: recordedAt, milliseconds: 55.234, sourceName: "Apple Watch, Series 9"),
+                HRVSample(date: recordedAt, milliseconds: 55.234, sourceName: "Apple Watch, Series 9", sourceIdentifier: "com.apple.health.test"),
                 HRVSample(date: recordedAt.addingTimeInterval(60), milliseconds: 0, sourceName: "Invalid")
             ],
             aggregationTimeZoneIdentifier: timeZone.identifier
@@ -1408,8 +1427,8 @@ final class AnalyticsEngineTests: XCTestCase {
 
         let csv = HRVExport.measurementsCsv(snapshot: snapshot, timeZone: TimeZone(identifier: "America/Los_Angeles")!)
 
-        XCTAssertTrue(csv.contains("recorded_at_local,recorded_at_utc,day_key,hrv_ms,source,data_mode,timezone"))
-        XCTAssertTrue(csv.contains("2024-03-02 15:04:05.123000,2024-03-02T06:04:05.123000Z,2024-03-02,55.23,\"Apple Watch, Series 9\",measured,Asia/Tokyo"))
+        XCTAssertTrue(csv.contains("recorded_at_local,recorded_at_utc,day_key,hrv_ms,source,source_identifier,data_mode,timezone"))
+        XCTAssertTrue(csv.contains("2024-03-02 15:04:05.123000,2024-03-02T06:04:05.123000Z,2024-03-02,55.23,\"Apple Watch, Series 9\",com.apple.health.test,measured,Asia/Tokyo"))
         XCTAssertFalse(csv.contains("Invalid"))
         XCTAssertTrue(csv.hasSuffix("\n"))
     }

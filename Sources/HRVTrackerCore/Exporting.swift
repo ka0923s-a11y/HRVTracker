@@ -36,7 +36,7 @@ public enum HRVExport {
 
     public static func measurementsCsv(snapshot: HRVSnapshot, isDemoData: Bool = false, timeZone: TimeZone = .current) -> String {
         let aggregationTimeZone = snapshot.aggregationTimeZoneIdentifier.flatMap(TimeZone.init(identifier:)) ?? timeZone
-        var rows = ["recorded_at_local,recorded_at_utc,day_key,hrv_ms,source,data_mode,timezone"]
+        var rows = ["recorded_at_local,recorded_at_utc,day_key,hrv_ms,source,source_identifier,data_mode,timezone"]
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = aggregationTimeZone
         let localFormatter = DateFormatter()
@@ -58,6 +58,7 @@ public enum HRVExport {
                 csvField(AnalyticsEngine.isoDayKey(for: sample.date, calendar: calendar)),
                 String(format: "%.2f", locale: posix, sample.milliseconds),
                 csvField(sample.sourceName, protectsSpreadsheetFormulas: true),
+                csvField(sample.sourceIdentifier ?? "", protectsSpreadsheetFormulas: true),
                 isDemoData ? "demo" : "measured",
                 csvField(aggregationTimeZone.identifier)
             ].joined(separator: ","))
@@ -98,7 +99,8 @@ public enum HRVExport {
         let measurementSourceDistributionText = measurementSourceDistribution.isEmpty
             ? "- 個別測定がないため集計できません"
             : measurementSourceDistribution.map { source in
-                "- \(source.sourceName): \(source.sampleCount)件・" + HRVFormatting.percent(source.ratio * 100, signed: false) + "・平均 " + HRVFormatting.milliseconds(source.mean) + "・最新 " + HRVFormatting.compactDate(source.latestAt)
+                let identifierText = source.sourceIdentifier.map { "・ID " + $0 } ?? ""
+                return "- \(source.sourceName)\(identifierText): \(source.sampleCount)件・" + HRVFormatting.percent(source.ratio * 100, signed: false) + "・平均 " + HRVFormatting.milliseconds(source.mean) + "・最新 " + HRVFormatting.compactDate(source.latestAt)
             }.joined(separator: "\n")
         let weekly = AnalyticsEngine.weeklyComparison(daily: snapshot.daily, endingAt: snapshot.generatedAt)
         let rhythm = AnalyticsEngine.weekdayWeekendComparison(daily: snapshot.daily, endingAt: snapshot.generatedAt)
@@ -130,7 +132,7 @@ public enum HRVExport {
         - タイムゾーン: \(aggregationTimeZone.identifier)
         - 集計期間: \(firstRecordDate.map { HRVFormatting.dayDate($0) } ?? "—") 〜 \(lastRecordDate.map { HRVFormatting.dayDate($0) } ?? "—")
         - CSVの空欄: 午前帯の記録がない日の `morning_mean_ms` は空欄です
-        - 測定CSV: 個別HRVの正確な記録時刻と提供元を含みます
+        - 測定CSV: 個別HRVの正確な記録時刻・提供元・提供元識別子を含みます
         - 注意: 共有ファイルには健康関連の集計値が含まれます。共有先での保管・転送に注意してください
 
         ## 概要

@@ -12,12 +12,14 @@ public struct HRVSample: Codable, Hashable, Identifiable, Sendable {
     public var date: Date
     public var milliseconds: Double
     public var sourceName: String
+    public var sourceIdentifier: String?
 
-    public init(id: UUID = UUID(), date: Date, milliseconds: Double, sourceName: String = "Apple Watch") {
+    public init(id: UUID = UUID(), date: Date, milliseconds: Double, sourceName: String = "Apple Watch", sourceIdentifier: String? = nil) {
         self.id = id
         self.date = date
         self.milliseconds = milliseconds
         self.sourceName = sourceName
+        self.sourceIdentifier = sourceIdentifier
     }
 }
 
@@ -160,20 +162,22 @@ public struct MeasurementTimeBucket: Codable, Hashable, Identifiable, Sendable {
 
 public struct MeasurementSourceSummary: Codable, Hashable, Identifiable, Sendable {
     public var sourceName: String
+    public var sourceIdentifier: String?
     public var sampleCount: Int
     public var ratio: Double
     public var mean: Double?
     public var latestAt: Date
 
-    public init(sourceName: String, sampleCount: Int, ratio: Double, mean: Double?, latestAt: Date) {
+    public init(sourceName: String, sourceIdentifier: String? = nil, sampleCount: Int, ratio: Double, mean: Double?, latestAt: Date) {
         self.sourceName = sourceName
+        self.sourceIdentifier = sourceIdentifier
         self.sampleCount = sampleCount
         self.ratio = ratio
         self.mean = mean
         self.latestAt = latestAt
     }
 
-    public var id: String { sourceName }
+    public var id: String { sourceIdentifier ?? sourceName }
 }
 
 public enum TrendDirection: String, Codable, Sendable {
