@@ -155,10 +155,7 @@ public actor HealthKitService: HealthDataServicing {
         let start = Calendar.current.date(byAdding: .day, value: -days, to: Date())
         let predicate = HKQuery.predicateForSamples(withStart: start, end: Date(), options: [.strictStartDate])
         let samples = try await querySamples(type: type, predicate: predicate, sort: nil, limit: HKObjectQueryNoLimit)
-        let seconds = Statistics.mergedDuration(samples.compactMap { sample in
-            guard let workout = sample as? HKWorkout else { return nil }
-            return (start: workout.startDate, end: workout.endDate)
-        })
+        let seconds = samples.compactMap { ($0 as? HKWorkout)?.duration }.reduce(0, +)
         return seconds > 0 ? seconds / 60 : nil
     }
 
