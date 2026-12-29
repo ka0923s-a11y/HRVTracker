@@ -147,6 +147,7 @@ struct DashboardView: View {
     }
 
     private var quickMetrics: some View {
+        VStack(alignment: .leading, spacing: 7) {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 12)], spacing: 12) {
             MetricCard(
                 title: "最新HRV",
@@ -176,6 +177,11 @@ struct DashboardView: View {
                 systemImage: "brain.head.profile",
                 tint: HRVTheme.amber
             )
+        }
+        Text("負荷の目安は100−回復スコアで求めた逆指標です。心理的ストレスを直接測定するものではなく、回復余裕の少なさとして解釈してください。")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
