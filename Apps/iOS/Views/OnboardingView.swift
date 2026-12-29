@@ -107,6 +107,7 @@ struct OnboardingView: View {
                         }
                     }
                     .buttonStyle(PremiumPrimaryButtonStyle(tint: HRVTheme.mint))
+                    .disabled(isRequesting)
 
                     Button("デモデータで見る") {
                         model.useDemoData()
@@ -114,6 +115,16 @@ struct OnboardingView: View {
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(HRVTheme.cyan)
+
+                    Button("あとで設定する") {
+                        hasCompletedOnboarding = true
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    Text("あとから「設定 → HealthKit → データを更新」で接続できます")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .multilineTextAlignment(.center)
                 }
                 .padding(.top, 6)
 
