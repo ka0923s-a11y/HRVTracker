@@ -27,6 +27,8 @@ struct TrendsView: View {
                     dailyDetailCard
                 }
                 .padding(.horizontal)
+                .frame(maxWidth: HRVTheme.wideContentMaxWidth)
+                .frame(maxWidth: .infinity)
                 .padding(.bottom, 28)
             }
             .scrollIndicators(.hidden)

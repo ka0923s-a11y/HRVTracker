@@ -28,6 +28,8 @@ struct DashboardView: View {
                     actionSection
                 }
                 .padding(.horizontal)
+                .frame(maxWidth: HRVTheme.contentMaxWidth)
+                .frame(maxWidth: .infinity)
                 .padding(.bottom, 28)
             }
             .scrollIndicators(.hidden)

@@ -110,6 +110,8 @@ struct OnboardingView: View {
                     .padding(.bottom, 28)
             }
             .padding(.horizontal, 24)
+            .frame(maxWidth: HRVTheme.narrowContentMaxWidth)
+            .frame(maxWidth: .infinity)
         }
     }
 }

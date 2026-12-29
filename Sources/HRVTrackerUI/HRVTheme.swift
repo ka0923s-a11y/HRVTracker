@@ -89,6 +89,9 @@ public enum HRVTheme {
 public extension HRVTheme {
     static let cardCornerRadius: CGFloat = 26
     static let compactCornerRadius: CGFloat = 18
+    static let narrowContentMaxWidth: CGFloat = 680
+    static let contentMaxWidth: CGFloat = 760
+    static let wideContentMaxWidth: CGFloat = 860
 
     static func accentGradient(for tint: Color) -> LinearGradient {
         LinearGradient(

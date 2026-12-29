@@ -32,6 +32,8 @@ struct AnalyticsView: View {
                     methodologySection
                 }
                 .padding(.horizontal)
+                .frame(maxWidth: HRVTheme.wideContentMaxWidth)
+                .frame(maxWidth: .infinity)
                 .padding(.bottom, 28)
             }
             .scrollIndicators(.hidden)

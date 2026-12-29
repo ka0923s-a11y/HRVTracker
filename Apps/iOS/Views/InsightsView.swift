@@ -17,6 +17,8 @@ struct InsightsView: View {
                     disclaimerSection
                 }
                 .padding(.horizontal)
+                .frame(maxWidth: HRVTheme.narrowContentMaxWidth)
+                .frame(maxWidth: .infinity)
                 .padding(.bottom, 28)
             }
             .scrollIndicators(.hidden)
