@@ -244,6 +244,16 @@ notification_manager = notification_manager_path.read_text() if notification_man
 if ".badge" in notification_manager:
     fail("NotificationManager requests unused badge authorization")
 
+# HealthKit write access is only needed for watchOS mindful-session recording. iOS must
+# remain read-only even though both platforms share HealthKitService.
+health_service_path = ROOT / "Sources/HRVTrackerHealth/HealthKitService.swift"
+health_service = health_service_path.read_text() if health_service_path.exists() else ""
+authorization_match = re.search(r"public func requestAuthorization\(\) async throws -> Bool \{(.*?)\n    \}\n\n    public func fetchHRVSamples", health_service, re.DOTALL)
+if not authorization_match:
+    fail("HealthKitService.requestAuthorization could not be inspected for permission minimization")
+elif "#if os(watchOS)" not in authorization_match.group(1) or "let shareTypes = Set<HKSampleType>()" not in authorization_match.group(1):
+    fail("HealthKitService does not keep iOS HealthKit authorization read-only")
+
 # Demo data is an in-app preview and must never be written to the real HealthKit cache,
 # widget snapshot store, or recurring notification pipeline.
 app_view_model_path = ROOT / "Apps/iOS/Services/AppViewModel.swift"

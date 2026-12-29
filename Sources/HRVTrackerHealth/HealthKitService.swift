@@ -53,10 +53,14 @@ public actor HealthKitService: HealthDataServicing {
 
         readTypes.insert(HKObjectType.workoutType())
 
+        #if os(watchOS)
         var shareTypes = Set<HKSampleType>()
         if let mindful = HKCategoryType.categoryType(forIdentifier: .mindfulSession) {
             shareTypes.insert(mindful)
         }
+        #else
+        let shareTypes = Set<HKSampleType>()
+        #endif
 
         _ = try await store.requestAuthorization(toShare: shareTypes, read: readTypes)
         return true

@@ -68,7 +68,7 @@ struct OnboardingView: View {
                     AccessPurposeRow(title: "心拍変動（HRV）", detail: "回復スコア、ベースライン、トレンドの中心データ")
                     AccessPurposeRow(title: "睡眠・安静時心拍・呼吸数", detail: "HRVの変化を生活データとあわせて理解するため")
                     AccessPurposeRow(title: "マインドフルネス・運動時間", detail: "回復行動と負荷の関係を見るため")
-                    Text("読み取りとマインドフルネス保存以外の書き込みは行いません。解析はデバイス上で完結し、外部サーバーへ健康データを送信しません。許可はいつでもヘルスケアアプリから変更できます。")
+                    Text("iOSではHealthKitの読み取りだけを行い、書き込みは行いません。Apple Watchの呼吸セッションを保存する場合だけ、Watch側でマインドフルネス保存の許可を使います。解析はデバイス上で完結し、外部サーバーへ健康データを送信しません。許可はいつでもヘルスケアアプリから変更できます。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
