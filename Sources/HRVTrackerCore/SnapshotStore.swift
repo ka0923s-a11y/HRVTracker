@@ -36,6 +36,11 @@ public struct SnapshotStore: Sendable {
         defaults.set(snapshot.generatedAt.timeIntervalSince1970, forKey: generatedAtDefaultsKey)
         if let snapshotURL {
             do {
+                #if canImport(Darwin)
+                var directoryResourceValues = URLResourceValues()
+                directoryResourceValues.isExcludedFromBackup = true
+                try? snapshotURL.deletingLastPathComponent().setResourceValues(directoryResourceValues)
+                #endif
                 try data.write(to: snapshotURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
                 #if canImport(Darwin)
                 var resourceValues = URLResourceValues()
