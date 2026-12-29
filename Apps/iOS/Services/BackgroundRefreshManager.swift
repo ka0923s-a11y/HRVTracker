@@ -16,9 +16,26 @@ enum BackgroundRefreshManager {
     }
 
     static func schedule() {
-        let request = BGAppRefreshTaskRequest(identifier: HRVConstants.backgroundRefreshIdentifier)
-        request.earliestBeginDate = Date(timeIntervalSinceNow: 3 * 60 * 60)
-        try? BGTaskScheduler.shared.submit(request)
+        let defaults = UserDefaults.standard
+        let hour = defaults.object(forKey: "morningNotificationHour") == nil ? 7 : defaults.integer(forKey: "morningNotificationHour")
+        let minute = defaults.object(forKey: "morningNotificationMinute") == nil ? 15 : defaults.integer(forKey: "morningNotificationMinute")
+        let desiredBeginDate = BackgroundRefreshPlanner.nextRefreshDate(
+            now: Date(),
+            notificationEnabled: defaults.bool(forKey: "morningNotificationsEnabled"),
+            notificationHour: hour,
+            notificationMinute: minute
+        )
+        BGTaskScheduler.shared.getPendingTaskRequests { requests in
+            if let existing = requests.first(where: { $0.identifier == HRVConstants.backgroundRefreshIdentifier }),
+               let existingBeginDate = existing.earliestBeginDate,
+               existingBeginDate <= desiredBeginDate {
+                return
+            }
+            BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: HRVConstants.backgroundRefreshIdentifier)
+            let request = BGAppRefreshTaskRequest(identifier: HRVConstants.backgroundRefreshIdentifier)
+            request.earliestBeginDate = desiredBeginDate
+            try? BGTaskScheduler.shared.submit(request)
+        }
     }
 
     private static func handle(_ task: BGAppRefreshTask) {

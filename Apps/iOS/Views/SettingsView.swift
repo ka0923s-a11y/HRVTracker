@@ -87,11 +87,13 @@ struct SettingsView: View {
                             let granted = await NotificationManager.requestAuthorization()
                             if granted {
                                 await NotificationManager.scheduleMorningInsight(hour: morningNotificationHour, minute: morningNotificationMinute, snapshot: model.snapshot, isDemoData: model.usesDemoData, includeMetrics: morningNotificationIncludesMetrics)
+                                BackgroundRefreshManager.schedule()
                             } else {
                                 await MainActor.run { morningNotificationsEnabled = false }
                             }
                         } else {
                             NotificationManager.disableMorningInsight()
+                            BackgroundRefreshManager.schedule()
                         }
                     }
                 }
@@ -102,6 +104,7 @@ struct SettingsView: View {
                     .onChange(of: morningNotificationIncludesMetrics) { _, _ in
                         Task {
                             await NotificationManager.scheduleMorningInsight(hour: morningNotificationHour, minute: morningNotificationMinute, snapshot: model.snapshot, isDemoData: model.usesDemoData, includeMetrics: morningNotificationIncludesMetrics)
+                            BackgroundRefreshManager.schedule()
                         }
                     }
             }
@@ -227,6 +230,7 @@ struct SettingsView: View {
                 morningNotificationMinute = components.minute ?? morningNotificationMinute
                 Task {
                     await NotificationManager.scheduleMorningInsight(hour: morningNotificationHour, minute: morningNotificationMinute, snapshot: model.snapshot, isDemoData: model.usesDemoData, includeMetrics: morningNotificationIncludesMetrics)
+                    BackgroundRefreshManager.schedule()
                 }
             }
         )

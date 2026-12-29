@@ -1105,4 +1105,86 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(staleSnapshot.isLatestMeasurementStale(at: reference))
         XCTAssertFalse(emptySnapshot.isLatestMeasurementStale(at: reference))
     }
+    func testBackgroundRefreshPlannerUsesRegularIntervalWhenNotificationDisabled() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let now = calendar.date(from: DateComponents(year: 2024, month: 3, day: 10, hour: 6))!
+
+        let result = BackgroundRefreshPlanner.nextRefreshDate(
+            now: now,
+            notificationEnabled: false,
+            notificationHour: 7,
+            notificationMinute: 15,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(result, now.addingTimeInterval(3 * 3_600))
+    }
+
+    func testBackgroundRefreshPlannerRefreshesBeforeMorningNotification() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let now = calendar.date(from: DateComponents(year: 2024, month: 3, day: 10, hour: 6))!
+        let expected = calendar.date(from: DateComponents(year: 2024, month: 3, day: 10, hour: 6, minute: 45))!
+
+        let result = BackgroundRefreshPlanner.nextRefreshDate(
+            now: now,
+            notificationEnabled: true,
+            notificationHour: 7,
+            notificationMinute: 15,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(result, expected)
+    }
+
+    func testBackgroundRefreshPlannerDoesNotRepeatInsideNotificationLeadWindow() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let now = calendar.date(from: DateComponents(year: 2024, month: 3, day: 10, hour: 7))!
+
+        let result = BackgroundRefreshPlanner.nextRefreshDate(
+            now: now,
+            notificationEnabled: true,
+            notificationHour: 7,
+            notificationMinute: 15,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(result, now.addingTimeInterval(3 * 3_600))
+    }
+
+    func testBackgroundRefreshPlannerKeepsEarlierRegularRefresh() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let now = calendar.date(from: DateComponents(year: 2024, month: 3, day: 10, hour: 0))!
+
+        let result = BackgroundRefreshPlanner.nextRefreshDate(
+            now: now,
+            regularInterval: 60 * 60,
+            notificationEnabled: true,
+            notificationHour: 7,
+            notificationMinute: 15,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(result, now.addingTimeInterval(60 * 60))
+    }
+
+    func testBackgroundRefreshPlannerRejectsInvalidNotificationTime() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let now = calendar.date(from: DateComponents(year: 2024, month: 3, day: 10, hour: 6))!
+
+        let result = BackgroundRefreshPlanner.nextRefreshDate(
+            now: now,
+            notificationEnabled: true,
+            notificationHour: 24,
+            notificationMinute: 15,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(result, now.addingTimeInterval(3 * 3_600))
+    }
+
 }
