@@ -93,6 +93,27 @@ public struct WeeklyHRVComparison: Codable, Hashable, Sendable {
     }
 }
 
+
+public struct WeekdayWeekendHRVComparison: Codable, Hashable, Sendable {
+    public var weekdayMean: Double?
+    public var weekendMean: Double?
+    public var deltaPercent: Double?
+    public var weekdayDayCount: Int
+    public var weekendDayCount: Int
+
+    public init(weekdayMean: Double?, weekendMean: Double?, deltaPercent: Double?, weekdayDayCount: Int, weekendDayCount: Int) {
+        self.weekdayMean = weekdayMean
+        self.weekendMean = weekendMean
+        self.deltaPercent = deltaPercent
+        self.weekdayDayCount = weekdayDayCount
+        self.weekendDayCount = weekendDayCount
+    }
+
+    public var hasEnoughData: Bool {
+        weekdayDayCount >= 3 && weekendDayCount >= 3 && deltaPercent != nil
+    }
+}
+
 public struct MeasurementConsistency: Codable, Hashable, Sendable {
     public var recordedDayCount: Int
     public var morningDayCount: Int

@@ -220,6 +220,26 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(comparison.hasEnoughData)
     }
 
+    func testWeekdayWeekendComparisonSeparatesRecentLifestyleRhythm() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        let daily = (0..<28).map { index in
+            let date = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -28 + index, to: today)!)
+            let value: Double = calendar.isDateInWeekend(date) ? 60 : 50
+            return DailyHRV(date: date, mean: value, minimum: value, maximum: value, sampleCount: 1, morningMean: value)
+        }
+
+        let comparison = AnalyticsEngine.weekdayWeekendComparison(daily: daily, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(comparison.weekdayDayCount + comparison.weekendDayCount, 28)
+        XCTAssertEqual(comparison.weekdayMean ?? 0, 50, accuracy: 0.001)
+        XCTAssertEqual(comparison.weekendMean ?? 0, 60, accuracy: 0.001)
+        XCTAssertEqual(comparison.deltaPercent ?? 0, 20, accuracy: 0.001)
+        XCTAssertTrue(comparison.hasEnoughData)
+    }
+
     func testMeasurementConsistencyDetectsMixedMorningAndAllDayComparisons() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

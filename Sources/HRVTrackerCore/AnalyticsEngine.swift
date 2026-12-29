@@ -90,6 +90,39 @@ public enum AnalyticsEngine {
         )
     }
 
+
+    public static func weekdayWeekendComparison(daily: [DailyHRV], withinDays days: Int = 28, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> WeekdayWeekendHRVComparison {
+        let endDay = calendar.startOfDay(for: referenceDate)
+        guard let unnormalizedStart = calendar.date(byAdding: .day, value: -days, to: endDay) else {
+            return WeekdayWeekendHRVComparison(weekdayMean: nil, weekendMean: nil, deltaPercent: nil, weekdayDayCount: 0, weekendDayCount: 0)
+        }
+        let start = calendar.startOfDay(for: unnormalizedStart)
+        var weekdayValues: [Double] = []
+        var weekendValues: [Double] = []
+        for day in daily where day.date >= start && day.date < endDay {
+            if calendar.isDateInWeekend(day.date) {
+                weekendValues.append(day.preferredMean)
+            } else {
+                weekdayValues.append(day.preferredMean)
+            }
+        }
+        let weekdayMean = Statistics.mean(weekdayValues)
+        let weekendMean = Statistics.mean(weekendValues)
+        let delta: Double?
+        if let weekdayMean, let weekendMean, weekdayMean > 0, weekdayValues.count >= 3, weekendValues.count >= 3 {
+            delta = ((weekendMean - weekdayMean) / weekdayMean) * 100
+        } else {
+            delta = nil
+        }
+        return WeekdayWeekendHRVComparison(
+            weekdayMean: weekdayMean,
+            weekendMean: weekendMean,
+            deltaPercent: delta,
+            weekdayDayCount: weekdayValues.count,
+            weekendDayCount: weekendValues.count
+        )
+    }
+
     public static func measurementConsistency(daily: [DailyHRV], withinDays days: Int = 14, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> MeasurementConsistency {
         let window = windowedDaily(daily, withinDays: days, endingAt: referenceDate, calendar: calendar)
         let morningCount = window.filter { $0.morningMean != nil }.count

@@ -81,6 +81,7 @@ struct TrendsView: View {
                 .accessibilityValue(weeklyAccessibilityValue)
             }
             weeklyComparisonSection
+            weekdayWeekendSection
             Text("週平均は睡眠・運動量の違いによる一日の変動を平滑化し、生活習慣の変化を確認しやすくします。週次比較は直近7日とその前7日を比べた変化率で、体調や測定条件の差も考えて解釈してください。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -112,6 +113,39 @@ struct TrendsView: View {
                     .foregroundStyle(.secondary)
             } else {
                 Text("週次比較には直近7日と前の7日の両方で4日以上の記録が必要です。現在は直近\(comparison.currentDayCount)日・前週\(comparison.previousDayCount)日です。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(11)
+        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+
+    private var weekdayWeekendSection: some View {
+        let comparison = AnalyticsEngine.weekdayWeekendComparison(daily: model.snapshot.daily)
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 12) {
+                WeekComparisonValue(title: "平日", value: comparison.weekdayMean)
+                Image(systemName: comparison.hasEnoughData ? "arrow.left.arrow.right" : "minus")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.secondary)
+                WeekComparisonValue(title: "週末", value: comparison.weekendMean)
+                Spacer()
+                Text(comparison.hasEnoughData ? HRVFormatting.percent(comparison.deltaPercent) : "データ不足")
+                    .font(.caption.monospacedDigit().weight(.bold))
+                    .foregroundStyle(HRVTheme.cyan)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(HRVTheme.cyan.opacity(0.14), in: Capsule())
+            }
+            if comparison.hasEnoughData {
+                Text("直近28日で、週末は平日より\(HRVFormatting.percent(abs(comparison.deltaPercent ?? 0), signed: false))\(comparison.deltaPercent ?? 0 >= 0 ? "高め" : "低め")です。生活リズムの差を示すもので、高低だけで良し悪しは判断できません。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("平日/週末の比較には、直近28日の各3日以上の記録が必要です。現在は平日\(comparison.weekdayDayCount)日・週末\(comparison.weekendDayCount)日です。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
