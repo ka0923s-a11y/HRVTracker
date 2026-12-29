@@ -5,10 +5,10 @@ import UIKit
 #endif
 
 public enum HRVTheme {
-    public static let mint = adaptiveColor(light: (0.0, 0.52, 0.36), dark: (0.16, 0.86, 0.64))
-    public static let cyan = adaptiveColor(light: (0.0, 0.42, 0.76), dark: (0.20, 0.72, 1.0))
-    public static let violet = adaptiveColor(light: (0.38, 0.25, 0.78), dark: (0.58, 0.45, 1.0))
-    public static let amber = adaptiveColor(light: (0.66, 0.35, 0.0), dark: (1.0, 0.68, 0.20))
+    public static let mint = adaptiveColor(light: (0.0, 0.48, 0.33), dark: (0.16, 0.86, 0.64), lightHighContrast: (0.0, 0.42, 0.29), darkHighContrast: (0.12, 0.94, 0.70))
+    public static let cyan = adaptiveColor(light: (0.0, 0.42, 0.76), dark: (0.20, 0.72, 1.0), lightHighContrast: (0.0, 0.34, 0.68), darkHighContrast: (0.36, 0.82, 1.0))
+    public static let violet = adaptiveColor(light: (0.38, 0.25, 0.78), dark: (0.58, 0.45, 1.0), darkHighContrast: (0.68, 0.58, 1.0))
+    public static let amber = adaptiveColor(light: (0.66, 0.35, 0.0), dark: (1.0, 0.68, 0.20), lightHighContrast: (0.56, 0.29, 0.0))
     public static let rose = adaptiveColor(light: (0.74, 0.12, 0.23), dark: (1.0, 0.30, 0.42))
     public static let onAccent = adaptiveColor(light: (1, 1, 1), dark: (0, 0, 0))
 
@@ -74,10 +74,22 @@ public enum HRVTheme {
         }
     }
 
-    private static func adaptiveColor(light: (red: Double, green: Double, blue: Double), dark: (red: Double, green: Double, blue: Double)) -> Color {
+    private static func adaptiveColor(
+        light: (red: Double, green: Double, blue: Double),
+        dark: (red: Double, green: Double, blue: Double),
+        lightHighContrast: (red: Double, green: Double, blue: Double)? = nil,
+        darkHighContrast: (red: Double, green: Double, blue: Double)? = nil
+    ) -> Color {
         #if canImport(UIKit)
         Color(uiColor: UIColor { traits in
-            let components = traits.userInterfaceStyle == .light ? light : dark
+            let isLight = traits.userInterfaceStyle == .light
+            let usesHighContrast = traits.accessibilityContrast == .high
+            let components: (red: Double, green: Double, blue: Double)
+            if isLight {
+                components = usesHighContrast ? (lightHighContrast ?? light) : light
+            } else {
+                components = usesHighContrast ? (darkHighContrast ?? dark) : dark
+            }
             return UIColor(red: components.red, green: components.green, blue: components.blue, alpha: 1)
         })
         #else
