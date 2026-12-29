@@ -105,6 +105,9 @@ struct HRVValueComplicationView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("最新HRV")
+            .accessibilityValue(hrvAccessibilityValue)
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 3) {
                 Text("HRV \(HRVFormatting.milliseconds(entry.snapshot.analysis.latestMilliseconds))")
@@ -139,6 +142,15 @@ struct HRVValueComplicationView: View {
 
     private var hrvText: String {
         entry.snapshot.analysis.latestMilliseconds.map { $0.formatted(.number.precision(.fractionLength(0))) + " ミリ秒" } ?? "—"
+    }
+
+    private var hrvAccessibilityValue: String {
+        guard entry.snapshot.analysis.hasData else { return "記録なし" }
+        var text = hrvText + "、ベースライン差" + HRVFormatting.percent(entry.snapshot.analysis.deltaPercent)
+        if entry.latestMeasurementIsStale {
+            text += "、記録が古い可能性"
+        }
+        return text
     }
 }
 
