@@ -405,6 +405,17 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
 
+    func testSleepNightsKeepShortOvernightSleep() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let midnight = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_700_000_000))
+        let shortNight = SleepInterval(start: midnight.addingTimeInterval(-2 * 3_600), end: midnight.addingTimeInterval(30 * 60))
+
+        let nights = SleepEpisodeBuilder.nightsByWakeDay(from: [shortNight], calendar: calendar)
+
+        XCTAssertEqual(nights[midnight]?.count, 1)
+    }
+
     func testSleepNightsExcludeLongAfternoonNapFromWakeDay() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

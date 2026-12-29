@@ -60,7 +60,7 @@ public enum SleepEpisodeBuilder {
     private static func isNighttimeEpisode(_ episode: [SleepInterval], calendar: Calendar) -> Bool {
         guard let start = episode.map(\.start).min(), let end = episode.map(\.end).max() else { return false }
         let asleepSeconds = Statistics.mergedDuration(episode)
-        guard asleepSeconds >= 3 * 3_600 else { return false }
+        guard asleepSeconds >= 3_600 else { return false }
         let crossesMidnight = calendar.startOfDay(for: start) != calendar.startOfDay(for: end)
         let startComponents = calendar.dateComponents([.hour, .minute], from: start)
         let endComponents = calendar.dateComponents([.hour, .minute], from: end)
