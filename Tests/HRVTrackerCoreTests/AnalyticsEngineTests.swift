@@ -642,6 +642,25 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
 
+
+    func testLatestSleepHoursUsesOnlyNightsEndingOnWakeDay() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let wakeReference = calendar.date(from: DateComponents(year: 2024, month: 3, day: 10, hour: 12))!
+        let wakeDay = calendar.startOfDay(for: wakeReference)
+        let previousDay = calendar.date(byAdding: .day, value: -1, to: wakeDay)!
+        let latestEnd = calendar.date(byAdding: .hour, value: 7, to: wakeDay)!
+        let nights = [
+            SleepNight(start: previousDay.addingTimeInterval(20 * 3_600), end: previousDay.addingTimeInterval(23 * 3_600), hours: 8),
+            SleepNight(start: wakeDay.addingTimeInterval(-7.25 * 3_600), end: latestEnd, hours: 7.25),
+            SleepNight(start: latestEnd, end: latestEnd, hours: 0)
+        ]
+
+        XCTAssertEqual(AnalyticsEngine.latestSleepHours(sleepNights: nights, wakeDayContaining: wakeReference, calendar: calendar), 7.25)
+        let nextDayReference = calendar.date(byAdding: .day, value: 1, to: wakeReference)!
+        XCTAssertNil(AnalyticsEngine.latestSleepHours(sleepNights: nights, wakeDayContaining: nextDayReference, calendar: calendar))
+    }
+
     func testSleepEpisodesJoinShortGapAcrossMidnight() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

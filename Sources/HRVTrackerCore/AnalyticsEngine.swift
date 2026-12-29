@@ -191,6 +191,14 @@ public enum AnalyticsEngine {
         return Statistics.standardDeviation(recent.map(\.hours))
     }
 
+    public static func latestSleepHours(sleepNights: [SleepNight], wakeDayContaining referenceDate: Date, calendar: Calendar = .current) -> Double? {
+        let wakeDay = calendar.startOfDay(for: referenceDate)
+        return validSleepNights(sleepNights)
+            .filter { calendar.startOfDay(for: $0.end) == wakeDay }
+            .max { $0.end < $1.end }?
+            .hours
+    }
+
     public static func previousSleepBaseline(sleepNights: [SleepNight], latestHours: Double? = nil, count: Int = 7) -> Double? {
         let sorted = validSleepNights(sleepNights).sorted { $0.end < $1.end }
         guard sorted.count > 1 else { return nil }

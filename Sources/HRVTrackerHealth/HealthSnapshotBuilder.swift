@@ -7,11 +7,10 @@ private enum MetricOutcome<T: Sendable>: Sendable {
 }
 
 public enum HealthSnapshotBuilder {
-    public static func makeSnapshot(service: any HealthDataServicing, days: Int = 180) async throws -> HRVSnapshotFetchResult {
+    public static func makeSnapshot(service: any HealthDataServicing, days: Int = 180, referenceDate: Date = Date()) async throws -> HRVSnapshotFetchResult {
         async let samplesFetch = service.fetchHRVSamples(days: days)
         async let restingFetch = outcome { try await service.latestRestingHeartRate() }
         async let respiratoryFetch = outcome { try await service.latestRespiratoryRate() }
-        async let sleepFetch = outcome { try await service.sleepHoursLastNight() }
         async let mindfulFetch = outcome { try await service.mindfulMinutes(days: 7) }
         async let restingSeriesFetch = outcome { try await service.fetchRestingHeartRateSeries(days: days) }
         async let sleepNightsFetch = outcome { try await service.fetchSleepNights(days: days) }
@@ -32,12 +31,6 @@ public enum HealthSnapshotBuilder {
         case .failure: unavailableMetrics.insert(.respiratoryRate)
         }
 
-        var sleep: Double?
-        switch await sleepFetch {
-        case .success(let value): sleep = value
-        case .failure: unavailableMetrics.insert(.sleepHours)
-        }
-
         var mindful: Double?
         switch await mindfulFetch {
         case .success(let value): mindful = value
@@ -50,10 +43,15 @@ public enum HealthSnapshotBuilder {
         case .failure: unavailableMetrics.insert(.restingHeartRateSeries)
         }
 
+        var sleep: Double?
         var sleepNights: [SleepNight]?
         switch await sleepNightsFetch {
-        case .success(let value): sleepNights = value
-        case .failure: unavailableMetrics.insert(.sleepNights)
+        case .success(let value):
+            sleepNights = value
+            sleep = AnalyticsEngine.latestSleepHours(sleepNights: value, wakeDayContaining: referenceDate)
+        case .failure:
+            unavailableMetrics.insert(.sleepNights)
+            unavailableMetrics.insert(.sleepHours)
         }
 
         var workoutMinutes: Double?
@@ -70,7 +68,8 @@ public enum HealthSnapshotBuilder {
             mindfulMinutes: mindful,
             workoutMinutes7: workoutMinutes,
             restingHeartRateSeries: restingSeries,
-            sleepNights: sleepNights
+            sleepNights: sleepNights,
+            referenceDate: referenceDate
         )
         return HRVSnapshotFetchResult(snapshot: snapshot, unavailableMetrics: unavailableMetrics)
     }

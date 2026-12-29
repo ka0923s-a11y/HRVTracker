@@ -4,7 +4,7 @@ import XCTest
 
 final class HealthSnapshotBuilderTests: XCTestCase {
     func testSuccessfulSnapshotIncludesAllMetrics() async throws {
-        let result = try await HealthSnapshotBuilder.makeSnapshot(service: MockHealthService(), days: 30)
+        let result = try await HealthSnapshotBuilder.makeSnapshot(service: MockHealthService(), days: 30, referenceDate: Date(timeIntervalSince1970: 1_700_019_600))
 
         XCTAssertEqual(result.snapshot.analysis.sampleCount, 1)
         XCTAssertEqual(result.snapshot.restingHeartRate, 55)
@@ -20,7 +20,8 @@ final class HealthSnapshotBuilderTests: XCTestCase {
     func testSecondaryMetricFailureKeepsHRVSnapshotAndMarksMetricUnavailable() async throws {
         let result = try await HealthSnapshotBuilder.makeSnapshot(
             service: MockHealthService(failingMetrics: ["restingHeartRate", "sleepNights"]),
-            days: 30
+            days: 30,
+            referenceDate: Date(timeIntervalSince1970: 1_700_019_600)
         )
 
         XCTAssertEqual(result.snapshot.analysis.sampleCount, 1)
@@ -29,12 +30,13 @@ final class HealthSnapshotBuilderTests: XCTestCase {
         XCTAssertEqual(result.snapshot.respiratoryRate, 13.5)
         XCTAssertTrue(result.unavailableMetrics.contains(.restingHeartRate))
         XCTAssertTrue(result.unavailableMetrics.contains(.sleepNights))
+        XCTAssertTrue(result.unavailableMetrics.contains(.sleepHours))
         XCTAssertFalse(result.unavailableMetrics.contains(.respiratoryRate))
     }
 
     func testHRVFailureIsFatalBecauseSnapshotWouldBeMeaningless() async {
         do {
-            _ = try await HealthSnapshotBuilder.makeSnapshot(service: MockHealthService(throwsHRV: true), days: 30)
+            _ = try await HealthSnapshotBuilder.makeSnapshot(service: MockHealthService(throwsHRV: true), days: 30, referenceDate: Date(timeIntervalSince1970: 1_700_019_600))
             XCTFail("HRV取得失敗時はスナップショットを返さない必要があります")
         } catch {
             XCTAssertEqual(error as? MockHealthServiceError, .failed)
@@ -68,10 +70,6 @@ private actor MockHealthService: HealthDataServicing {
 
     func latestRespiratoryRate() async throws -> Double? {
         try value(for: "respiratoryRate", returning: 13.5)
-    }
-
-    func sleepHoursLastNight() async throws -> Double? {
-        try value(for: "sleepHours", returning: 7.25)
     }
 
     func mindfulMinutes(days: Int) async throws -> Double? {

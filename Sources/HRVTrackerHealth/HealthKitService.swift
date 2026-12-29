@@ -14,7 +14,6 @@ public protocol HealthDataServicing: Sendable {
     func fetchHRVSamples(days: Int) async throws -> [HRVSample]
     func latestRestingHeartRate() async throws -> Double?
     func latestRespiratoryRate() async throws -> Double?
-    func sleepHoursLastNight() async throws -> Double?
     func mindfulMinutes(days: Int) async throws -> Double?
     func fetchRestingHeartRateSeries(days: Int) async throws -> [MetricPoint]
     func fetchSleepNights(days: Int) async throws -> [SleepNight]
@@ -94,25 +93,6 @@ public actor HealthKitService: HealthDataServicing {
 
     public func latestRespiratoryRate() async throws -> Double? {
         try await latestQuantity(identifier: .respiratoryRate, unit: HKUnit.count().unitDivided(by: .minute()))
-    }
-
-    public func sleepHoursLastNight() async throws -> Double? {
-        guard let type = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) else {
-            throw HealthServiceError.missingCategoryType
-        }
-        let calendar = Calendar.current
-        let now = Date()
-        guard let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: now),
-              let start = calendar.date(byAdding: .hour, value: -18, to: noon) else { return nil }
-        let end = min(now, noon)
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
-        let samples = try await querySamples(type: type, predicate: predicate, sort: nil, limit: HKObjectQueryNoLimit)
-        let intervals = samples.compactMap { sample -> (start: Date, end: Date)? in
-            guard let category = sample as? HKCategorySample, isAsleep(category.value) else { return nil }
-            return (start: category.startDate, end: category.endDate)
-        }
-        let seconds = Statistics.mergedDuration(intervals)
-        return seconds > 0 ? seconds / 3600 : nil
     }
 
     public func mindfulMinutes(days: Int) async throws -> Double? {
@@ -241,7 +221,6 @@ public actor HealthKitService: HealthDataServicing {
     public func fetchHRVSamples(days: Int) async throws -> [HRVSample] { [] }
     public func latestRestingHeartRate() async throws -> Double? { nil }
     public func latestRespiratoryRate() async throws -> Double? { nil }
-    public func sleepHoursLastNight() async throws -> Double? { nil }
     public func mindfulMinutes(days: Int) async throws -> Double? { nil }
     public func fetchRestingHeartRateSeries(days: Int) async throws -> [MetricPoint] { [] }
     public func fetchSleepNights(days: Int) async throws -> [SleepNight] { [] }
