@@ -29,12 +29,9 @@ enum BackgroundRefreshManager {
                 let fetchResult = try await HealthSnapshotBuilder.makeSnapshot(service: service)
                 let snapshot = fetchResult.snapshot
                 let existing = SnapshotStore().load()
-                let finalSnapshot: HRVSnapshot
-                if !snapshot.analysis.hasData, let existing, existing.analysis.hasData {
-                    finalSnapshot = snapshot.preservingHRVAndFillingMissingMetrics(from: existing, unavailableMetrics: fetchResult.unavailableMetrics)
-                } else {
-                    finalSnapshot = snapshot
-                }
+                let finalSnapshot = existing.map {
+                    snapshot.fillingUnavailableMetrics(from: $0, unavailableMetrics: fetchResult.unavailableMetrics)
+                } ?? snapshot
                 SnapshotStore().save(finalSnapshot)
                 await MainActor.run {
                     WidgetCenter.shared.reloadAllTimelines()

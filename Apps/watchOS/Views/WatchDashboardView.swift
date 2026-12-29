@@ -28,14 +28,16 @@ struct WatchDashboardView: View {
                     }
                     .frame(height: 128)
                 }
-                VStack(spacing: 5) {
-                    Text(HRVFormatting.milliseconds(model.snapshot.analysis.latestMilliseconds))
-                        .font(.system(.title2, design: .rounded, weight: .bold))
-                        .foregroundStyle(HRVTheme.mint)
-                    Text("最新HRV・28日差 \(HRVFormatting.percent(model.snapshot.analysis.deltaPercent))")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+                if model.snapshot.analysis.hasData {
+                    VStack(spacing: 5) {
+                        Text(HRVFormatting.milliseconds(model.snapshot.analysis.latestMilliseconds))
+                            .font(.system(.title2, design: .rounded, weight: .bold))
+                            .foregroundStyle(HRVTheme.mint)
+                        Text("最新HRV・28日差 \(HRVFormatting.percent(model.snapshot.analysis.deltaPercent))")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
                 }
                 if model.snapshot.analysis.hasData {
                     Text(latestMeasurementIsStale ? "HRV記録が古い可能性" : "更新 \(HRVFormatting.compactDate(model.snapshot.generatedAt))")

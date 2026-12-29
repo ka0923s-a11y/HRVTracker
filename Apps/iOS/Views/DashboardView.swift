@@ -66,6 +66,10 @@ struct DashboardView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                Text("回復スコアは0〜100の目安です。高いほど回復傾向ですが、体感を優先してください。")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .multilineTextAlignment(.center)
                 VStack(spacing: 8) {
                     HStack(spacing: 8) {
                         Label(model.snapshot.analysis.trend.displayName, systemImage: trendIcon)
@@ -128,14 +132,14 @@ struct DashboardView: View {
             MetricCard(
                 title: "睡眠",
                 value: HRVFormatting.hours(model.snapshot.sleepHours),
-                detail: "昨夜の推定睡眠時間",
+                detail: model.snapshot.sleepHours == nil ? "昨夜の記録なし" : "昨夜の推定睡眠時間",
                 systemImage: "bed.double.fill",
                 tint: HRVTheme.violet
             )
             MetricCard(
                 title: "安静時心拍",
                 value: model.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " bpm" } ?? "—",
-                detail: "直近14日の最新値",
+                detail: model.snapshot.restingHeartRate == nil ? "直近14日の記録なし" : "直近14日の最新値",
                 systemImage: "heart.fill",
                 tint: HRVTheme.rose
             )
@@ -155,12 +159,12 @@ struct DashboardView: View {
                 Label("HRVトレンド", systemImage: "chart.line.uptrend.xyaxis")
                     .font(.headline)
                 Spacer()
-                Text("\(model.snapshot.daily.count)日分")
+                Text("直近\(dashboardTrendDaily.count)日")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             HRVTrendChart(
-                daily: AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 30),
+                daily: dashboardTrendDaily,
                 baseline: model.snapshot.analysis.baseline28,
                 height: 210
             )
@@ -244,6 +248,10 @@ struct DashboardView: View {
     }
 
     private var recoveryBand: RecoveryBand { model.snapshot.analysis.recoveryBand }
+
+    private var dashboardTrendDaily: [DailyHRV] {
+        AnalyticsEngine.windowedDaily(model.snapshot.daily, withinDays: 30)
+    }
 
     private var baselineDeltaSummary: String {
         guard let delta = model.snapshot.analysis.deltaPercent else { return "比較に必要な28日分が不足" }

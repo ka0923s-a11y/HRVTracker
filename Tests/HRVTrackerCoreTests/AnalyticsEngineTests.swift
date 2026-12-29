@@ -225,7 +225,7 @@ final class AnalyticsEngineTests: XCTestCase {
     }
 
 
-    func testAutomaticMergeRetainsMetricHistoryWhenRefreshSeriesAreEmpty() {
+    func testUnavailableMetricHistoryFallsBackToCachedValues() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
         let reference = Date(timeIntervalSince1970: 1_700_000_000)
@@ -247,70 +247,39 @@ final class AnalyticsEngineTests: XCTestCase {
             referenceDate: reference,
             calendar: calendar
         )
-        let emptyRefresh = AnalyticsEngine.makeSnapshot(
-            samples: [],
-            restingHeartRateSeries: [],
-            sleepNights: [],
+        let refreshWithoutMetricSeries = AnalyticsEngine.makeSnapshot(
+            samples: samples,
+            restingHeartRateSeries: nil,
+            sleepNights: nil,
             referenceDate: reference,
             calendar: calendar
         )
 
-        let merged = emptyRefresh.preservingHRVAndFillingMissingMetrics(from: cached, unavailableMetrics: [.restingHeartRateSeries, .sleepNights])
+        let merged = refreshWithoutMetricSeries.fillingUnavailableMetrics(
+            from: cached,
+            unavailableMetrics: [.restingHeartRateSeries, .sleepNights]
+        )
 
         XCTAssertEqual(merged.analysis.sampleCount, cached.analysis.sampleCount)
         XCTAssertEqual(merged.analysis.sleepCorrelation, cached.analysis.sleepCorrelation)
         XCTAssertEqual(merged.analysis.restingHeartRateCorrelation, cached.analysis.restingHeartRateCorrelation)
         XCTAssertEqual(merged.sleepNights?.count, cached.sleepNights?.count)
+        XCTAssertEqual(merged.restingHeartRateSeries?.count, cached.restingHeartRateSeries?.count)
     }
 
 
-    func testAutomaticMergeClearsMetricsWhenRefreshSucceedsEmpty() {
+    func testSuccessfulEmptyRefreshClearsCachedHRVAndMetrics() {
         let cached = SampleData.snapshot
         let emptyRefresh = AnalyticsEngine.makeSnapshot(samples: [], restingHeartRateSeries: [], sleepNights: [])
 
-        let merged = emptyRefresh.preservingHRVAndFillingMissingMetrics(from: cached)
+        let merged = emptyRefresh.fillingUnavailableMetrics(from: cached, unavailableMetrics: [])
 
-        XCTAssertEqual(merged.analysis.sampleCount, cached.analysis.sampleCount)
+        XCTAssertEqual(merged.analysis.sampleCount, 0)
         XCTAssertNil(merged.sleepHours)
         XCTAssertTrue(merged.sleepNights?.isEmpty ?? false)
         XCTAssertTrue(merged.restingHeartRateSeries?.isEmpty ?? false)
         XCTAssertNil(merged.analysis.sleepCorrelation)
         XCTAssertNil(merged.analysis.restingHeartRateCorrelation)
-    }
-
-    func testAutomaticMergeRecomputesCorrelationsFromRefreshedMetricHistory() {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-        let reference = Date(timeIntervalSince1970: 1_700_000_000)
-        let startDay = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -10, to: reference)!)
-        var samples: [HRVSample] = []
-        var originalSleepNights: [SleepNight] = []
-        var refreshedSleepNights: [SleepNight] = []
-        for index in 0..<10 {
-            let day = calendar.date(byAdding: .day, value: index, to: startDay)!
-            let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day)!
-            samples.append(HRVSample(date: noon, milliseconds: 40 + Double(index) * 2))
-            originalSleepNights.append(SleepNight(start: day, end: noon, hours: 5.5 + Double(index) * 0.25))
-            refreshedSleepNights.append(SleepNight(start: day, end: noon, hours: 8.0 - Double(index) * 0.25))
-        }
-        let cached = AnalyticsEngine.makeSnapshot(
-            samples: samples,
-            sleepNights: originalSleepNights,
-            referenceDate: reference,
-            calendar: calendar
-        )
-        let metricOnlyRefresh = AnalyticsEngine.makeSnapshot(
-            samples: [],
-            sleepNights: refreshedSleepNights,
-            referenceDate: reference,
-            calendar: calendar
-        )
-
-        let merged = metricOnlyRefresh.preservingHRVAndFillingMissingMetrics(from: cached)
-
-        XCTAssertEqual(merged.analysis.sampleCount, cached.analysis.sampleCount)
-        XCTAssertNotEqual(merged.analysis.sleepCorrelation, cached.analysis.sleepCorrelation)
-        XCTAssertLessThan(merged.analysis.sleepCorrelation ?? 1, -0.9)
     }
 
 

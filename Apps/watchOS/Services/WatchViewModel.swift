@@ -33,20 +33,14 @@ final class WatchViewModel: ObservableObject {
         }
     }
 
-    func refresh(preservingNonEmptySnapshotOnEmptyResult: Bool = false) async {
+    func refresh() async {
         guard !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
         do {
             let fetchResult = try await HealthSnapshotBuilder.makeSnapshot(service: service)
             let refreshed = fetchResult.snapshot
-            let finalSnapshot: HRVSnapshot
-            if preservingNonEmptySnapshotOnEmptyResult && !refreshed.analysis.hasData && snapshot.analysis.hasData {
-                finalSnapshot = refreshed.preservingHRVAndFillingMissingMetrics(from: snapshot, unavailableMetrics: fetchResult.unavailableMetrics)
-            } else {
-                finalSnapshot = refreshed
-            }
-            apply(finalSnapshot)
+            apply(refreshed.fillingUnavailableMetrics(from: snapshot, unavailableMetrics: fetchResult.unavailableMetrics))
         } catch {
             errorMessage = "HRVデータを読み込めませんでした。Apple Watchの記録後にもう一度お試しください。"
         }

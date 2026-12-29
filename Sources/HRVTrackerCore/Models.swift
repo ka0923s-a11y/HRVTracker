@@ -296,10 +296,8 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
 
 public extension HRVSnapshot {
 
-    func preservingHRVAndFillingMissingMetrics(from cached: HRVSnapshot, unavailableMetrics: Set<SnapshotMetricKind> = []) -> HRVSnapshot {
+    func fillingUnavailableMetrics(from cached: HRVSnapshot, unavailableMetrics: Set<SnapshotMetricKind>) -> HRVSnapshot {
         var merged = self
-        merged.analysis = cached.analysis
-        merged.daily = cached.daily
         if unavailableMetrics.contains(.restingHeartRate) {
             merged.restingHeartRate = cached.restingHeartRate
         }
@@ -322,17 +320,18 @@ public extension HRVSnapshot {
             merged.sleepNights = cached.sleepNights
         }
         if let sleepNights = merged.sleepNights {
-            merged.analysis.sleepCorrelation = AnalyticsEngine.sleepCorrelation(daily: cached.daily, sleepNights: sleepNights)
+            merged.analysis.sleepCorrelation = AnalyticsEngine.sleepCorrelation(daily: merged.daily, sleepNights: sleepNights)
         } else {
             merged.analysis.sleepCorrelation = nil
         }
         if let restingHeartRateSeries = merged.restingHeartRateSeries {
-            merged.analysis.restingHeartRateCorrelation = AnalyticsEngine.restingHeartRateCorrelation(daily: cached.daily, series: restingHeartRateSeries)
+            merged.analysis.restingHeartRateCorrelation = AnalyticsEngine.restingHeartRateCorrelation(daily: merged.daily, series: restingHeartRateSeries)
         } else {
             merged.analysis.restingHeartRateCorrelation = nil
         }
         merged.insights = AnalyticsEngine.insights(for: merged.analysis, sleepHours: merged.sleepHours, restingHeartRate: merged.restingHeartRate)
         return merged
     }
+
 }
 

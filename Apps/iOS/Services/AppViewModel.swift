@@ -64,10 +64,10 @@ final class AppViewModel: ObservableObject {
         guard !usesDemoData, UserDefaults.standard.bool(forKey: healthKitConnectionKey), !isRefreshing else { return }
         loadCachedSnapshot()
         guard Date().timeIntervalSince(snapshot.generatedAt) >= maximumAge else { return }
-        await refresh(preservingNonEmptySnapshotOnEmptyResult: true)
+        await refresh()
     }
 
-    func refresh(preservingNonEmptySnapshotOnEmptyResult: Bool = false, applyEmptyResultInDemo: Bool = false) async {
+    func refresh(applyEmptyResultInDemo: Bool = false) async {
         guard !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
@@ -76,10 +76,8 @@ final class AppViewModel: ObservableObject {
         do {
             let fetchResult = try await HealthSnapshotBuilder.makeSnapshot(service: service)
             let refreshed = fetchResult.snapshot
-            let preservedSnapshot: HRVSnapshot? = wasUsingDemoData ? snapshotStore.load() : snapshot
-            let shouldUseCachedHRV = !refreshed.analysis.hasData && preservedSnapshot?.analysis.hasData == true &&
-                (preservingNonEmptySnapshotOnEmptyResult || (wasUsingDemoData && applyEmptyResultInDemo))
-            let finalSnapshot = shouldUseCachedHRV ? refreshed.preservingHRVAndFillingMissingMetrics(from: preservedSnapshot ?? snapshot, unavailableMetrics: fetchResult.unavailableMetrics) : refreshed
+            let cachedSnapshot: HRVSnapshot? = wasUsingDemoData ? snapshotStore.load() : snapshot
+            let finalSnapshot = refreshed.fillingUnavailableMetrics(from: cachedSnapshot ?? refreshed, unavailableMetrics: fetchResult.unavailableMetrics)
             let shouldKeepDemoData = wasUsingDemoData && !refreshed.analysis.hasData && !applyEmptyResultInDemo
             if !shouldKeepDemoData {
                 apply(finalSnapshot)
