@@ -24,6 +24,7 @@ struct TrendsView: View {
                     weeklyAverageCard
                     heatmapCard
                     statisticsCard
+                    dailyDetailCard
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 28)
@@ -113,6 +114,33 @@ struct TrendsView: View {
         .premiumCard()
     }
 
+    private var dailyDetailCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("日別の詳細", systemImage: "list.bullet.rectangle")
+                .font(.headline)
+            if recentDaily.isEmpty {
+                ContentUnavailableView(
+                    "日別データなし",
+                    systemImage: "list.bullet.rectangle",
+                    description: Text("HRVが記録されると日ごとの値と測定回数を表示します")
+                )
+                .frame(minHeight: 120)
+            } else {
+                ForEach(recentDaily) { day in
+                    DailyRecordRow(day: day)
+                }
+                Text("午前4〜10時の記録がある日は「午前優先」、ない日は「全日平均」を表示します。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .premiumCard()
+    }
+
+    private var recentDaily: [DailyHRV] {
+        Array(filteredDaily.suffix(10).reversed())
+    }
+
     private var statisticsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("期間サマリー", systemImage: "list.number")
@@ -174,13 +202,23 @@ private struct HRVHeatmap: View {
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
                             .fill(color(for: cell.value))
                             .frame(width: 15, height: 15)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(accessibilityLabel(for: cell))
+                            .accessibilityHidden(true)
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .center)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("10週間のHRVヒートマップ")
+        .accessibilityValue(heatmapAccessibilityValue)
+    }
+
+    private var heatmapAccessibilityValue: String {
+        let values = daily.map(\.preferredMean)
+        guard !values.isEmpty, let mean = Statistics.mean(values), let latest = daily.last?.preferredMean else {
+            return "記録なし"
+        }
+        return "\(values.count)日分、平均\(mean.formatted(.number.precision(.fractionLength(0))))ミリ秒、最新\(latest.formatted(.number.precision(.fractionLength(0))))ミリ秒"
     }
 
     private func makeColumns() -> [[Cell]] {
@@ -210,12 +248,42 @@ private struct HRVHeatmap: View {
         return HRVTheme.mint.opacity(0.24 + normalized * 0.76)
     }
 
-    private func accessibilityLabel(for cell: Cell) -> String {
-        let date = cell.date.formatted(date: .abbreviated, time: .omitted)
-        if let value = cell.value {
-            return "\(date)、HRV \(value.formatted(.number.precision(.fractionLength(0))))ミリ秒"
+}
+
+private struct DailyRecordRow: View {
+    let day: DailyHRV
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(day.date.formatted(date: .abbreviated, time: .omitted))
+                    .font(.subheadline.weight(.semibold))
+                Text("\(day.sampleCount)件・\(measurementBasis)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(HRVFormatting.milliseconds(day.preferredMean))
+                    .font(.subheadline.monospacedDigit().weight(.bold))
+                    .foregroundStyle(HRVTheme.mint)
+                Text(rangeText)
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
         }
-        return "\(date)、記録なし"
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var measurementBasis: String {
+        day.morningMean == nil ? "全日平均" : "午前優先"
+    }
+
+    private var rangeText: String {
+        let minimum = day.minimum.formatted(.number.precision(.fractionLength(0)))
+        let maximum = day.maximum.formatted(.number.precision(.fractionLength(0)))
+        return day.minimum == day.maximum ? "範囲 \(minimum) ms" : "範囲 \(minimum)〜\(maximum) ms"
     }
 }
 
