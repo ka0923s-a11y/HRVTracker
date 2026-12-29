@@ -85,6 +85,15 @@ public enum HRVExport {
         let measurement = AnalyticsEngine.measurementConsistency(daily: snapshot.daily, withinDays: 14, endingAt: snapshot.generatedAt)
         let latestMeasurementMode = snapshot.daily.last.map { $0.morningMean == nil ? "全日平均" : "午前4〜10時優先" } ?? "—"
         let measurementCoverage = measurement.morningCoverage.map { HRVFormatting.percent($0 * 100, signed: false) } ?? "—"
+        let aggregationTimeZone = snapshot.aggregationTimeZoneIdentifier.flatMap(TimeZone.init(identifier:)) ?? .current
+        var measurementCalendar = Calendar.current
+        measurementCalendar.timeZone = aggregationTimeZone
+        let measurementTimeDistribution = AnalyticsEngine.measurementTimeDistribution(samples: snapshot.samples ?? [], calendar: measurementCalendar)
+        let measurementTimeDistributionText = measurementTimeDistribution.isEmpty
+            ? "- 個別測定がないため集計できません"
+            : measurementTimeDistribution.map { bucket in
+                "- \(bucket.title)（\(bucket.rangeDescription)）: \(bucket.sampleCount)件・" + HRVFormatting.percent(bucket.ratio * 100, signed: false) + "・平均 " + HRVFormatting.milliseconds(bucket.mean)
+            }.joined(separator: "\n")
         let weekly = AnalyticsEngine.weeklyComparison(daily: snapshot.daily, endingAt: snapshot.generatedAt)
         let rhythm = AnalyticsEngine.weekdayWeekendComparison(daily: snapshot.daily, endingAt: snapshot.generatedAt)
         let baselineMaturity = AnalyticsEngine.baselineMaturity(daily: snapshot.daily, endingAt: snapshot.generatedAt)
@@ -112,7 +121,7 @@ public enum HRVExport {
 
         ## エクスポート情報
         - 生成日時（UTC）: \(isoFormatter.string(from: snapshot.generatedAt))
-        - タイムゾーン: \(snapshot.aggregationTimeZoneIdentifier ?? TimeZone.current.identifier)
+        - タイムゾーン: \(aggregationTimeZone.identifier)
         - 集計期間: \(firstRecordDate.map { HRVFormatting.dayDate($0) } ?? "—") 〜 \(lastRecordDate.map { HRVFormatting.dayDate($0) } ?? "—")
         - CSVの空欄: 午前帯の記録がない日の `morning_mean_ms` は空欄です
         - 測定CSV: 個別HRVの正確な記録時刻と提供元を含みます
@@ -170,6 +179,9 @@ public enum HRVExport {
         - 最新値の比較方法: \(latestMeasurementMode)
         - 記録密度: \(measurement.averageSamplesPerRecordedDay.map { $0.formatted(.number.precision(.fractionLength(1))) + " 件/記録日" } ?? "—")
         - 午前優先と全日平均の混在: \(measurement.mixedMeasurementModes ? "あり" : "なし")
+
+        ## 測定時間帯の傾向
+        \(measurementTimeDistributionText)
 
         ## 睡眠履歴
         - 直近7夜平均: \(HRVFormatting.hours(recentSleepAverage))

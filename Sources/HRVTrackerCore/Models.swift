@@ -135,6 +135,28 @@ public struct MeasurementConsistency: Codable, Hashable, Sendable {
     }
 }
 
+public struct MeasurementTimeBucket: Codable, Hashable, Identifiable, Sendable {
+    public var title: String
+    public var rangeDescription: String
+    public var startHour: Int
+    public var endHour: Int
+    public var sampleCount: Int
+    public var ratio: Double
+    public var mean: Double?
+
+    public init(title: String, rangeDescription: String, startHour: Int, endHour: Int, sampleCount: Int, ratio: Double, mean: Double?) {
+        self.title = title
+        self.rangeDescription = rangeDescription
+        self.startHour = startHour
+        self.endHour = endHour
+        self.sampleCount = sampleCount
+        self.ratio = ratio
+        self.mean = mean
+    }
+
+    public var id: String { title }
+}
+
 public enum TrendDirection: String, Codable, Sendable {
     case rising
     case stable

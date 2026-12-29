@@ -698,6 +698,23 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertFalse(insights.contains { $0.title == "就寝時刻がばらついています" })
     }
 
+    func testMeasurementTimeDistributionUsesComparisonHoursAndIgnoresInvalidSamples() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        let day = calendar.date(from: DateComponents(year: 2024, month: 3, day: 2))!
+        let samples = [(3, 40.0), (4, 50.0), (10, 60.0), (11, 70.0), (17, 80.0), (18, 90.0), (23, 100.0)].map { hour, value in
+            HRVSample(date: calendar.date(byAdding: .hour, value: hour, to: day)!, milliseconds: value)
+        } + [HRVSample(date: day, milliseconds: -1)]
+
+        let distribution = AnalyticsEngine.measurementTimeDistribution(samples: samples, calendar: calendar)
+
+        XCTAssertEqual(distribution.map(\.sampleCount), [1, 2, 2, 2])
+        XCTAssertEqual(distribution.map(\.title), ["深夜", "午前帯", "日中", "夜"])
+        XCTAssertEqual(distribution[1].mean, 55)
+        XCTAssertEqual(distribution[1].ratio, 2.0 / 7.0, accuracy: 0.0001)
+        XCTAssertTrue(AnalyticsEngine.measurementTimeDistribution(samples: [HRVSample(date: day, milliseconds: 0)], calendar: calendar).isEmpty)
+    }
+
     func testMeasurementConsistencyDetectsMixedMorningAndAllDayComparisons() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -1325,6 +1342,14 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(csv.contains("'=HYPERLINK(\"\"https://example.invalid\"\")"))
         XCTAssertTrue(csv.contains("'  +cmd"))
         XCTAssertFalse(csv.contains(",=HYPERLINK"))
+    }
+
+    func testMarkdownReportIncludesMeasurementTimeDistribution() {
+        let report = HRVExport.analysisMarkdown(snapshot: SampleData.snapshot, isDemoData: true)
+
+        XCTAssertTrue(report.contains("## 測定時間帯の傾向"))
+        XCTAssertTrue(report.contains("午前帯（4〜10時）"))
+        XCTAssertTrue(report.contains("夜（18〜23時）"))
     }
 
     func testMarkdownReportUsesDateOnlyAggregationRangeAndClearInsufficientPoints() {

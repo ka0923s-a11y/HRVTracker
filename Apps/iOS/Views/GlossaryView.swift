@@ -104,6 +104,12 @@ struct GlossaryView: View {
                 icon: "clock.fill",
                 tint: HRVTheme.mint
             )
+            GlossaryTermRow(
+                title: "測定時間帯の傾向",
+                detail: "個別測定が深夜・午前帯・日中・夜のどこに集まっているかを示します。時間帯ごとの平均差は体内時計の影響を受けるため、回復の良し悪しではなく測定条件として読みます。",
+                icon: "clock.arrow.circlepath",
+                tint: HRVTheme.cyan
+            )
         }
     }
 

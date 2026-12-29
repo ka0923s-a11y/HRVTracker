@@ -27,6 +27,9 @@ struct AnalyticsView: View {
                     if analysis.hasData {
                         scoreBreakdownSection
                         measurementConsistencySection
+                        if !measurementTimeDistribution.isEmpty {
+                            measurementTimingSection
+                        }
                         if !latestMeasurements.isEmpty {
                             measurementTimelineSection
                         }
@@ -63,6 +66,12 @@ struct AnalyticsView: View {
 
     private var aggregationTimeZone: TimeZone {
         model.snapshot.aggregationTimeZoneIdentifier.flatMap(TimeZone.init(identifier:)) ?? .current
+    }
+
+    private var measurementTimeDistribution: [MeasurementTimeBucket] {
+        var calendar = Calendar.current
+        calendar.timeZone = aggregationTimeZone
+        return AnalyticsEngine.measurementTimeDistribution(samples: model.snapshot.samples ?? [], calendar: calendar)
     }
 
     private var baselineMaturity: BaselineMaturity {
@@ -189,6 +198,26 @@ struct AnalyticsView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .premiumCard(accent: HRVTheme.amber)
+    }
+
+    private var measurementTimingSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("測定時間帯の傾向", systemImage: "clock.fill")
+                .font(.headline)
+                .foregroundStyle(HRVTheme.cyan)
+            Text("取得期間内の個別測定を時間帯別に集計しています。午前帯は日ごとの比較で優先される時間帯です。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(measurementTimeDistribution) { bucket in
+                MeasurementTimeBucketRow(bucket: bucket)
+            }
+            Text("HRVは睡眠や体内時計の影響で時間帯ごとに変わります。夜と午前の平均差だけで回復の良し悪しを判断しないでください。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .premiumCard(accent: HRVTheme.cyan)
     }
 
     private var measurementTimelineSection: some View {
@@ -549,6 +578,71 @@ struct AnalyticsView: View {
     }
 }
 
+
+private struct MeasurementTimeBucketRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let bucket: MeasurementTimeBucket
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if dynamicTypeSize >= .xLarge {
+                verticalTextLayout
+            } else {
+                horizontalTextLayout
+            }
+            ProgressView(value: bucket.ratio)
+                .tint(tint)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var horizontalTextLayout: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            titleGroup
+            Spacer(minLength: 6)
+            Text("\(bucket.sampleCount)件")
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .foregroundStyle(tint)
+            Text(HRVFormatting.percent(bucket.ratio * 100, signed: false))
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+            Text("平均 " + HRVFormatting.milliseconds(bucket.mean))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+    }
+
+    private var verticalTextLayout: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            titleGroup
+            Text("\(bucket.sampleCount)件・" + HRVFormatting.percent(bucket.ratio * 100, signed: false) + "・平均 " + HRVFormatting.milliseconds(bucket.mean))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var titleGroup: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(bucket.title)
+                .font(.caption.weight(.bold))
+            Text(bucket.rangeDescription)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var tint: Color {
+        switch bucket.title {
+        case "深夜": return HRVTheme.cyan
+        case "午前帯": return HRVTheme.amber
+        case "日中": return HRVTheme.mint
+        default: return HRVTheme.violet
+        }
+    }
+}
 
 private struct MeasurementSampleRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize

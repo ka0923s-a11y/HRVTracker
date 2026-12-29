@@ -288,6 +288,32 @@ public enum AnalyticsEngine {
         return Statistics.mean(baselineNights.suffix(count).map(\.hours))
     }
 
+    public static func measurementTimeDistribution(samples: [HRVSample], calendar: Calendar = .current) -> [MeasurementTimeBucket] {
+        let validSamples = samples.filter { $0.milliseconds.isFinite && $0.milliseconds > 0 }
+        guard !validSamples.isEmpty else { return [] }
+        let definitions = [
+            (title: "深夜", rangeDescription: "0〜3時", startHour: 0, endHour: 3),
+            (title: "午前帯", rangeDescription: "4〜10時", startHour: 4, endHour: 10),
+            (title: "日中", rangeDescription: "11〜17時", startHour: 11, endHour: 17),
+            (title: "夜", rangeDescription: "18〜23時", startHour: 18, endHour: 23)
+        ]
+        return definitions.map { definition in
+            let values = validSamples.filter { sample in
+                let hour = calendar.component(.hour, from: sample.date)
+                return (definition.startHour...definition.endHour).contains(hour)
+            }.map(\.milliseconds)
+            return MeasurementTimeBucket(
+                title: definition.title,
+                rangeDescription: definition.rangeDescription,
+                startHour: definition.startHour,
+                endHour: definition.endHour,
+                sampleCount: values.count,
+                ratio: Double(values.count) / Double(validSamples.count),
+                mean: Statistics.mean(values)
+            )
+        }
+    }
+
     public static func measurementConsistency(daily: [DailyHRV], withinDays days: Int = 14, endingAt referenceDate: Date = Date(), calendar: Calendar = .current) -> MeasurementConsistency {
         let window = windowedDaily(daily, withinDays: days, endingAt: referenceDate, calendar: calendar)
         let morningCount = window.filter { $0.morningMean != nil }.count
