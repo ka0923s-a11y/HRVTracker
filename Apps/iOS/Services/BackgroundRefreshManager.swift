@@ -50,7 +50,7 @@ enum BackgroundRefreshManager {
                 let finalSnapshot = existing.map {
                     snapshot.fillingUnavailableMetrics(from: $0, unavailableMetrics: fetchResult.unavailableMetrics)
                 } ?? snapshot
-                let shouldReloadWidgets = existing.map { !finalSnapshot.hasSameDisplayContent(as: $0) } ?? true
+                let shouldReloadWidgets = existing.map { !finalSnapshot.hasSameWidgetContent(as: $0) } ?? true
                 SnapshotStore().save(finalSnapshot)
                 await NotificationManager.refreshMorningInsight(snapshot: finalSnapshot, isDemoData: false)
                 if shouldReloadWidgets {

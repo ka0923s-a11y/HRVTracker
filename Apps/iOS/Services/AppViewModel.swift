@@ -101,7 +101,7 @@ final class AppViewModel: ObservableObject {
             UserDefaults.standard.set(isDemoData, forKey: demoModeKey)
         }
         guard !isDemoData else { return }
-        let shouldReloadWidgets = !refreshed.hasSameDisplayContent(as: previousSnapshot)
+        let shouldReloadWidgets = !refreshed.hasSameWidgetContent(as: previousSnapshot)
         snapshotStore.save(refreshed)
         if shouldReloadWidgets {
             WidgetCenter.shared.reloadAllTimelines()

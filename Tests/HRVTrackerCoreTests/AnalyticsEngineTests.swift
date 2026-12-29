@@ -878,6 +878,23 @@ final class AnalyticsEngineTests: XCTestCase {
 
 
 
+    func testWidgetContentComparisonIgnoresNonWidgetAuxiliaryDetails() {
+        let original = SampleData.snapshot
+        var regenerated = original
+        regenerated.generatedAt = original.generatedAt.addingTimeInterval(3_600)
+        regenerated.analysis.generatedAt = regenerated.generatedAt
+        regenerated.respiratoryRate = 15.2
+        regenerated.respiratoryRateRecordedAt = original.generatedAt
+        regenerated.mindfulMinutes = 20
+        regenerated.restingHeartRateSeries = []
+        regenerated.sleepNights = []
+
+        XCTAssertTrue(regenerated.hasSameWidgetContent(as: original))
+
+        regenerated.sleepHours = (original.sleepHours ?? 7) + 0.5
+        XCTAssertFalse(regenerated.hasSameWidgetContent(as: original))
+    }
+
     func testMergedSnapshotRestoresRespiratoryRateRecordDateWhenFetchFails() {
         let recordDate = Date(timeIntervalSince1970: 1_700_000_000)
         let cached = HRVSnapshot(

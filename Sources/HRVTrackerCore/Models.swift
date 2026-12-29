@@ -484,22 +484,39 @@ public extension HRVSnapshot {
         return merged
     }
 
-    public func isMetricUnavailable(_ kind: SnapshotMetricKind) -> Bool {
+    func isMetricUnavailable(_ kind: SnapshotMetricKind) -> Bool {
         unavailableMetrics?.contains(kind) ?? false
     }
 
-    public func hasSameDisplayContent(as other: HRVSnapshot) -> Bool {
-        var lhs = self
-        var rhs = other
-        let normalizationDate = Date(timeIntervalSince1970: 0)
+    func hasSameDisplayContent(as other: HRVSnapshot) -> Bool {
         let normalizationID = UUID()
-        lhs.generatedAt = normalizationDate
-        rhs.generatedAt = normalizationDate
-        lhs.analysis.generatedAt = normalizationDate
-        rhs.analysis.generatedAt = normalizationDate
-        for index in lhs.insights.indices { lhs.insights[index].id = normalizationID }
-        for index in rhs.insights.indices { rhs.insights[index].id = normalizationID }
+        return normalizedForDisplayComparison(normalizingInsightIDsTo: normalizationID) == other.normalizedForDisplayComparison(normalizingInsightIDsTo: normalizationID)
+    }
+
+    func hasSameWidgetContent(as other: HRVSnapshot) -> Bool {
+        let normalizationID = UUID()
+        var lhs = normalizedForDisplayComparison(normalizingInsightIDsTo: normalizationID)
+        var rhs = other.normalizedForDisplayComparison(normalizingInsightIDsTo: normalizationID)
+        lhs.respiratoryRate = nil
+        rhs.respiratoryRate = nil
+        lhs.respiratoryRateRecordedAt = nil
+        rhs.respiratoryRateRecordedAt = nil
+        lhs.mindfulMinutes = nil
+        rhs.mindfulMinutes = nil
+        lhs.restingHeartRateSeries = nil
+        rhs.restingHeartRateSeries = nil
+        lhs.sleepNights = nil
+        rhs.sleepNights = nil
         return lhs == rhs
+    }
+
+    private func normalizedForDisplayComparison(normalizingInsightIDsTo normalizationID: UUID) -> HRVSnapshot {
+        var copy = self
+        let normalizationDate = Date(timeIntervalSince1970: 0)
+        copy.generatedAt = normalizationDate
+        copy.analysis.generatedAt = normalizationDate
+        for index in copy.insights.indices { copy.insights[index].id = normalizationID }
+        return copy
     }
 
 }
