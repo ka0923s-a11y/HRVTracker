@@ -37,6 +37,11 @@ public struct SnapshotStore: Sendable {
         if let snapshotURL {
             do {
                 try data.write(to: snapshotURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                #if canImport(Darwin)
+                var resourceValues = URLResourceValues()
+                resourceValues.isExcludedFromBackup = true
+                try? snapshotURL.setResourceValues(resourceValues)
+                #endif
                 defaults.removeObject(forKey: legacyDefaultsKey)
             } catch {
                 defaults.set(data, forKey: legacyDefaultsKey)

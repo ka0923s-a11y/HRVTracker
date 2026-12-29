@@ -178,6 +178,7 @@ struct SettingsView: View {
             PrivacyFeatureRow(text: "解析はデバイス上で完結", systemImage: "lock.shield.fill", tint: HRVTheme.mint)
             PrivacyFeatureRow(text: "外部サーバーへ健康データを送信しない設計", systemImage: "network.slash", tint: HRVTheme.cyan)
             PrivacyFeatureRow(text: "アプリ切替画面では数値を隠す", systemImage: "eye.slash.fill", tint: HRVTheme.violet)
+            PrivacyFeatureRow(text: "再生成できる解析キャッシュはバックアップ対象外", systemImage: "externaldrive.badge.xmark", tint: HRVTheme.cyan)
             PrivacyFeatureRow(text: "通知の数値表示は標準オフ", systemImage: "bell.badge", tint: HRVTheme.amber)
             PrivacyFeatureRow(text: "共有時だけCSV/レポートを作成", systemImage: "doc.plaintext", tint: HRVTheme.rose)
             Text("データが外に見える主な場所は、自分で有効にした通知・追加したウィジェット/コンプリケーション・共有したCSV/レポートです。共有ファイルには健康関連の集計値が含まれるため、共有先での保管に注意してください。")
