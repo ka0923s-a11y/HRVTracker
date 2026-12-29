@@ -43,7 +43,7 @@ struct RecoveryComplicationView: View {
     var body: some View {
         switch family {
         case .accessoryCircular:
-            Gauge(value: entry.snapshot.analysis.recoveryScore, in: 0...100) {
+            Gauge(value: entry.snapshot.analysis.hasData ? entry.snapshot.analysis.recoveryScore : 0, in: 0...100) {
                 Image(systemName: entry.latestMeasurementIsStale ? "exclamationmark" : "heart.fill")
             } currentValueLabel: {
                 Text(recoveryText)
@@ -51,7 +51,7 @@ struct RecoveryComplicationView: View {
             }
             .gaugeStyle(.accessoryCircular)
             .accessibilityLabel("回復スコア")
-            .accessibilityValue("\(recoveryText)点\(entry.latestMeasurementIsStale ? "、記録が古い可能性" : "")")
+            .accessibilityValue(entry.snapshot.analysis.hasData ? "\(recoveryText)点\(entry.latestMeasurementIsStale ? "、記録が古い可能性" : "")" : "記録なし")
         case .accessoryRectangular:
             HStack(spacing: 8) {
                 PremiumIconBadge(systemImage: "waveform.path.ecg", tint: HRVTheme.mint, size: 28)
