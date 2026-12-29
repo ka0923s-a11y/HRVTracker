@@ -355,14 +355,16 @@ struct DashboardView: View {
     }
 
     private var trainingGuidance: (title: String, detail: String) {
+        let base: (title: String, detail: String)
         switch recoveryBand {
         case .prime, .ready:
-            return ("通常〜高めの負荷も可能", "回復傾向が見られます。ただし体感が悪い日は無理をしないでください。")
+            base = ("通常〜高めの負荷も可能", "回復傾向が見られます。ただし体感が悪い日は無理をしないでください。")
         case .balanced:
-            return ("中強度までが目安", "きつさを感じたら強度を下げ、運動後の疲労感を確認しましょう。")
+            base = ("中強度までが目安", "きつさを感じたら強度を下げ、運動後の疲労感を確認しましょう。")
         case .strained, .recover:
-            return ("高強度は避ける", "散歩や軽いストレッチ中心にし、翌日の数値で回復を確認します。")
+            base = ("高強度は避ける", "散歩や軽いストレッチ中心にし、翌日の数値で回復を確認します。")
         }
+        return (base.title, base.detail + workoutContext)
     }
 
     private var sleepGuidance: (title: String, detail: String) {
@@ -390,12 +392,41 @@ struct DashboardView: View {
     }
 
     private var stressGuidance: (title: String, detail: String) {
+        let base: (title: String, detail: String)
         switch recoveryBand {
         case .prime, .ready:
-            return ("短い休息を維持", "1〜3分の呼吸や散歩を挟むと自律神経の負荷を下げやすくなります。")
+            base = ("短い休息を維持", "1〜3分の呼吸や散歩を挟むと自律神経の負荷を下げやすくなります。")
         case .balanced, .strained, .recover:
-            return ("呼吸と水分を意識", "ゆっくりした呼吸、水分補給、短い休憩を優先してください。")
+            base = ("呼吸と水分を意識", "ゆっくりした呼吸、水分補給、短い休憩を優先してください。")
         }
+        return (base.title, base.detail + mindfulnessContext)
+    }
+
+    private var workoutContext: String {
+        if model.snapshot.isMetricUnavailable(.workoutMinutes) {
+            return model.snapshot.workoutMinutes7 == nil ? "" : "直近7日の運動時間は前回値です。"
+        }
+        guard let minutes = model.snapshot.workoutMinutes7 else { return "" }
+        if minutes < 30 {
+            return "直近7日の運動は少なめです。回復が良い日も急に負荷を上げず、短時間から戻しましょう。"
+        }
+        if minutes >= 300 {
+            return "直近7日の運動時間は多めです。数値が良くても疲労感があれば量を調整してください。"
+        }
+        return "直近7日の運動時間は\(minutes.formatted(.number.precision(.fractionLength(0))))分です。"
+    }
+
+    private var mindfulnessContext: String {
+        if model.snapshot.isMetricUnavailable(.mindfulMinutes) {
+            return model.snapshot.mindfulMinutes == nil ? "" : "マインドフルネス時間は前回値です。"
+        }
+        guard let minutes = model.snapshot.mindfulMinutes else {
+            return "Apple Watchの呼吸セッションを記録すると、7日間の実績をここに反映できます。"
+        }
+        if minutes < 10 {
+            return "直近7日のマインドフルネスは\(minutes.formatted(.number.precision(.fractionLength(0))))分です。まず1〜3分から始められます。"
+        }
+        return "直近7日のマインドフルネスは\(minutes.formatted(.number.precision(.fractionLength(0))))分です。無理のない範囲で継続しましょう。"
     }
 
     private var latestMeasurementText: String {
