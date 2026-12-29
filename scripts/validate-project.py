@@ -237,6 +237,13 @@ for swift_file in (ROOT / "Apps/iOS").rglob("*.swift"):
         if "ExportService.markdownReportFile" in line and "includeMetrics:" in line:
             fail(f"{swift_file.relative_to(ROOT)}:{line_number} passes includeMetrics to markdownReportFile")
 
+# Notification permission should stay minimal: the app does not set or clear icon badges,
+# so it must not ask users for badge authorization.
+notification_manager_path = ROOT / "Apps/iOS/Services/NotificationManager.swift"
+notification_manager = notification_manager_path.read_text() if notification_manager_path.exists() else ""
+if ".badge" in notification_manager:
+    fail("NotificationManager requests unused badge authorization")
+
 # Demo data is an in-app preview and must never be written to the real HealthKit cache,
 # widget snapshot store, or recurring notification pipeline.
 app_view_model_path = ROOT / "Apps/iOS/Services/AppViewModel.swift"
