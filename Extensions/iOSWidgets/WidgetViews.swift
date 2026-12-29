@@ -156,8 +156,11 @@ struct BaselineWidgetView: View {
                 Button(intent: RefreshHRVIntent()) {
                     Image(systemName: "arrow.clockwise")
                         .font(.caption.weight(.bold))
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("HRVを更新")
                 .foregroundStyle(HRVTheme.cyan)
             }
             HStack(alignment: .bottom, spacing: 12) {
@@ -268,8 +271,11 @@ struct WellnessWidgetView: View {
                 Button(intent: RefreshHRVIntent()) {
                     Image(systemName: "arrow.clockwise")
                         .font(.caption.weight(.bold))
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("HRVを更新")
                 .foregroundStyle(HRVTheme.cyan)
             }
             HStack(spacing: 10) {
