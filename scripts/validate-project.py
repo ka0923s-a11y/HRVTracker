@@ -128,6 +128,15 @@ for path in [
     collected = privacy.get("NSPrivacyCollectedDataTypes", [])
     if not any(item.get("NSPrivacyCollectedDataType") == "NSPrivacyCollectedDataTypeHealth" for item in collected):
         fail(f"{path} does not declare Health data usage")
+    accessed_types = privacy.get("NSPrivacyAccessedAPITypes", [])
+    user_defaults_entry = next(
+        (item for item in accessed_types if item.get("NSPrivacyAccessedAPIType") == "NSPrivacyAccessedAPICategoryUserDefaults"),
+        None
+    )
+    if user_defaults_entry is None:
+        fail(f"{path} does not declare UserDefaults required-reason API usage")
+    elif not user_defaults_entry.get("NSPrivacyAccessedAPITypeReasons"):
+        fail(f"{path} does not declare UserDefaults required reasons")
 
 for path in [
     "Apps/iOS/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
