@@ -31,6 +31,13 @@ struct InsightsView: View {
             EducationRow(title: "高いほど常に良いわけではない", detail: "急激な上昇は回復だけでなく疲労後の反応や測定条件の差でも起こります。継続的な傾向を見ましょう。")
             EducationRow(title: "測定条件をそろえる", detail: "睡眠中や起床直後など同じ条件で記録された値ほど比較精度が高まります。")
             EducationRow(title: "症状を優先する", detail: "数値が良くても強い疲労や痛み、めまい等がある場合は活動を控え、必要に応じて医療機関へ相談してください。")
+            NavigationLink {
+                GlossaryView()
+            } label: {
+                Label("用語集と安全な読み方", systemImage: "book.closed.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(HRVTheme.mint)
+            }
         }
         .premiumCard()
     }

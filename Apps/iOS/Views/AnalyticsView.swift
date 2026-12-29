@@ -133,7 +133,7 @@ struct AnalyticsView: View {
 
     private var measurementConsistencySection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("測定条件のそろい方", systemImage: "clock.badge.checkmark.fill")
+            Label("測定条件のそろい方", systemImage: "clock.fill")
                 .font(.headline)
             MeasurementContextRow(
                 title: "午前帯で比較できる日",
@@ -150,7 +150,7 @@ struct AnalyticsView: View {
             MeasurementContextRow(
                 title: "記録密度",
                 value: measurementDensityText,
-                icon: "dot.scope",
+                icon: "circle.grid.cross.fill",
                 tint: HRVTheme.cyan
             )
             Label(measurementConditionNote, systemImage: measurementConditionIcon)
@@ -291,6 +291,16 @@ struct AnalyticsView: View {
             Text("このアプリは医療機器ではなく、疾病の診断・治療・予防を目的としません。")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(HRVTheme.amber)
+            NavigationLink {
+                GlossaryView()
+            } label: {
+                Label("用語集と安全な読み方を開く", systemImage: "book.closed.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(HRVTheme.mint.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .buttonStyle(.plain)
         }
         .premiumCard()
     }
