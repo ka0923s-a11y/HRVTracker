@@ -34,7 +34,13 @@ public struct MetricCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .compactCard()
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(accessibilityValue)
+    }
+    private var accessibilityValue: String {
+        let spokenValue = value.replacingOccurrences(of: " ms", with: "ミリ秒")
+        return detail.isEmpty ? spokenValue : spokenValue + "、" + detail
     }
 }
 
