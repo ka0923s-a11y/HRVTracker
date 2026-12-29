@@ -267,7 +267,7 @@ struct WellnessWidgetView: View {
             }
             HStack(spacing: 10) {
                 WellnessMetric(icon: "bed.double.fill", title: "睡眠", value: HRVFormatting.hours(entry.snapshot.sleepHours), tint: HRVTheme.violet)
-                WellnessMetric(icon: "heart.fill", title: "安静時心拍", value: entry.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " bpm" } ?? "—", tint: HRVTheme.rose)
+                WellnessMetric(icon: "heart.fill", title: "安静時心拍", value: entry.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " 拍/分" } ?? "—", tint: HRVTheme.rose)
             }
             HStack(spacing: 10) {
                 WellnessMetric(icon: "figure.run", title: "運動/7日", value: entry.snapshot.workoutMinutes7.map { $0.formatted(.number.precision(.fractionLength(0))) + "分" } ?? "—", tint: HRVTheme.cyan)

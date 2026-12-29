@@ -425,7 +425,7 @@ public enum AnalyticsEngine {
             }
             let isElevated = elevation.map { value in value >= 3 } ?? (restingHeartRate >= 70)
             if isElevated && analysis.recoveryScore < 50 && delta <= -5 {
-                let comparison = elevation.map { "（14日平均比 " + ($0 >= 0 ? "+" : "") + $0.formatted(.number.precision(.fractionLength(0...1))) + " bpm）" } ?? ""
+                let comparison = elevation.map { "（14日平均比 " + ($0 >= 0 ? "+" : "") + $0.formatted(.number.precision(.fractionLength(0...1))) + " 拍/分）" } ?? ""
                 insights.append(Insight(
                     title: "安静時心拍も高め",
                     message: "HRV低下と安静時心拍の高さ\(comparison)が重なっています。無理のない活動量に調整しましょう。",

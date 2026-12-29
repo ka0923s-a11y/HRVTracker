@@ -189,7 +189,7 @@ struct DashboardView: View {
             )
             MetricCard(
                 title: "安静時心拍",
-                value: model.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " bpm" } ?? "—",
+                value: model.snapshot.restingHeartRate.map { $0.formatted(.number.precision(.fractionLength(0))) + " 拍/分" } ?? "—",
                 detail: restingHeartRateMetricDetail,
                 systemImage: "heart.fill",
                 tint: HRVTheme.rose
@@ -350,7 +350,7 @@ struct DashboardView: View {
         }
         let delta = restingHeartRate - baseline
         let sign = delta >= 0 ? "+" : ""
-        return "14日平均比 " + sign + delta.formatted(.number.precision(.fractionLength(0...1))) + " bpm"
+        return "14日平均比 " + sign + delta.formatted(.number.precision(.fractionLength(0...1))) + " 拍/分"
     }
 
     private var baselineRecordCount: Int {
