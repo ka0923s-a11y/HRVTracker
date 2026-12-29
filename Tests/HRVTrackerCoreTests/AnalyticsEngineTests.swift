@@ -763,6 +763,7 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(report.contains("午前帯で比較できる日: 1/2日"))
         XCTAssertTrue(report.contains("午前優先と全日平均の混在: あり"))
         XCTAssertTrue(report.contains("相関係数は因果関係を示しません"))
+        XCTAssertTrue(report.contains("タイムゾーンに基づきます"))
     }
 
 

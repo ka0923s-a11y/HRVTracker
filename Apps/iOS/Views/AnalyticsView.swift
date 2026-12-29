@@ -374,6 +374,7 @@ struct AnalyticsView: View {
                     MethodologyRow(title: "ベースライン", detail: "今日を含まない完了した日の午前帯優先HRVから、7/28/90日の平均を計算します。")
                     MethodologyRow(title: "データ不足時", detail: "不足している要素は加点も減点もしません。内訳では「不足」と表示し、信頼性スコアで記録不足を確認できます。")
                     MethodologyRow(title: "履歴の範囲", detail: "傾きは直近14日、分布表示は直近30日、変動性と一貫性は保存された履歴全体を使います。")
+                    MethodologyRow(title: "タイムゾーン", detail: "日付と午前4〜10時の判定は現在のデバイスのタイムゾーンで行います。旅行後は過去データの時間帯分類が変わって見えることがあります。")
                 }
                 .padding(.top, 8)
             }
