@@ -206,6 +206,43 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(insights.first?.title, "いつもより負荷が高めです")
     }
 
+    func testHighWorkoutLoadWithLowRecoveryProducesCautionInsight() {
+        var analysis = HRVAnalysis(
+            generatedAt: Date(),
+            latestMilliseconds: 42,
+            baseline28: 60,
+            deltaPercent: -10,
+            trend: .falling,
+            recoveryScore: 42,
+            stressScore: 58,
+            sampleCount: 10,
+            dayCount: 10
+        )
+        analysis.dataQualityScore = 80
+
+        let insights = AnalyticsEngine.insights(for: analysis, workoutMinutes7: 320)
+
+        XCTAssertTrue(insights.contains { $0.title == "運動負荷と回復不足が重なっています" })
+    }
+
+    func testHighWorkoutLoadWithGoodRecoveryDoesNotProduceCautionInsight() {
+        let analysis = HRVAnalysis(
+            generatedAt: Date(),
+            latestMilliseconds: 58,
+            baseline28: 55,
+            deltaPercent: 4,
+            trend: .stable,
+            recoveryScore: 72,
+            stressScore: 28,
+            sampleCount: 10,
+            dayCount: 10
+        )
+
+        let insights = AnalyticsEngine.insights(for: analysis, workoutMinutes7: 320)
+
+        XCTAssertFalse(insights.contains { $0.title == "運動負荷と回復不足が重なっています" })
+    }
+
     func testMixedMeasurementModesProduceCautionInsight() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

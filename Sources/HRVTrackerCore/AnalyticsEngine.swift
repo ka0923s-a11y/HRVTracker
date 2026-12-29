@@ -346,7 +346,7 @@ public enum AnalyticsEngine {
         return daily.filter { $0.date >= start && $0.date < date }.map(\.preferredMean)
     }
 
-    public static func insights(for analysis: HRVAnalysis, sleepHours: Double? = nil, restingHeartRate: Double? = nil, daily: [DailyHRV] = [], restingHeartRateSeries: [MetricPoint]? = nil, sleepNights: [SleepNight]? = nil, referenceDate: Date = Date(), calendar: Calendar = .current) -> [Insight] {
+    public static func insights(for analysis: HRVAnalysis, sleepHours: Double? = nil, restingHeartRate: Double? = nil, daily: [DailyHRV] = [], restingHeartRateSeries: [MetricPoint]? = nil, sleepNights: [SleepNight]? = nil, workoutMinutes7: Double? = nil, referenceDate: Date = Date(), calendar: Calendar = .current) -> [Insight] {
         var insights: [Insight] = []
 
         if let delta = analysis.deltaPercent {
@@ -496,6 +496,15 @@ public enum AnalyticsEngine {
             ))
         }
 
+        if let workoutMinutes7, workoutMinutes7.isFinite, workoutMinutes7 >= 300, analysis.recoveryScore < 50 {
+            insights.append(Insight(
+                title: "運動負荷と回復不足が重なっています",
+                message: "直近7日の運動時間は\(workoutMinutes7.formatted(.number.precision(.fractionLength(0))))分で、回復スコアは低めです。今日は高強度を控え、睡眠と軽い活動を優先してください。この重なりだけで因果は断定できません。",
+                severity: .attention,
+                systemImage: "figure.run"
+            ))
+        }
+
         if let sleepCorrelation = analysis.sleepCorrelation, abs(sleepCorrelation) >= 0.35 {
             if sleepCorrelation > 0 {
                 insights.append(Insight(
@@ -593,7 +602,7 @@ public enum AnalyticsEngine {
             restingHeartRateSeries: restingHeartRateSeries,
             sleepNights: sleepNights,
             aggregationTimeZoneIdentifier: calendar.timeZone.identifier,
-            insights: insights(for: analysis, sleepHours: sleepHours, restingHeartRate: restingHeartRate, daily: daily, restingHeartRateSeries: restingHeartRateSeries, sleepNights: sleepNights, referenceDate: referenceDate, calendar: calendar)
+            insights: insights(for: analysis, sleepHours: sleepHours, restingHeartRate: restingHeartRate, daily: daily, restingHeartRateSeries: restingHeartRateSeries, sleepNights: sleepNights, workoutMinutes7: workoutMinutes7, referenceDate: referenceDate, calendar: calendar)
         )
     }
 
