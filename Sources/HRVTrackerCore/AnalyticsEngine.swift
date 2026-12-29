@@ -323,7 +323,7 @@ public enum AnalyticsEngine {
             recordedDayCount: window.count,
             morningDayCount: morningCount,
             mixedMeasurementModes: modes.count > 1,
-            latestUsesMorningMeasurement: window.last.map { $0.morningMean != nil },
+            latestUsesMorningMeasurement: daily.max(by: { $0.date < $1.date }).map { $0.morningMean != nil },
             averageSamplesPerRecordedDay: window.isEmpty ? nil : Double(totalSamples) / Double(window.count)
         )
     }

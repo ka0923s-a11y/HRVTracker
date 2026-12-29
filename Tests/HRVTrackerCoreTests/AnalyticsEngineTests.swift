@@ -736,6 +736,19 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(consistency.morningCoverage ?? 0, 0.5, accuracy: 0.001)
     }
 
+    func testMeasurementConsistencyStillExplainsLatestModeWhenRecentWindowIsEmpty() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let oldDate = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -20, to: reference)!)
+        let daily = [DailyHRV(date: oldDate, mean: 51, minimum: 47, maximum: 55, sampleCount: 2)]
+
+        let consistency = AnalyticsEngine.measurementConsistency(daily: daily, withinDays: 14, endingAt: reference, calendar: calendar)
+
+        XCTAssertEqual(consistency.recordedDayCount, 0)
+        XCTAssertEqual(consistency.latestUsesMorningMeasurement, false)
+    }
+
     func testScoreBreakdownExplainsRecoveryScore() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!

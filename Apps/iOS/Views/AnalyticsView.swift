@@ -281,7 +281,10 @@ struct AnalyticsView: View {
 
     private var measurementConditionNote: String {
         if measurementConsistency.recordedDayCount == 0 {
-            return "直近14日の記録がないため、測定条件がそろっているかを判定できません。記録が増えると自動で判定します。"
+            if model.snapshot.daily.isEmpty {
+                return "直近14日の記録がないため、測定条件がそろっているかを判定できません。記録が増えると自動で判定します。"
+            }
+            return "直近14日の記録がないため、最近の測定条件がそろっているかは判定できません。最新値の比較方法は保存済みの記録から表示しています。"
         }
         if measurementConsistency.recordedDayCount == 1 {
             return "直近14日の記録が1日だけのため、日ごとの比較条件はまだ判定できません。数日分そろうまで短期的な差は参考程度にしてください。"
