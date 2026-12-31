@@ -118,8 +118,12 @@ final class AppViewModel: ObservableObject {
                 && snapshotAtRefreshStart.healthExportImportedAt != nil
                 && snapshotAtRefreshStart.analysis.hasData
                 && !refreshed.analysis.hasData
-            if !shouldKeepDemoData && !shouldPreserveImportedSnapshot {
-                apply(finalSnapshot)
+            if !shouldKeepDemoData {
+                if shouldPreserveImportedSnapshot {
+                    apply(finalSnapshot.replacingHRVMeasurements(with: snapshotAtRefreshStart))
+                } else {
+                    apply(finalSnapshot)
+                }
             }
         } catch {
             presentError(title: "データを読み込めません", message: "HealthKitデータを読み込めませんでした。次を確認して再試行してください。1. Apple Watchを装着してHRVが記録されるまで待つ 2. ヘルスケアアプリの共有設定でHRVTrackerの読み取りを確認する 3. iPhoneとApple Watchを通信可能な状態にする")

@@ -1199,6 +1199,37 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertTrue(merged.insights.contains { $0.title == "安静時心拍も高め" })
     }
 
+    func testReplacingHRVMeasurementsKeepsLiveSecondaryMetrics() {
+        let importedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let refreshedAt = importedAt.addingTimeInterval(86_400)
+        let hrvDate = importedAt.addingTimeInterval(-3_600)
+        let oldNight = SleepNight(start: importedAt.addingTimeInterval(-28_800), end: importedAt.addingTimeInterval(-3_600), hours: 5)
+        let newNight = SleepNight(start: refreshedAt.addingTimeInterval(-28_800), end: refreshedAt.addingTimeInterval(-3_600), hours: 8)
+        var imported = AnalyticsEngine.makeSnapshot(
+            samples: [HRVSample(date: hrvDate, milliseconds: 61)],
+            sleepHours: 5,
+            sleepNights: [oldNight],
+            referenceDate: importedAt
+        )
+        imported.healthExportImportedAt = importedAt
+        let refreshed = AnalyticsEngine.makeSnapshot(
+            samples: [],
+            sleepHours: 8,
+            sleepNights: [newNight],
+            referenceDate: refreshedAt
+        )
+
+        let merged = refreshed.replacingHRVMeasurements(with: imported)
+
+        XCTAssertEqual(merged.analysis.sampleCount, imported.analysis.sampleCount)
+        XCTAssertEqual(merged.daily.count, imported.daily.count)
+        XCTAssertEqual(merged.samples?.map(\.milliseconds), [61])
+        XCTAssertEqual(merged.sleepHours, 8)
+        XCTAssertEqual(merged.sleepNights?.first?.hours, 8)
+        XCTAssertEqual(merged.healthExportImportedAt, importedAt)
+        XCTAssertEqual(merged.generatedAt, refreshedAt)
+    }
+
     func testSuccessfulEmptyRefreshClearsCachedHRVAndMetrics() {
         let cached = SampleData.snapshot
         let emptyRefresh = AnalyticsEngine.makeSnapshot(samples: [], restingHeartRateSeries: [], sleepNights: [])

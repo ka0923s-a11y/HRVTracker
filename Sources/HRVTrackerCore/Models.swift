@@ -515,27 +515,44 @@ public extension HRVSnapshot {
         if unavailableMetrics.contains(.sleepNights) {
             merged.sleepNights = cached.sleepNights
         }
-        if let sleepNights = merged.sleepNights {
-            merged.analysis.sleepCorrelation = AnalyticsEngine.sleepCorrelation(daily: merged.daily, sleepNights: sleepNights)
+        merged.refreshMetricDerivedContent()
+        return merged
+    }
+
+    /// Replaces the live HRV measurement payload while keeping this snapshot's secondary metrics.
+    /// Used when an XML import remains the only readable HRV source but HealthKit can still update sleep and other metrics.
+    func replacingHRVMeasurements(with measurementSource: HRVSnapshot) -> HRVSnapshot {
+        var merged = self
+        merged.analysis = measurementSource.analysis
+        merged.daily = measurementSource.daily
+        merged.samples = measurementSource.samples
+        merged.healthExportImportedAt = measurementSource.healthExportImportedAt
+        merged.aggregationTimeZoneIdentifier = measurementSource.aggregationTimeZoneIdentifier
+        merged.refreshMetricDerivedContent()
+        return merged
+    }
+
+    private mutating func refreshMetricDerivedContent() {
+        if let sleepNights {
+            analysis.sleepCorrelation = AnalyticsEngine.sleepCorrelation(daily: daily, sleepNights: sleepNights)
         } else {
-            merged.analysis.sleepCorrelation = nil
+            analysis.sleepCorrelation = nil
         }
-        if let restingHeartRateSeries = merged.restingHeartRateSeries {
-            merged.analysis.restingHeartRateCorrelation = AnalyticsEngine.restingHeartRateCorrelation(daily: merged.daily, series: restingHeartRateSeries)
+        if let restingHeartRateSeries {
+            analysis.restingHeartRateCorrelation = AnalyticsEngine.restingHeartRateCorrelation(daily: daily, series: restingHeartRateSeries)
         } else {
-            merged.analysis.restingHeartRateCorrelation = nil
+            analysis.restingHeartRateCorrelation = nil
         }
-        merged.insights = AnalyticsEngine.insights(
-            for: merged.analysis,
-            sleepHours: merged.sleepHours,
-            restingHeartRate: merged.restingHeartRate,
-            daily: merged.daily,
-            restingHeartRateSeries: merged.restingHeartRateSeries,
-            sleepNights: merged.sleepNights,
-            workoutMinutes7: merged.workoutMinutes7,
+        insights = AnalyticsEngine.insights(
+            for: analysis,
+            sleepHours: sleepHours,
+            restingHeartRate: restingHeartRate,
+            daily: daily,
+            restingHeartRateSeries: restingHeartRateSeries,
+            sleepNights: sleepNights,
+            workoutMinutes7: workoutMinutes7,
             referenceDate: generatedAt
         )
-        return merged
     }
 
     func isMetricUnavailable(_ kind: SnapshotMetricKind) -> Bool {
