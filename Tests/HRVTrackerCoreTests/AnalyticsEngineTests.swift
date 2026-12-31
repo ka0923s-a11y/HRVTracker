@@ -156,6 +156,7 @@ final class AnalyticsEngineTests: XCTestCase {
         } + [MetricPoint(date: today, value: 56)]
         var analysis = HRVAnalysis(sampleCount: 4, dayCount: 4)
         analysis.latestMilliseconds = 40
+        analysis.latestDate = today
         analysis.deltaPercent = -10
         analysis.recoveryScore = 40
 
@@ -164,6 +165,25 @@ final class AnalyticsEngineTests: XCTestCase {
 
         XCTAssertNotNil(warning)
         XCTAssertTrue(warning?.message.contains("14日平均比") ?? false)
+    }
+
+    func testRestingHeartRateWarningIsSuppressedWhenMeasurementsAreFromDifferentDays() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        let series = (1...5).map { offset in
+            MetricPoint(date: calendar.date(byAdding: .day, value: -offset, to: today)!, value: 50)
+        } + [MetricPoint(date: today, value: 56)]
+        var analysis = HRVAnalysis(sampleCount: 4, dayCount: 4)
+        analysis.latestMilliseconds = 40
+        analysis.latestDate = reference.addingTimeInterval(-24 * 3_600)
+        analysis.deltaPercent = -10
+        analysis.recoveryScore = 40
+
+        let insights = AnalyticsEngine.insights(for: analysis, restingHeartRate: 56, restingHeartRateSeries: series, referenceDate: reference, calendar: calendar)
+
+        XCTAssertFalse(insights.contains { $0.title == "安静時心拍も高め" })
     }
 
     func testInsightsArePrioritizedBySeverity() {
@@ -1183,6 +1203,7 @@ final class AnalyticsEngineTests: XCTestCase {
         } + [MetricPoint(date: today, value: 56)]
         var analysis = HRVAnalysis(sampleCount: 4, dayCount: 4)
         analysis.latestMilliseconds = 40
+        analysis.latestDate = today
         analysis.deltaPercent = -10
         analysis.recoveryScore = 40
         let day = DailyHRV(date: today, mean: 40, minimum: 38, maximum: 42, sampleCount: 2)
