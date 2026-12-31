@@ -1351,6 +1351,28 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(merged.restingHeartRateSeries?.count, 2)
     }
 
+    func testMergingImportedMeasurementsKeepsDistinctSourcesWithSameDisplayName() {
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let recordedAt = reference.addingTimeInterval(-3_600)
+        let live = AnalyticsEngine.makeSnapshot(
+            samples: [
+                HRVSample(date: recordedAt.addingTimeInterval(0.6), milliseconds: 61, sourceName: "Watch", sourceIdentifier: "source-a"),
+                HRVSample(date: recordedAt.addingTimeInterval(0.6), milliseconds: 61, sourceName: "Watch", sourceIdentifier: "source-b")
+            ],
+            referenceDate: reference
+        )
+        var imported = AnalyticsEngine.makeSnapshot(
+            samples: [HRVSample(date: recordedAt, milliseconds: 61, sourceName: "Watch")],
+            referenceDate: reference
+        )
+        imported.healthExportImportedAt = reference
+
+        let merged = live.mergingImportedMeasurements(with: imported, referenceDate: reference)
+
+        XCTAssertEqual(merged.samples?.count, 2)
+        XCTAssertEqual(Set(merged.samples?.compactMap(\.sourceIdentifier) ?? []), ["source-a", "source-b"])
+    }
+
     func testSuccessfulEmptyRefreshClearsCachedHRVAndMetrics() {
         let cached = SampleData.snapshot
         let emptyRefresh = AnalyticsEngine.makeSnapshot(samples: [], restingHeartRateSeries: [], sleepNights: [])

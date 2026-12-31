@@ -573,6 +573,7 @@ public extension HRVSnapshot {
             var duplicateIndex: Int?
             for index in windowStart..<accepted.count
             where accepted[index].sourceName == sample.sourceName
+                && (accepted[index].sourceIdentifier == nil || sample.sourceIdentifier == nil || accepted[index].sourceIdentifier == sample.sourceIdentifier)
                 && abs(accepted[index].milliseconds - sample.milliseconds) < 0.5 {
                 duplicateIndex = index
                 break
