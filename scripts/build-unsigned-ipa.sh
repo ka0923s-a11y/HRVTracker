@@ -3,7 +3,11 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
-./scripts/generate-project.sh
+pbxproj="HRVTracker.xcodeproj/project.pbxproj"
+# project.ymlが新しい場合だけ再生成し、Xcode上の署名設定を不用意に消さない。
+if [ ! -f "$pbxproj" ] || [ project.yml -nt "$pbxproj" ]; then
+  ./scripts/generate-project.sh
+fi
 
 rm -rf build/HRVTracker.xcarchive build/ipa build/HRVTracker-unsigned.ipa
 
