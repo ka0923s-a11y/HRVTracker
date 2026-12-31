@@ -32,7 +32,7 @@ public struct SnapshotStore: Sendable {
             return storageDirectory.appendingPathComponent(filename, isDirectory: false)
         }
         #if canImport(Darwin)
-        return FileManager.default.containerURL(forSecurityApplicationGroup: suiteName)?
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName)?
             .appendingPathComponent(filename, isDirectory: false)
         #else
         return nil
@@ -50,7 +50,8 @@ public struct SnapshotStore: Sendable {
                 #if canImport(Darwin)
                 var directoryResourceValues = URLResourceValues()
                 directoryResourceValues.isExcludedFromBackup = true
-                try? snapshotURL.deletingLastPathComponent().setResourceValues(directoryResourceValues)
+                var snapshotDirectory = snapshotURL.deletingLastPathComponent()
+                try? snapshotDirectory.setResourceValues(directoryResourceValues)
                 #endif
                 try writeProtected(data, to: snapshotURL)
                 if let displaySnapshotURL {
@@ -78,7 +79,8 @@ public struct SnapshotStore: Sendable {
         #if canImport(Darwin)
         var resourceValues = URLResourceValues()
         resourceValues.isExcludedFromBackup = true
-        try? url.setResourceValues(resourceValues)
+        var mutableURL = url
+        try? mutableURL.setResourceValues(resourceValues)
         #endif
     }
 
