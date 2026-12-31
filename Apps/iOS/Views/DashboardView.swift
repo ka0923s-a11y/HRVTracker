@@ -65,6 +65,13 @@ struct DashboardView: View {
                     subtitle: model.snapshot.analysis.recoveryBand.displayName,
                     size: 198
                 )
+                if model.snapshot.healthExportImportedAt != nil && !model.usesDemoData {
+                    PremiumStatusPill("書き出しXMLデータ", systemImage: "doc.fill", tint: HRVTheme.violet)
+                    Text("ヘルスケア書き出し由来の実データです。最新化するにはXMLを再取り込みしてください")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
                 if model.usesDemoData {
                     PremiumStatusPill("デモデータを表示中", systemImage: "eye.fill", tint: HRVTheme.amber)
                     Text("デモは画面確認用です。ウィジェットと通知は実データ専用で、共有CSV/レポートには「デモ」と明記されます")
@@ -163,6 +170,17 @@ struct DashboardView: View {
                     }
                     .buttonStyle(PremiumPrimaryButtonStyle(tint: HRVTheme.mint))
                     .disabled(model.isRefreshing)
+                    if model.authorizationState == .entitlementMissing {
+                        Text("現在の署名では直接HealthKitを利用できません。設定の書き出しデータ取り込みからexport.xmlを使えます。")
+                            .font(.caption)
+                            .foregroundStyle(HRVTheme.violet)
+                            .multilineTextAlignment(.center)
+                        Button("設定で書き出しXMLを使う") {
+                            HRVAppCommand.requestTab(HRVAppCommand.settingsTab)
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(HRVTheme.violet)
+                    }
                     Button("デモで画面構成を確認") {
                         model.useDemoData()
                     }
@@ -383,6 +401,11 @@ struct DashboardView: View {
             .max()
     }
 
+    private var latestSleepIsFromCurrentWakeDay: Bool {
+        guard let latestSleepRecordEnd else { return false }
+        return Calendar.current.isDate(latestSleepRecordEnd, inSameDayAs: Date())
+    }
+
     private func metricRecordSuffix(_ date: Date?) -> String {
         guard let date else { return "" }
         return "・最新 " + date.formatted(.dateTime.month().day().hour().minute())
@@ -425,6 +448,11 @@ struct DashboardView: View {
             return ("睡眠データは前回値", "直前の更新で取得できなかったため、昨夜の睡眠として断定せず記録の継続を優先してください。")
         }
         if let hours = model.snapshot.sleepHours {
+            guard latestSleepIsFromCurrentWakeDay else {
+                let latestText = latestSleepRecordEnd.map { HRVFormatting.compactDate($0) } ?? "不明"
+                let updateAction = model.snapshot.healthExportImportedAt == nil ? "HealthKitデータを更新" : "新しいexport.xmlを再取り込み"
+                return ("睡眠記録を更新", "最新の睡眠記録は\(latestText)です。古い睡眠時間を昨夜として扱わないため、\(updateAction)してから確認してください。")
+            }
             if hours < 6 {
                 return ("今夜は睡眠不足を回復", "昨夜の睡眠は短めです。予定を詰め込みすぎず、可能な範囲で早めに就寝しましょう。")
             }

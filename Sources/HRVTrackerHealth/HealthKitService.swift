@@ -9,6 +9,11 @@ public enum HealthServiceError: Error, Sendable {
     case invalidMindfulSessionTime
 }
 
+public func isMissingHealthKitEntitlementError(_ error: Error) -> Bool {
+    let nsError = error as NSError
+    return nsError.domain == "com.apple.healthkit" && nsError.localizedDescription.localizedCaseInsensitiveContains("healthkit entitlement")
+}
+
 public protocol HealthDataServicing: Sendable {
     func requestAuthorization() async throws -> Bool
     func fetchHRVSamples(days: Int) async throws -> [HRVSample]

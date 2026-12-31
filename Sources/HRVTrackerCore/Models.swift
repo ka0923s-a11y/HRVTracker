@@ -435,6 +435,8 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
     public var sleepNights: [SleepNight]?
     /// Metrics whose latest HealthKit fetch failed. Values shown for them may be cached fallback values.
     public var unavailableMetrics: [SnapshotMetricKind]?
+    /// Set when this snapshot was imported from an Apple Health export instead of read live through HealthKit.
+    public var healthExportImportedAt: Date?
     /// Time zone used when the HRV samples were grouped into calendar days.
     public var aggregationTimeZoneIdentifier: String?
     public var insights: [Insight]
@@ -453,6 +455,7 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
         restingHeartRateSeries: [MetricPoint]? = nil,
         sleepNights: [SleepNight]? = nil,
         unavailableMetrics: [SnapshotMetricKind]? = nil,
+        healthExportImportedAt: Date? = nil,
         aggregationTimeZoneIdentifier: String? = nil,
         insights: [Insight] = []
     ) {
@@ -469,6 +472,7 @@ public struct HRVSnapshot: Codable, Hashable, Sendable {
         self.restingHeartRateSeries = restingHeartRateSeries
         self.sleepNights = sleepNights
         self.unavailableMetrics = unavailableMetrics
+        self.healthExportImportedAt = healthExportImportedAt
         self.aggregationTimeZoneIdentifier = aggregationTimeZoneIdentifier
         self.insights = insights
     }
@@ -511,27 +515,138 @@ public extension HRVSnapshot {
         if unavailableMetrics.contains(.sleepNights) {
             merged.sleepNights = cached.sleepNights
         }
-        if let sleepNights = merged.sleepNights {
-            merged.analysis.sleepCorrelation = AnalyticsEngine.sleepCorrelation(daily: merged.daily, sleepNights: sleepNights)
-        } else {
-            merged.analysis.sleepCorrelation = nil
-        }
-        if let restingHeartRateSeries = merged.restingHeartRateSeries {
-            merged.analysis.restingHeartRateCorrelation = AnalyticsEngine.restingHeartRateCorrelation(daily: merged.daily, series: restingHeartRateSeries)
-        } else {
-            merged.analysis.restingHeartRateCorrelation = nil
-        }
-        merged.insights = AnalyticsEngine.insights(
-            for: merged.analysis,
-            sleepHours: merged.sleepHours,
-            restingHeartRate: merged.restingHeartRate,
-            daily: merged.daily,
-            restingHeartRateSeries: merged.restingHeartRateSeries,
-            sleepNights: merged.sleepNights,
-            workoutMinutes7: merged.workoutMinutes7,
-            referenceDate: generatedAt
-        )
+        merged.refreshMetricDerivedContent()
         return merged
+    }
+
+    /// Merges a Health export snapshot with this live snapshot as complementary views of the same HealthKit data.
+    /// Series-backed metrics are unioned and derived values are recalculated at the live refresh date.
+    func mergingImportedMeasurements(with importedSnapshot: HRVSnapshot, referenceDate: Date = Date(), calendar: Calendar = .current) -> HRVSnapshot {
+        let retentionCutoff = calendar.date(byAdding: .day, value: -182, to: referenceDate) ?? referenceDate.addingTimeInterval(-182 * 86_400)
+        let recentMetricCutoff = calendar.date(byAdding: .day, value: -14, to: referenceDate) ?? referenceDate.addingTimeInterval(-14 * 86_400)
+        let mergedSamples = mergedHRVSamples(live: samples ?? [], imported: importedSnapshot.samples ?? [])
+            .filter { $0.date >= retentionCutoff }
+            .sorted { $0.date < $1.date }
+        let mergedRestingSeries = mergedMetricPoints(live: restingHeartRateSeries ?? [], imported: importedSnapshot.restingHeartRateSeries ?? [])
+            .filter { $0.date >= retentionCutoff }
+            .sorted { $0.date < $1.date }
+        let mergedSleepNights = mergedSleepNights(live: sleepNights ?? [], imported: importedSnapshot.sleepNights ?? [], calendar: calendar)
+            .filter { $0.end >= retentionCutoff }
+            .sorted { $0.end < $1.end }
+        let resting = AnalyticsEngine.latestMetricValue(mergedRestingSeries.filter { $0.date >= recentMetricCutoff })
+        let respiratoryCandidates = [
+            (value: respiratoryRate, date: respiratoryRateRecordedAt),
+            (value: importedSnapshot.respiratoryRate, date: importedSnapshot.respiratoryRateRecordedAt)
+        ].compactMap { candidate -> (value: Double, date: Date)? in
+            guard let value = candidate.value, let date = candidate.date, value.isFinite, value > 0, date >= recentMetricCutoff else { return nil }
+            return (value: value, date: date)
+        }
+        let respiratory = respiratoryCandidates.max { $0.date < $1.date }
+        let sleepHours = AnalyticsEngine.latestSleepHours(sleepNights: mergedSleepNights, wakeDayContaining: referenceDate, calendar: calendar)
+        let importAge = importedSnapshot.healthExportImportedAt.map { referenceDate.timeIntervalSince($0) } ?? .infinity
+        let preserveRecentRollingMetrics = importAge >= 0 && importAge <= 86_400
+        var merged = AnalyticsEngine.makeSnapshot(
+            samples: mergedSamples,
+            restingHeartRate: resting,
+            respiratoryRate: respiratory?.value,
+            respiratoryRateRecordedAt: respiratory?.date,
+            sleepHours: sleepHours,
+            mindfulMinutes: mindfulMinutes ?? (preserveRecentRollingMetrics ? importedSnapshot.mindfulMinutes : nil),
+            workoutMinutes7: workoutMinutes7 ?? (preserveRecentRollingMetrics ? importedSnapshot.workoutMinutes7 : nil),
+            restingHeartRateSeries: mergedRestingSeries,
+            sleepNights: mergedSleepNights,
+            referenceDate: referenceDate,
+            calendar: calendar
+        )
+        merged.unavailableMetrics = unavailableMetrics
+        merged.healthExportImportedAt = importedSnapshot.healthExportImportedAt
+        return merged
+    }
+
+    private func mergedHRVSamples(live: [HRVSample], imported: [HRVSample]) -> [HRVSample] {
+        var accepted: [HRVSample] = []
+        var windowStart = 0
+        for sample in (live + imported).sorted(by: { $0.date < $1.date }) {
+            while windowStart < accepted.count && sample.date.timeIntervalSince(accepted[windowStart].date) > 1 {
+                windowStart += 1
+            }
+            var duplicateIndex: Int?
+            for index in windowStart..<accepted.count
+            where accepted[index].sourceName == sample.sourceName
+                && (accepted[index].sourceIdentifier == nil || sample.sourceIdentifier == nil || accepted[index].sourceIdentifier == sample.sourceIdentifier)
+                && abs(accepted[index].milliseconds - sample.milliseconds) < 0.5 {
+                duplicateIndex = index
+                break
+            }
+            if let duplicateIndex {
+                if accepted[duplicateIndex].sourceIdentifier == nil && sample.sourceIdentifier != nil {
+                    accepted[duplicateIndex].sourceIdentifier = sample.sourceIdentifier
+                }
+                continue
+            }
+            accepted.append(sample)
+        }
+        return accepted
+    }
+
+    private func mergedMetricPoints(live: [MetricPoint], imported: [MetricPoint]) -> [MetricPoint] {
+        var accepted: [MetricPoint] = []
+        var windowStart = 0
+        for point in (live + imported).sorted(by: { $0.date < $1.date }) {
+            while windowStart < accepted.count && point.date.timeIntervalSince(accepted[windowStart].date) > 1 {
+                windowStart += 1
+            }
+            var isDuplicate = false
+            for index in windowStart..<accepted.count where abs(accepted[index].value - point.value) < 0.01 {
+                isDuplicate = true
+                break
+            }
+            if isDuplicate { continue }
+            accepted.append(point)
+        }
+        return accepted
+    }
+
+    private func mergedSleepNights(live: [SleepNight], imported: [SleepNight], calendar: Calendar) -> [SleepNight] {
+        var nightsByWakeDay: [Date: SleepNight] = [:]
+        for night in live {
+            nightsByWakeDay[calendar.startOfDay(for: night.end)] = night
+        }
+        for night in imported {
+            let wakeDay = calendar.startOfDay(for: night.end)
+            if nightsByWakeDay[wakeDay] == nil {
+                nightsByWakeDay[wakeDay] = night
+            }
+        }
+        return Array(nightsByWakeDay.values)
+    }
+
+    private mutating func refreshMetricDerivedContent() {
+        var alignmentCalendar = Calendar.current
+        if let identifier = aggregationTimeZoneIdentifier, let timeZone = TimeZone(identifier: identifier) {
+            alignmentCalendar.timeZone = timeZone
+        }
+        if let sleepNights {
+            analysis.sleepCorrelation = AnalyticsEngine.sleepCorrelation(daily: daily, sleepNights: sleepNights, calendar: alignmentCalendar)
+        } else {
+            analysis.sleepCorrelation = nil
+        }
+        if let restingHeartRateSeries {
+            analysis.restingHeartRateCorrelation = AnalyticsEngine.restingHeartRateCorrelation(daily: daily, series: restingHeartRateSeries, calendar: alignmentCalendar)
+        } else {
+            analysis.restingHeartRateCorrelation = nil
+        }
+        insights = AnalyticsEngine.insights(
+            for: analysis,
+            sleepHours: sleepHours,
+            restingHeartRate: restingHeartRate,
+            daily: daily,
+            restingHeartRateSeries: restingHeartRateSeries,
+            sleepNights: sleepNights,
+            workoutMinutes7: workoutMinutes7,
+            referenceDate: generatedAt,
+            calendar: alignmentCalendar
+        )
     }
 
     func isMetricUnavailable(_ kind: SnapshotMetricKind) -> Bool {

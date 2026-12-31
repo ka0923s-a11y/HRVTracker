@@ -622,17 +622,26 @@ public enum AnalyticsEngine {
             }
         }
 
-        if let restingHeartRate, let latest = analysis.latestMilliseconds, let delta = analysis.deltaPercent, restingHeartRate > 0, latest > 0 {
+        if let restingHeartRate,
+           let latest = analysis.latestMilliseconds,
+           let delta = analysis.deltaPercent,
+           let latestHRVDate = analysis.latestDate,
+           restingHeartRate > 0,
+           latest > 0 {
+            let latestMetricDate = restingHeartRateSeries?.map(\.date).max()
             let elevation: Double?
             if let restingHeartRateSeries,
-               let latestMetricDate = restingHeartRateSeries.map(\.date).max(),
+               let latestMetricDate,
                let baseline = dailyMeanMetricBaseline(from: restingHeartRateSeries, endingAt: latestMetricDate, calendar: calendar) {
                 elevation = restingHeartRate - baseline
             } else {
                 elevation = nil
             }
             let isElevated = elevation.map { value in value >= 3 } ?? (restingHeartRate >= 70)
-            if isElevated && analysis.recoveryScore < 50 && delta <= -5 {
+            let measurementsShareDay = latestMetricDate.map { calendar.isDate($0, inSameDayAs: latestHRVDate) } ?? false
+            let hrvIsFresh = referenceDate.timeIntervalSince(latestHRVDate) <= HRVSnapshot.measurementStalenessInterval
+            let restingIsFresh = latestMetricDate.map { referenceDate.timeIntervalSince($0) <= HRVSnapshot.measurementStalenessInterval } ?? false
+            if isElevated && measurementsShareDay && hrvIsFresh && restingIsFresh && analysis.recoveryScore < 50 && delta <= -5 {
                 let comparison = elevation.map { "（14日平均比 " + ($0 >= 0 ? "+" : "") + $0.formatted(.number.precision(.fractionLength(0...1))) + " 拍/分）" } ?? ""
                 insights.append(Insight(
                     title: "安静時心拍も高め",

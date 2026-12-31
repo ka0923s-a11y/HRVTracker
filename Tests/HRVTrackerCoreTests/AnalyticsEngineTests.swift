@@ -156,6 +156,7 @@ final class AnalyticsEngineTests: XCTestCase {
         } + [MetricPoint(date: today, value: 56)]
         var analysis = HRVAnalysis(sampleCount: 4, dayCount: 4)
         analysis.latestMilliseconds = 40
+        analysis.latestDate = today
         analysis.deltaPercent = -10
         analysis.recoveryScore = 40
 
@@ -164,6 +165,25 @@ final class AnalyticsEngineTests: XCTestCase {
 
         XCTAssertNotNil(warning)
         XCTAssertTrue(warning?.message.contains("14日平均比") ?? false)
+    }
+
+    func testRestingHeartRateWarningIsSuppressedWhenMeasurementsAreFromDifferentDays() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let today = calendar.startOfDay(for: reference)
+        let series = (1...5).map { offset in
+            MetricPoint(date: calendar.date(byAdding: .day, value: -offset, to: today)!, value: 50)
+        } + [MetricPoint(date: today, value: 56)]
+        var analysis = HRVAnalysis(sampleCount: 4, dayCount: 4)
+        analysis.latestMilliseconds = 40
+        analysis.latestDate = reference.addingTimeInterval(-24 * 3_600)
+        analysis.deltaPercent = -10
+        analysis.recoveryScore = 40
+
+        let insights = AnalyticsEngine.insights(for: analysis, restingHeartRate: 56, restingHeartRateSeries: series, referenceDate: reference, calendar: calendar)
+
+        XCTAssertFalse(insights.contains { $0.title == "安静時心拍も高め" })
     }
 
     func testInsightsArePrioritizedBySeverity() {
@@ -1183,6 +1203,7 @@ final class AnalyticsEngineTests: XCTestCase {
         } + [MetricPoint(date: today, value: 56)]
         var analysis = HRVAnalysis(sampleCount: 4, dayCount: 4)
         analysis.latestMilliseconds = 40
+        analysis.latestDate = today
         analysis.deltaPercent = -10
         analysis.recoveryScore = 40
         let day = DailyHRV(date: today, mean: 40, minimum: 38, maximum: 42, sampleCount: 2)
@@ -1197,6 +1218,159 @@ final class AnalyticsEngineTests: XCTestCase {
         let merged = refreshed.fillingUnavailableMetrics(from: refreshed, unavailableMetrics: [])
 
         XCTAssertTrue(merged.insights.contains { $0.title == "安静時心拍も高め" })
+    }
+
+    func testMergingImportedMeasurementsKeepsLiveSecondaryMetrics() {
+        let importedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let refreshedAt = importedAt.addingTimeInterval(86_400)
+        let hrvDate = importedAt.addingTimeInterval(-3_600)
+        let oldNight = SleepNight(start: importedAt.addingTimeInterval(-28_800), end: importedAt.addingTimeInterval(-3_600), hours: 5)
+        let newNight = SleepNight(start: refreshedAt.addingTimeInterval(-28_800), end: refreshedAt.addingTimeInterval(-3_600), hours: 8)
+        var imported = AnalyticsEngine.makeSnapshot(
+            samples: [HRVSample(date: hrvDate, milliseconds: 61)],
+            sleepHours: 5,
+            sleepNights: [oldNight],
+            referenceDate: importedAt
+        )
+        imported.healthExportImportedAt = importedAt
+        let refreshed = AnalyticsEngine.makeSnapshot(
+            samples: [],
+            sleepHours: 8,
+            sleepNights: [newNight],
+            referenceDate: refreshedAt
+        )
+
+        let merged = refreshed.mergingImportedMeasurements(with: imported, referenceDate: refreshedAt)
+
+        XCTAssertEqual(merged.analysis.sampleCount, imported.analysis.sampleCount)
+        XCTAssertEqual(merged.daily.count, imported.daily.count)
+        XCTAssertEqual(merged.samples?.map(\.milliseconds), [61])
+        XCTAssertEqual(merged.sleepHours, 8)
+        XCTAssertEqual(merged.sleepNights?.map(\.hours), [5, 8])
+        XCTAssertEqual(merged.healthExportImportedAt, importedAt)
+        XCTAssertEqual(merged.generatedAt, refreshedAt)
+    }
+
+    func testMergingImportedMeasurementsPreservesImportedSeriesWhenLiveRefreshIsEmpty() {
+        let importedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let refreshedAt = importedAt.addingTimeInterval(3_600)
+        let night = SleepNight(start: importedAt.addingTimeInterval(-28_800), end: importedAt.addingTimeInterval(-1_800), hours: 7)
+        let resting = MetricPoint(date: importedAt.addingTimeInterval(-2_000), value: 55)
+        var imported = AnalyticsEngine.makeSnapshot(
+            samples: [HRVSample(date: importedAt.addingTimeInterval(-1_000), milliseconds: 61)],
+            restingHeartRate: 55,
+            sleepHours: 7,
+            restingHeartRateSeries: [resting],
+            sleepNights: [night],
+            referenceDate: importedAt
+        )
+        imported.healthExportImportedAt = importedAt
+        let refreshed = AnalyticsEngine.makeSnapshot(
+            samples: [],
+            restingHeartRateSeries: [],
+            sleepNights: [],
+            referenceDate: refreshedAt
+        )
+
+        let merged = refreshed.mergingImportedMeasurements(with: imported, referenceDate: refreshedAt)
+
+        XCTAssertEqual(merged.analysis.sampleCount, 1)
+        XCTAssertEqual(merged.restingHeartRateSeries?.count, 1)
+        XCTAssertEqual(merged.restingHeartRate, 55)
+        XCTAssertEqual(merged.sleepNights?.count, 1)
+        XCTAssertEqual(merged.healthExportImportedAt, importedAt)
+    }
+
+    func testMergingImportedSleepKeepsOneRecordPerWakeDay() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let wakeDay = calendar.startOfDay(for: reference)
+        let liveNight = SleepNight(start: wakeDay.addingTimeInterval(-28_800), end: wakeDay.addingTimeInterval(7 * 3_600), hours: 8)
+        let importedNight = SleepNight(start: wakeDay.addingTimeInterval(-28_800), end: wakeDay.addingTimeInterval(23_400), hours: 5)
+        let sample = HRVSample(date: reference.addingTimeInterval(-3_600), milliseconds: 61)
+        let live = AnalyticsEngine.makeSnapshot(samples: [], sleepNights: [liveNight], referenceDate: reference, calendar: calendar)
+        var imported = AnalyticsEngine.makeSnapshot(samples: [sample], sleepNights: [importedNight], referenceDate: reference, calendar: calendar)
+        imported.healthExportImportedAt = reference
+
+        let merged = live.mergingImportedMeasurements(with: imported, referenceDate: reference, calendar: calendar)
+
+        XCTAssertEqual(merged.sleepNights?.count, 1)
+        XCTAssertEqual(merged.sleepNights?.first?.hours, 8)
+    }
+
+    func testMergingImportedMeasurementsDeduplicatesFractionalSecondsAndHandlesHugeMetricValues() {
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let recordedAt = reference.addingTimeInterval(-3_600)
+        let liveSample = HRVSample(date: recordedAt.addingTimeInterval(0.6), milliseconds: 61, sourceName: "Apple Watch", sourceIdentifier: "healthkit-source")
+        let importedSample = HRVSample(date: recordedAt, milliseconds: 61, sourceName: "Apple Watch")
+        let liveMetric = MetricPoint(date: recordedAt.addingTimeInterval(0.6), value: Double.greatestFiniteMagnitude)
+        let importedMetric = MetricPoint(date: recordedAt, value: Double.greatestFiniteMagnitude)
+        let live = AnalyticsEngine.makeSnapshot(
+            samples: [liveSample],
+            restingHeartRateSeries: [liveMetric],
+            referenceDate: reference
+        )
+        var imported = AnalyticsEngine.makeSnapshot(
+            samples: [importedSample],
+            restingHeartRateSeries: [importedMetric],
+            referenceDate: reference
+        )
+        imported.healthExportImportedAt = reference
+
+        let merged = live.mergingImportedMeasurements(with: imported, referenceDate: reference)
+
+        XCTAssertEqual(merged.samples?.count, 1)
+        XCTAssertEqual(merged.samples?.first?.sourceIdentifier, "healthkit-source")
+        XCTAssertEqual(merged.restingHeartRateSeries?.count, 1)
+    }
+
+    func testMergingImportedMeasurementsDeduplicatesInterleavedMetricValuesAtSameTime() {
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let recordedAt = reference.addingTimeInterval(-3_600)
+        let live = AnalyticsEngine.makeSnapshot(
+            samples: [],
+            restingHeartRateSeries: [
+                MetricPoint(date: recordedAt, value: 60),
+                MetricPoint(date: recordedAt, value: 62)
+            ],
+            referenceDate: reference
+        )
+        var imported = AnalyticsEngine.makeSnapshot(
+            samples: [HRVSample(date: recordedAt, milliseconds: 61)],
+            restingHeartRateSeries: [
+                MetricPoint(date: recordedAt, value: 62),
+                MetricPoint(date: recordedAt, value: 60)
+            ],
+            referenceDate: reference
+        )
+        imported.healthExportImportedAt = reference
+
+        let merged = live.mergingImportedMeasurements(with: imported, referenceDate: reference)
+
+        XCTAssertEqual(merged.restingHeartRateSeries?.count, 2)
+    }
+
+    func testMergingImportedMeasurementsKeepsDistinctSourcesWithSameDisplayName() {
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let recordedAt = reference.addingTimeInterval(-3_600)
+        let live = AnalyticsEngine.makeSnapshot(
+            samples: [
+                HRVSample(date: recordedAt.addingTimeInterval(0.6), milliseconds: 61, sourceName: "Watch", sourceIdentifier: "source-a"),
+                HRVSample(date: recordedAt.addingTimeInterval(0.6), milliseconds: 61, sourceName: "Watch", sourceIdentifier: "source-b")
+            ],
+            referenceDate: reference
+        )
+        var imported = AnalyticsEngine.makeSnapshot(
+            samples: [HRVSample(date: recordedAt, milliseconds: 61, sourceName: "Watch")],
+            referenceDate: reference
+        )
+        imported.healthExportImportedAt = reference
+
+        let merged = live.mergingImportedMeasurements(with: imported, referenceDate: reference)
+
+        XCTAssertEqual(merged.samples?.count, 2)
+        XCTAssertEqual(Set(merged.samples?.compactMap(\.sourceIdentifier) ?? []), ["source-a", "source-b"])
     }
 
     func testSuccessfulEmptyRefreshClearsCachedHRVAndMetrics() {

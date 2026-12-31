@@ -270,6 +270,22 @@ for swift_file in (ROOT / "Apps/iOS").rglob("*.swift"):
         if "ExportService.markdownReportFile" in line and "includeMetrics:" in line:
             fail(f"{swift_file.relative_to(ROOT)}:{line_number} passes includeMetrics to markdownReportFile")
 
+# Health export import is the supported no-account fallback for sideloaded builds.
+# Keep the streaming parser, user-facing import path, and regression tests together.
+health_export_parser_path = ROOT / "Sources/HRVTrackerCore/HealthExportParser.swift"
+health_export_parser = health_export_parser_path.read_text() if health_export_parser_path.exists() else ""
+for required in ["HKQuantityTypeIdentifierHeartRateVariabilitySDNN", "HKCategoryTypeIdentifierSleepAnalysis", "HKCategoryTypeIdentifierMindfulSession", "XMLParserDelegate", "healthExportImportedAt"]:
+    if required not in health_export_parser:
+        fail(f"HealthExportParser missing {required}")
+settings_view_path = ROOT / "Apps/iOS/Views/SettingsView.swift"
+settings_view = settings_view_path.read_text() if settings_view_path.exists() else ""
+for required in ["fileImporter", "export.xmlを取り込む", "importHealthExport(from: url)"]:
+    if required not in settings_view:
+        fail(f"SettingsView missing health export import path: {required}")
+health_export_tests_path = ROOT / "Tests/HRVTrackerCoreTests/HealthExportParserTests.swift"
+if not health_export_tests_path.exists():
+    fail("missing HealthExportParser regression tests")
+
 # Notification permission should stay minimal: the app does not set or clear icon badges,
 # so it must not ask users for badge authorization.
 notification_manager_path = ROOT / "Apps/iOS/Services/NotificationManager.swift"
@@ -341,7 +357,7 @@ if not unsigned_ipa_script.exists():
     fail("missing scripts/build-unsigned-ipa.sh")
 else:
     script_text = unsigned_ipa_script.read_text()
-    for required in ["xcodebuild", "archive", "CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO", "Payload", "HRVTracker-unsigned.ipa"]:
+    for required in ["xcodebuild", "archive", "CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO", "Payload", "HRVTracker-unsigned.ipa", "--entitlements", "--sign -", "com.apple.developer.healthkit"]:
         if required not in script_text:
             fail(f"build-unsigned-ipa.sh missing {required}")
 for workflow_file in workflow_dir.glob("*.yml"):

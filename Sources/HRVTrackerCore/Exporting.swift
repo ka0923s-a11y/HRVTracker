@@ -137,6 +137,7 @@ public enum HRVExport {
 
         ## 概要
         - データモード: \(isDemoData ? "デモ" : "実測")
+        - データソース: \(snapshot.healthExportImportedAt == nil ? "HealthKit直接読み込み" : "ヘルスケア書き出しXML")
         - 回復スコア: \(recoveryText)
         - 最新HRV: \(HRVFormatting.milliseconds(analysis.latestMilliseconds))
         - 最新HRV記録: \(HRVFormatting.compactDate(analysis.latestDate))
