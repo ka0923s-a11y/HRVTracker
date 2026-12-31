@@ -113,7 +113,9 @@ make build
 make test    # validateを実行してからxcodebuildテスト
 ```
 
-GitHub Actionsには手動トリガー専用の`Build unsigned IPA`だけがあります。macOS runnerでプロジェクト生成・Release archive・未署名IPA化を行い、`HRVTracker-unsigned-ipa` artifactを14日間保存します。同じ処理はmacOS上で`./scripts/build-unsigned-ipa.sh`でも実行できます。このIPAは署名済み実機へそのままインストールできるものではなく、ビルド確認・配布準備用です。自動push/pull_request実行はありません。
+GitHub Actionsには手動トリガー専用の`Build unsigned IPA`だけがあります。macOS runnerでプロジェクト生成・Release archive・IPA化を行い、`HRVTracker-unsigned-ipa` artifactを14日間保存します。同じ処理はmacOS上で`./scripts/build-unsigned-ipa.sh`でも実行できます。自動push/pull_request実行はありません。
+
+このIPAはApple証明書では署名されていませんが、Sideloadlyなどの再署名ツールが引き継げるよう、HealthKitとApp Groupのentitlementsをad-hoc署名へ埋め込んでいます。古いIPAをインストール済みの場合は削除してから最新artifactを再署名・インストールしてください。再署名後もHealthKit許可画面が出ない場合は、provisioning profileにHealthKit/App Groups capabilityが含まれていません。確実な実機検証にはXcodeからの署名済みビルドまたはTestFlight/署名済み配布を使ってください。
 
 LinuxではAppleフレームワーク依存ターゲットを除外し、Core解析ロジックだけを次で検証できます。
 

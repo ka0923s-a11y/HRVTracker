@@ -45,6 +45,41 @@ xcodebuild \
 
 app_path="build/HRVTracker.xcarchive/Products/Applications/HRVTracker.app"
 test -d "$app_path"
+
+sign_for_resigning() {
+  bundle="$1"
+  entitlements="$2"
+  test -d "$bundle"
+  /usr/bin/codesign \
+    --force \
+    --sign - \
+    --timestamp=none \
+    --generate-entitlement-der \
+    --entitlements "$entitlements" \
+    "$bundle"
+}
+
+assert_entitlement() {
+  bundle="$1"
+  key="$2"
+  /usr/bin/codesign -d --entitlements - --xml "$bundle" 2>/dev/null | grep -q "<key>$key</key>"
+}
+
+complications_path="$app_path/PlugIns/HRVTrackerWatch.app/PlugIns/HRVTrackerComplications.appex"
+watch_app_path="$app_path/PlugIns/HRVTrackerWatch.app"
+widgets_path="$app_path/PlugIns/HRVTrackerWidgets.appex"
+
+sign_for_resigning "$complications_path" "Extensions/WatchComplications/HRVTrackerComplications.entitlements"
+sign_for_resigning "$watch_app_path" "Apps/watchOS/HRVTrackerWatch.entitlements"
+sign_for_resigning "$widgets_path" "Extensions/iOSWidgets/HRVTrackerWidgets.entitlements"
+sign_for_resigning "$app_path" "Apps/iOS/HRVTracker.entitlements"
+
+assert_entitlement "$app_path" "com.apple.developer.healthkit"
+assert_entitlement "$app_path" "com.apple.security.application-groups"
+assert_entitlement "$widgets_path" "com.apple.developer.healthkit"
+assert_entitlement "$watch_app_path" "com.apple.developer.healthkit"
+assert_entitlement "$complications_path" "com.apple.security.application-groups"
+
 mkdir -p build/ipa/Payload
 cp -R "$app_path" build/ipa/Payload/
 (cd build/ipa && zip -qry ../HRVTracker-unsigned.ipa Payload)

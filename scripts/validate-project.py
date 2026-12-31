@@ -341,7 +341,7 @@ if not unsigned_ipa_script.exists():
     fail("missing scripts/build-unsigned-ipa.sh")
 else:
     script_text = unsigned_ipa_script.read_text()
-    for required in ["xcodebuild", "archive", "CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO", "Payload", "HRVTracker-unsigned.ipa"]:
+    for required in ["xcodebuild", "archive", "CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO", "Payload", "HRVTracker-unsigned.ipa", "--entitlements", "--sign -", "com.apple.developer.healthkit"]:
         if required not in script_text:
             fail(f"build-unsigned-ipa.sh missing {required}")
 for workflow_file in workflow_dir.glob("*.yml"):
