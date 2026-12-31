@@ -5,9 +5,9 @@ import HRVTrackerHealth
 import WidgetKit
 
 struct RefreshHRVIntent: AppIntent {
-    static var title: LocalizedStringResource = "HRVを更新"
-    static var description = IntentDescription("HealthKitからHRVを読み込み、ウィジェット表示を更新します")
-    static var openAppWhenRun = false
+    static let title: LocalizedStringResource = "HRVを更新"
+    static let description = IntentDescription("HealthKitからHRVを読み込み、ウィジェット表示を更新します")
+    static let openAppWhenRun = false
 
     func perform() async throws -> some IntentResult {
         let service = HealthKitService()
