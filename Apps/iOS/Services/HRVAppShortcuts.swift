@@ -81,8 +81,8 @@ struct OpenSettingsIntent: AppIntent {
 }
 
 struct HRVAppShortcuts: AppShortcutsProvider {
+    @AppShortcutsBuilder
     static var appShortcuts: [AppShortcut] {
-        [
             AppShortcut(
                 intent: OpenRecoveryDashboardIntent(),
                 phrases: [
@@ -91,7 +91,7 @@ struct HRVAppShortcuts: AppShortcutsProvider {
                 ],
                 shortTitle: "回復スコア",
                 systemImageName: "waveform.path.ecg"
-            ),
+            )
             AppShortcut(
                 intent: OpenDetailedAnalyticsIntent(),
                 phrases: [
@@ -100,7 +100,7 @@ struct HRVAppShortcuts: AppShortcutsProvider {
                 ],
                 shortTitle: "詳細解析",
                 systemImageName: "chart.bar.xaxis"
-            ),
+            )
             AppShortcut(
                 intent: OpenTrendsIntent(),
                 phrases: [
@@ -109,7 +109,7 @@ struct HRVAppShortcuts: AppShortcutsProvider {
                 ],
                 shortTitle: "推移",
                 systemImageName: "chart.xyaxis.line"
-            ),
+            )
             AppShortcut(
                 intent: OpenInsightsIntent(),
                 phrases: [
@@ -118,7 +118,7 @@ struct HRVAppShortcuts: AppShortcutsProvider {
                 ],
                 shortTitle: "洞察",
                 systemImageName: "sparkles"
-            ),
+            )
             AppShortcut(
                 intent: OpenSettingsIntent(),
                 phrases: [
@@ -128,6 +128,5 @@ struct HRVAppShortcuts: AppShortcutsProvider {
                 shortTitle: "設定",
                 systemImageName: "gearshape.fill"
             )
-        ]
     }
 }

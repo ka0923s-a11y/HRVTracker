@@ -472,6 +472,11 @@ struct AnalyticsView: View {
         return "±" + minutes.formatted(.number.precision(.fractionLength(0))) + "分"
     }
 
+    private var sleepDurationVariabilityText: String {
+        guard let hours = AnalyticsEngine.sleepDurationVariabilityHours(sleepNights: model.snapshot.sleepNights ?? []) else { return "—" }
+        return "±" + hours.formatted(.number.precision(.fractionLength(1))) + "時間"
+    }
+
     private var sleepHistoryAccessibilityValue: String {
         guard let average = averageRecentSleepHours else { return "記録なし" }
         var parts = ["直近\(recentSleepNights.count)夜の平均\(average.formatted(.number.precision(.fractionLength(1))))時間"]
@@ -519,19 +524,19 @@ struct AnalyticsView: View {
     private var exportSection: some View {
         VStack(alignment: .leading, spacing: 9) {
             LazyVGrid(columns: exportColumns, spacing: 10) {
-                ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
+                ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData), preview: SharePreview("HRV日別CSV")) {
                     ExportButtonLabel(title: "日別CSV", systemImage: "tablecells", tint: HRVTheme.mint)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("日単位に集計したHRVをCSVファイルで共有します")
                 if hasMeasurementSamples {
-                    ShareLink(item: ExportService.measurementCSVFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
+                    ShareLink(item: ExportService.measurementCSVFile(snapshot: model.snapshot, isDemoData: model.usesDemoData), preview: SharePreview("HRV測定CSV")) {
                         ExportButtonLabel(title: "測定CSV", systemImage: "list.bullet.rectangle", tint: HRVTheme.violet)
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("個別HRV測定の正確な記録時刻をCSVファイルで共有します")
                 }
-                ShareLink(item: ExportService.markdownReportFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
+                ShareLink(item: ExportService.markdownReportFile(snapshot: model.snapshot, isDemoData: model.usesDemoData), preview: SharePreview("HRV詳細レポート")) {
                     ExportButtonLabel(title: "レポート", systemImage: "doc.richtext", tint: HRVTheme.cyan)
                 }
                 .buttonStyle(.plain)

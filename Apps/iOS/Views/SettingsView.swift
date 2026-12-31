@@ -188,7 +188,7 @@ struct SettingsView: View {
             settingsActionButton(title: "オンボーディングを再表示", systemImage: "questionmark.circle.fill", tint: HRVTheme.violet) {
                 hasCompletedOnboarding = false
             }
-            ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData)) {
+            ShareLink(item: ExportService.csvFile(snapshot: model.snapshot, isDemoData: model.usesDemoData), preview: SharePreview("HRV日別CSV")) {
                 Label("CSVファイルを共有", systemImage: "square.and.arrow.up")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(HRVTheme.onAccent)
