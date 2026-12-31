@@ -579,7 +579,7 @@ public extension HRVSnapshot {
             }
             if let duplicateIndex {
                 if accepted[duplicateIndex].sourceIdentifier == nil && sample.sourceIdentifier != nil {
-                    accepted[duplicateIndex] = sample
+                    accepted[duplicateIndex].sourceIdentifier = sample.sourceIdentifier
                 }
                 continue
             }
