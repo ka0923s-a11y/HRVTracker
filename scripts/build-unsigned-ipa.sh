@@ -2,14 +2,34 @@
 set -eu
 
 cd "$(dirname "$0")/.."
+repo_root=$(pwd)
 
-pbxproj="HRVTracker.xcodeproj/project.pbxproj"
-# project.ymlが新しい場合だけ再生成し、Xcode上の署名設定を不用意に消さない。
-if [ ! -f "$pbxproj" ] || [ project.yml -nt "$pbxproj" ]; then
-  ./scripts/generate-project.sh
-fi
+workdir=$(mktemp -d "${TMPDIR:-/tmp}/hrvtracker-ipa.XXXXXX")
+cleanup() {
+  rm -rf "$workdir"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 
-rm -rf build/HRVTracker.xcarchive build/ipa build/HRVTracker-unsigned.ipa
+mkdir "$workdir/source"
+tar \
+  --exclude='.git' \
+  --exclude='./.git' \
+  --exclude='.build' \
+  --exclude='./.build' \
+  --exclude='.swiftpm' \
+  --exclude='./.swiftpm' \
+  --exclude='build' \
+  --exclude='./build' \
+  --exclude='DerivedData' \
+  --exclude='./DerivedData' \
+  --exclude='HRVTracker.xcodeproj' \
+  --exclude='./HRVTracker.xcodeproj' \
+  -cf "$workdir/source.tar" .
+tar -xf "$workdir/source.tar" -C "$workdir/source"
+
+cd "$workdir/source"
+./scripts/generate-project.sh
 
 xcodebuild \
   -project HRVTracker.xcodeproj \
@@ -29,4 +49,6 @@ cp -R "$app_path" build/ipa/Payload/
 (cd build/ipa && zip -qry ../HRVTracker-unsigned.ipa Payload)
 test -s build/HRVTracker-unsigned.ipa
 
+mkdir -p "$repo_root/build"
+cp build/HRVTracker-unsigned.ipa "$repo_root/build/HRVTracker-unsigned.ipa"
 echo "Unsigned IPA: build/HRVTracker-unsigned.ipa"
