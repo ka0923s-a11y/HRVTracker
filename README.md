@@ -105,13 +105,15 @@ Apple Developerアカウントで利用できない場合は、各TargetのBundl
 
 ## ビルドとテスト
 
-GitHub Actionsは**使用しません**。検証はローカルXcode / xcodebuildで行います。
+通常の検証はローカルXcode / xcodebuildで行います。
 
 ```sh
 make validate # 署名・権限・Bundle ID・Privacy Manifestなどの静的確認
 make build
 make test    # validateを実行してからxcodebuildテスト
 ```
+
+GitHub Actionsには手動トリガー専用の`Build unsigned IPA`だけがあります。macOS runnerでプロジェクト生成・Release archive・未署名IPA化を行い、`HRVTracker-unsigned-ipa` artifactを14日間保存します。同じ処理はmacOS上で`./scripts/build-unsigned-ipa.sh`でも実行できます。このIPAは署名済み実機へそのままインストールできるものではなく、ビルド確認・配布準備用です。自動push/pull_request実行はありません。
 
 LinuxではAppleフレームワーク依存ターゲットを除外し、Core解析ロジックだけを次で検証できます。
 
