@@ -2,7 +2,7 @@ import Foundation
 import UserNotifications
 import HRVTrackerCore
 
-final class HRVNotificationDelegate: NSObject, @preconcurrency UNUserNotificationCenterDelegate {
+final class HRVNotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     static let shared = HRVNotificationDelegate()
 
     func userNotificationCenter(
@@ -24,6 +24,8 @@ final class HRVNotificationDelegate: NSObject, @preconcurrency UNUserNotificatio
         completionHandler([.banner, .sound])
     }
 }
+
+extension HRVNotificationDelegate: @unchecked Sendable {}
 
 enum NotificationManager {
     static func installDelegate() {

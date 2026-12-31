@@ -91,7 +91,7 @@ public enum HRVTheme {
         lightHighContrast: (red: Double, green: Double, blue: Double)? = nil,
         darkHighContrast: (red: Double, green: Double, blue: Double)? = nil
     ) -> Color {
-        #if canImport(UIKit)
+        #if canImport(UIKit) && !os(watchOS)
         Color(uiColor: UIColor { traits in
             let isLight = traits.userInterfaceStyle == .light
             let usesHighContrast = traits.accessibilityContrast == .high
