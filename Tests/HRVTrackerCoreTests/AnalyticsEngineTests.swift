@@ -1281,6 +1281,31 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(merged.healthExportImportedAt, importedAt)
     }
 
+    func testMergingImportedMeasurementsDeduplicatesFractionalSecondsAndHandlesHugeMetricValues() {
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let recordedAt = reference.addingTimeInterval(-3_600)
+        let liveSample = HRVSample(date: recordedAt.addingTimeInterval(0.6), milliseconds: 61, sourceName: "Apple Watch")
+        let importedSample = HRVSample(date: recordedAt, milliseconds: 61, sourceName: "Apple Watch")
+        let liveMetric = MetricPoint(date: recordedAt.addingTimeInterval(0.6), value: Double.greatestFiniteMagnitude)
+        let importedMetric = MetricPoint(date: recordedAt, value: Double.greatestFiniteMagnitude)
+        let live = AnalyticsEngine.makeSnapshot(
+            samples: [liveSample],
+            restingHeartRateSeries: [liveMetric],
+            referenceDate: reference
+        )
+        var imported = AnalyticsEngine.makeSnapshot(
+            samples: [importedSample],
+            restingHeartRateSeries: [importedMetric],
+            referenceDate: reference
+        )
+        imported.healthExportImportedAt = reference
+
+        let merged = live.mergingImportedMeasurements(with: imported, referenceDate: reference)
+
+        XCTAssertEqual(merged.samples?.count, 1)
+        XCTAssertEqual(merged.restingHeartRateSeries?.count, 1)
+    }
+
     func testSuccessfulEmptyRefreshClearsCachedHRVAndMetrics() {
         let cached = SampleData.snapshot
         let emptyRefresh = AnalyticsEngine.makeSnapshot(samples: [], restingHeartRateSeries: [], sleepNights: [])

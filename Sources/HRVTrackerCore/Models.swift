@@ -564,33 +564,33 @@ public extension HRVSnapshot {
     }
 
     private func mergedHRVSamples(live: [HRVSample], imported: [HRVSample]) -> [HRVSample] {
-        var accepted = live
-        var keys = Set(live.map { hrvMergeKey($0) })
-        for sample in imported where keys.insert(hrvMergeKey(sample)).inserted {
+        var accepted: [HRVSample] = []
+        var lastBySource: [String: HRVSample] = [:]
+        for sample in (live + imported).sorted(by: { $0.date < $1.date }) {
+            if let previous = lastBySource[sample.sourceName],
+               abs(previous.date.timeIntervalSince(sample.date)) <= 1,
+               abs(previous.milliseconds - sample.milliseconds) < 0.5 {
+                continue
+            }
             accepted.append(sample)
+            lastBySource[sample.sourceName] = sample
         }
         return accepted
-    }
-
-    private func hrvMergeKey(_ sample: HRVSample) -> String {
-        let second = Int(sample.date.timeIntervalSince1970.rounded())
-        let halfMilliseconds = Int((sample.milliseconds * 2).rounded())
-        return "\(second)|\(sample.sourceName)|\(halfMilliseconds)"
     }
 
     private func mergedMetricPoints(live: [MetricPoint], imported: [MetricPoint]) -> [MetricPoint] {
-        var accepted = live
-        var keys = Set(live.map { metricPointMergeKey($0) })
-        for point in imported where keys.insert(metricPointMergeKey(point)).inserted {
+        var accepted: [MetricPoint] = []
+        var previous: MetricPoint?
+        for point in (live + imported).sorted(by: { $0.date < $1.date }) {
+            if let previous,
+               abs(previous.date.timeIntervalSince(point.date)) <= 1,
+               abs(previous.value - point.value) < 0.01 {
+                continue
+            }
             accepted.append(point)
+            previous = point
         }
         return accepted
-    }
-
-    private func metricPointMergeKey(_ point: MetricPoint) -> String {
-        let second = Int(point.date.timeIntervalSince1970.rounded())
-        let centiValue = Int((point.value * 100).rounded())
-        return "\(second)|\(centiValue)"
     }
 
     private func mergedSleepNights(live: [SleepNight], imported: [SleepNight]) -> [SleepNight] {
