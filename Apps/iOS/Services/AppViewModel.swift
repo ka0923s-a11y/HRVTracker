@@ -114,7 +114,11 @@ final class AppViewModel: ObservableObject {
             let cachedSnapshot: HRVSnapshot? = wasUsingDemoData ? snapshotStore.load() : snapshotAtRefreshStart
             let finalSnapshot = refreshed.fillingUnavailableMetrics(from: cachedSnapshot ?? refreshed, unavailableMetrics: fetchResult.unavailableMetrics)
             let shouldKeepDemoData = wasUsingDemoData && !refreshed.analysis.hasData && !applyEmptyResultInDemo
-            if !shouldKeepDemoData {
+            let shouldPreserveImportedSnapshot = !wasUsingDemoData
+                && snapshotAtRefreshStart.healthExportImportedAt != nil
+                && snapshotAtRefreshStart.analysis.hasData
+                && !refreshed.analysis.hasData
+            if !shouldKeepDemoData && !shouldPreserveImportedSnapshot {
                 apply(finalSnapshot)
             }
         } catch {
