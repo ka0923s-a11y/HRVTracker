@@ -25,6 +25,20 @@ final class HealthExportParserTests: XCTestCase {
         XCTAssertEqual(result.snapshot.aggregationTimeZoneIdentifier, "Asia/Tokyo")
     }
 
+    func testHealthExportIgnoresRespiratoryRateOlderThanFourteenDays() throws {
+        let referenceDate = try XCTUnwrap(Self.exportDateFormatter.date(from: "2024-06-30 12:00:00 +0900"))
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <HealthData locale="ja_JP">
+          <Record type="HKQuantityTypeIdentifierHeartRateVariabilitySDNN" sourceName="Apple Watch" unit="ms" startDate="2024-06-30 07:00:00 +0900" endDate="2024-06-30 07:00:00 +0900" value="61"/>
+          <Record type="HKQuantityTypeIdentifierRespiratoryRate" sourceName="Apple Watch" unit="count/min" startDate="2024-06-01 06:30:00 +0900" endDate="2024-06-01 06:30:00 +0900" value="99"/>
+        </HealthData>
+        """
+        let result = try HealthExportParser.parse(data: Data(xml.utf8), referenceDate: referenceDate, calendar: Self.testCalendar)
+        XCTAssertNil(result.snapshot.respiratoryRate)
+        XCTAssertNil(result.snapshot.respiratoryRateRecordedAt)
+    }
+
     func testHealthExportRejectsNonHealthXML() {
         XCTAssertThrowsError(try HealthExportParser.parse(data: Data("<xml/>".utf8))) { error in
             XCTAssertEqual(error as? HealthExportImportError, .notHealthExport)

@@ -207,7 +207,9 @@ private final class HealthExportDelegate: NSObject, XMLParserDelegate {
         let sortedResting = restingPoints.sorted { $0.date < $1.date }
         let restingRecentCutoff = referenceDate.addingTimeInterval(-14 * 86_400)
         let resting = AnalyticsEngine.latestMetricValue(sortedResting.filter { $0.date >= restingRecentCutoff })
-        let respiratory = respiratoryPoints.max { $0.date < $1.date }
+        let respiratory = respiratoryPoints
+            .filter { $0.date >= restingRecentCutoff }
+            .max { $0.date < $1.date }
         let nights = sleepNights(calendar: calendar)
         let sleepHours = AnalyticsEngine.latestSleepHours(sleepNights: nights, wakeDayContaining: referenceDate, calendar: calendar)
         let recentMindfulSeconds = Statistics.mergedDuration(mindfulIntervals.filter { $0.end >= recentActivityCutoff })
