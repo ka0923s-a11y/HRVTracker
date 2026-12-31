@@ -519,27 +519,108 @@ public extension HRVSnapshot {
         return merged
     }
 
-    /// Replaces the live HRV measurement payload while keeping this snapshot's secondary metrics.
-    /// Used when an XML import remains the only readable HRV source but HealthKit can still update sleep and other metrics.
-    func replacingHRVMeasurements(with measurementSource: HRVSnapshot) -> HRVSnapshot {
-        var merged = self
-        merged.analysis = measurementSource.analysis
-        merged.daily = measurementSource.daily
-        merged.samples = measurementSource.samples
-        merged.healthExportImportedAt = measurementSource.healthExportImportedAt
-        merged.aggregationTimeZoneIdentifier = measurementSource.aggregationTimeZoneIdentifier
-        merged.refreshMetricDerivedContent()
+    /// Merges a Health export snapshot with this live snapshot as complementary views of the same HealthKit data.
+    /// Series-backed metrics are unioned and derived values are recalculated at the live refresh date.
+    func mergingImportedMeasurements(with importedSnapshot: HRVSnapshot, referenceDate: Date = Date(), calendar: Calendar = .current) -> HRVSnapshot {
+        let retentionCutoff = calendar.date(byAdding: .day, value: -182, to: referenceDate) ?? referenceDate.addingTimeInterval(-182 * 86_400)
+        let recentMetricCutoff = calendar.date(byAdding: .day, value: -14, to: referenceDate) ?? referenceDate.addingTimeInterval(-14 * 86_400)
+        let mergedSamples = mergedHRVSamples(live: samples ?? [], imported: importedSnapshot.samples ?? [])
+            .filter { $0.date >= retentionCutoff }
+            .sorted { $0.date < $1.date }
+        let mergedRestingSeries = mergedMetricPoints(live: restingHeartRateSeries ?? [], imported: importedSnapshot.restingHeartRateSeries ?? [])
+            .filter { $0.date >= retentionCutoff }
+            .sorted { $0.date < $1.date }
+        let mergedSleepNights = mergedSleepNights(live: sleepNights ?? [], imported: importedSnapshot.sleepNights ?? [])
+            .filter { $0.end >= retentionCutoff }
+            .sorted { $0.end < $1.end }
+        let resting = AnalyticsEngine.latestMetricValue(mergedRestingSeries.filter { $0.date >= recentMetricCutoff })
+        let respiratoryCandidates = [
+            (value: respiratoryRate, date: respiratoryRateRecordedAt),
+            (value: importedSnapshot.respiratoryRate, date: importedSnapshot.respiratoryRateRecordedAt)
+        ].compactMap { candidate -> (value: Double, date: Date)? in
+            guard let value = candidate.value, let date = candidate.date, value.isFinite, value > 0, date >= recentMetricCutoff else { return nil }
+            return (value: value, date: date)
+        }
+        let respiratory = respiratoryCandidates.max { $0.date < $1.date }
+        let sleepHours = AnalyticsEngine.latestSleepHours(sleepNights: mergedSleepNights, wakeDayContaining: referenceDate, calendar: calendar)
+        let importAge = importedSnapshot.healthExportImportedAt.map { referenceDate.timeIntervalSince($0) } ?? .infinity
+        let preserveRecentRollingMetrics = importAge >= 0 && importAge <= 86_400
+        var merged = AnalyticsEngine.makeSnapshot(
+            samples: mergedSamples,
+            restingHeartRate: resting,
+            respiratoryRate: respiratory?.value,
+            respiratoryRateRecordedAt: respiratory?.date,
+            sleepHours: sleepHours,
+            mindfulMinutes: mindfulMinutes ?? (preserveRecentRollingMetrics ? importedSnapshot.mindfulMinutes : nil),
+            workoutMinutes7: workoutMinutes7 ?? (preserveRecentRollingMetrics ? importedSnapshot.workoutMinutes7 : nil),
+            restingHeartRateSeries: mergedRestingSeries,
+            sleepNights: mergedSleepNights,
+            referenceDate: referenceDate,
+            calendar: calendar
+        )
+        merged.unavailableMetrics = unavailableMetrics
+        merged.healthExportImportedAt = importedSnapshot.healthExportImportedAt
         return merged
     }
 
+    private func mergedHRVSamples(live: [HRVSample], imported: [HRVSample]) -> [HRVSample] {
+        var accepted = live
+        var keys = Set(live.map { hrvMergeKey($0) })
+        for sample in imported where keys.insert(hrvMergeKey(sample)).inserted {
+            accepted.append(sample)
+        }
+        return accepted
+    }
+
+    private func hrvMergeKey(_ sample: HRVSample) -> String {
+        let second = Int(sample.date.timeIntervalSince1970.rounded())
+        let halfMilliseconds = Int((sample.milliseconds * 2).rounded())
+        return "\(second)|\(sample.sourceName)|\(halfMilliseconds)"
+    }
+
+    private func mergedMetricPoints(live: [MetricPoint], imported: [MetricPoint]) -> [MetricPoint] {
+        var accepted = live
+        var keys = Set(live.map { metricPointMergeKey($0) })
+        for point in imported where keys.insert(metricPointMergeKey(point)).inserted {
+            accepted.append(point)
+        }
+        return accepted
+    }
+
+    private func metricPointMergeKey(_ point: MetricPoint) -> String {
+        let second = Int(point.date.timeIntervalSince1970.rounded())
+        let centiValue = Int((point.value * 100).rounded())
+        return "\(second)|\(centiValue)"
+    }
+
+    private func mergedSleepNights(live: [SleepNight], imported: [SleepNight]) -> [SleepNight] {
+        var accepted = live
+        var keys = Set(live.map { sleepNightMergeKey($0) })
+        for night in imported where keys.insert(sleepNightMergeKey(night)).inserted {
+            accepted.append(night)
+        }
+        return accepted
+    }
+
+    private func sleepNightMergeKey(_ night: SleepNight) -> String {
+        let startMinute = Int((night.start.timeIntervalSince1970 / 60).rounded())
+        let endMinute = Int((night.end.timeIntervalSince1970 / 60).rounded())
+        let centiHours = Int((night.hours * 100).rounded())
+        return "\(startMinute)|\(endMinute)|\(centiHours)"
+    }
+
     private mutating func refreshMetricDerivedContent() {
+        var alignmentCalendar = Calendar.current
+        if let identifier = aggregationTimeZoneIdentifier, let timeZone = TimeZone(identifier: identifier) {
+            alignmentCalendar.timeZone = timeZone
+        }
         if let sleepNights {
-            analysis.sleepCorrelation = AnalyticsEngine.sleepCorrelation(daily: daily, sleepNights: sleepNights)
+            analysis.sleepCorrelation = AnalyticsEngine.sleepCorrelation(daily: daily, sleepNights: sleepNights, calendar: alignmentCalendar)
         } else {
             analysis.sleepCorrelation = nil
         }
         if let restingHeartRateSeries {
-            analysis.restingHeartRateCorrelation = AnalyticsEngine.restingHeartRateCorrelation(daily: daily, series: restingHeartRateSeries)
+            analysis.restingHeartRateCorrelation = AnalyticsEngine.restingHeartRateCorrelation(daily: daily, series: restingHeartRateSeries, calendar: alignmentCalendar)
         } else {
             analysis.restingHeartRateCorrelation = nil
         }
@@ -551,7 +632,8 @@ public extension HRVSnapshot {
             restingHeartRateSeries: restingHeartRateSeries,
             sleepNights: sleepNights,
             workoutMinutes7: workoutMinutes7,
-            referenceDate: generatedAt
+            referenceDate: generatedAt,
+            calendar: alignmentCalendar
         )
     }
 
