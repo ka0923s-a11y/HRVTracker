@@ -37,6 +37,7 @@ xcodebuild \
   -configuration Release \
   -destination 'generic/platform=iOS' \
   -archivePath build/HRVTracker.xcarchive \
+  -derivedDataPath build/DerivedData \
   archive \
   CODE_SIGNING_ALLOWED=NO \
   CODE_SIGNING_REQUIRED=NO \
