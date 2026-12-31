@@ -3,9 +3,7 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
-if [ ! -d HRVTracker.xcodeproj ]; then
-  ./scripts/generate-project.sh
-fi
+./scripts/generate-project.sh
 
 rm -rf build/HRVTracker.xcarchive build/ipa build/HRVTracker-unsigned.ipa
 
