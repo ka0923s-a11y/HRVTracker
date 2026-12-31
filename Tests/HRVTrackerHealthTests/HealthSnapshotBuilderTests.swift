@@ -55,6 +55,16 @@ final class HealthSnapshotBuilderTests: XCTestCase {
             XCTAssertEqual(error as? MockHealthServiceError, .failed)
         }
     }
+
+    func testMissingHealthKitEntitlementErrorIsDetected() {
+        let error = NSError(
+            domain: "com.apple.healthkit",
+            code: 4,
+            userInfo: [NSLocalizedDescriptionKey: "Missing com.apple.developer.healthkit entitlement."]
+        )
+        XCTAssertTrue(isMissingHealthKitEntitlementError(error))
+        XCTAssertFalse(isMissingHealthKitEntitlementError(NSError(domain: "com.apple.healthkit", code: 1)))
+    }
 }
 
 private enum MockHealthServiceError: Error {

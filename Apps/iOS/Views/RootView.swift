@@ -19,7 +19,7 @@ struct RootView: View {
             }
         }
         .alert(model.errorTitle, isPresented: $model.showingError) {
-            if model.authorizationState != .unavailable {
+            if model.authorizationState != .unavailable && model.authorizationState != .entitlementMissing {
                 Button("再試行") {
                     Task {
                         let connected = await model.requestAccessAndRefresh()

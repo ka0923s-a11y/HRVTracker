@@ -125,6 +125,10 @@ swift test
 
 注意: シミュレーターでは実際のApple Watch由来HRVを十分に再現できません。HealthKit実データ検証は実機iPhone + Apple Watchで行ってください。UI確認にはアプリ内の「デモデータで見る」を利用できます。デモ表示中は画面と共有CSV/レポートで実測値と区別できます。
 
+### HealthKit署名を使えない場合の手動取り込み
+
+無料再署名などでHealthKit entitlementが無効化されたビルドでも、アプリ内の「設定 → 書き出しデータ取り込み」から実データを解析できます。ヘルスケアAppで「すべてのヘルスケアデータを書き出す」を選び、ファイルAppで`export.zip`を展開して`apple_health_export/export.xml`を取り込んでください。HRV・睡眠・安静時心拍・呼吸数・運動・マインドフルネスをデバイス上で解析します。手動取り込みのため自動更新ではなく、最新化には再書き出しと再取り込みが必要です。
+
 ## App Store提出前チェックリスト
 
 - `make project`でプロジェクトを再生成し、`HRVTracker` / `HRVTrackerWatch`の各Targetで署名とHealthKit capabilityを確認

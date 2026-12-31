@@ -49,8 +49,14 @@ final class WatchViewModel: ObservableObject {
             errorTitle = "HealthKitを利用できません"
             errorMessage = "このデバイスではHealthKitを利用できません。"
         } catch {
-            errorTitle = "HealthKitアクセスを確認"
-            errorMessage = "HealthKitへのアクセスを確認できませんでした。iPhoneのヘルスケア設定を確認してください。"
+            if isMissingHealthKitEntitlementError(error) {
+                retryAction = nil
+                errorTitle = "HealthKit署名を確認"
+                errorMessage = "このWatchビルドにはHealthKit entitlementが有効な署名へ含まれていません。iPhone側では設定の「書き出しデータ取り込み」を利用できます。"
+            } else {
+                errorTitle = "HealthKitアクセスを確認"
+                errorMessage = "HealthKitへのアクセスを確認できませんでした。iPhoneのヘルスケア設定を確認してください。"
+            }
         }
     }
 

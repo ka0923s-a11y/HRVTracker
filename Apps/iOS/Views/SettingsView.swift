@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 import HRVTrackerCore
 import HRVTrackerUI
 
@@ -14,12 +15,17 @@ struct SettingsView: View {
     @AppStorage("appearancePreference") private var appearancePreference = "system"
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = true
     @State private var showingCacheDeleteConfirmation = false
+    @State private var showingHealthExportImporter = false
+    @State private var healthExportAlertTitle = ""
+    @State private var healthExportAlertMessage = ""
+    @State private var showingHealthExportAlert = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
                     healthKitCard
+                    healthExportCard
                     notificationCard
                     widgetGuideCard
                     appearanceCard
@@ -42,6 +48,15 @@ struct SettingsView: View {
                 Button("キャンセル", role: .cancel) {}
             } message: {
                 Text("アプリに保存したスナップショットとウィジェット表示が消え、通知内容も空状態へ戻ります。デモ表示中はデモも終了します。HealthKit本体の記録は削除されません。接続を残したまま次回更新すると、表示用キャッシュは再生成されます。")
+            }
+            .fileImporter(isPresented: $showingHealthExportImporter, allowedContentTypes: [.xml], allowsMultipleSelection: false) { result in
+                guard case .success(let urls) = result, let url = urls.first else { return }
+                importHealthExport(from: url)
+            }
+            .alert(healthExportAlertTitle, isPresented: $showingHealthExportAlert) {
+                Button("閉じる", role: .cancel) {}
+            } message: {
+                Text(healthExportAlertMessage)
             }
             .task {
                 guard !morningNotificationTimeMigrated else { return }
@@ -72,6 +87,45 @@ struct SettingsView: View {
                 .disabled(model.isRefreshing)
             }
             Text("データが表示されない場合は、ヘルスケアアプリの共有設定でHRV・睡眠・心拍などの読み取り許可を確認してください。許可がない場合も、プライバシー保護のため「記録なし」と同じ見え方になります。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var healthExportCard: some View {
+        SettingsCard(title: "書き出しデータ取り込み", systemImage: "square.and.arrow.down.fill", tint: HRVTheme.violet) {
+            Text("HealthKitへ直接接続できない署名状態でも、ヘルスケアAppが書き出したXMLからHRV・睡眠・安静時心拍・呼吸数・運動・マインドフルネスを読み込めます。データはこのデバイス内だけで解析します。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            WidgetGuideRow(number: 1, title: "ヘルスケアで書き出す", detail: "ヘルスケアApp → 右上のプロフィールアイコン →「すべてのヘルスケアデータを書き出す」")
+            WidgetGuideRow(number: 2, title: "ZIPを展開する", detail: "ファイルAppでexport.zipをタップして展開し、apple_health_exportフォルダ内のexport.xmlを使える状態にする")
+            WidgetGuideRow(number: 3, title: "XMLを選ぶ", detail: "下のボタンからexport.xmlを選択すると、大きなファイルもストリーミングで解析します")
+            settingsActionButton(title: model.isImportingHealthExport ? "取り込み中" : "export.xmlを取り込む", systemImage: model.isImportingHealthExport ? "hourglass" : "doc.badge.plus", tint: HRVTheme.violet) {
+                showingHealthExportImporter = true
+            }
+            .disabled(model.isImportingHealthExport)
+            if model.isImportingHealthExport {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("健康データを解析しています。大きな書き出しでは数分かかることがあります。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if let importedAt = model.snapshot.healthExportImportedAt {
+                VStack(alignment: .leading, spacing: 5) {
+                    SettingsInfoRow(title: "XML取り込み", value: HRVFormatting.compactDate(importedAt))
+                    Text("現在の解析は直接HealthKitではなく書き出しXML由来です。最新データにするには、新しく書き出して再度取り込んでください。")
+                        .font(.caption2)
+                        .foregroundStyle(HRVTheme.violet)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .compactCard(padding: 10, accent: HRVTheme.violet)
+            }
+            Text("手動取り込みのため自動更新はされません。無料再署名ではアプリ間共有が制限され、ウィジェットやApple Watchへ反映できない場合があります。ZIPのままでは読めないため、必ず展開後のexport.xmlを選んでください。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -236,6 +290,42 @@ struct SettingsView: View {
                     .foregroundStyle(HRVTheme.cyan)
             }
         }
+    }
+
+    private func importHealthExport(from url: URL) {
+        Task { @MainActor in
+            do {
+                let result = try await model.importHealthExport(from: url)
+                healthExportAlertTitle = "取り込み完了"
+                var parts = ["HRV \(result.hrvSampleCount)件"]
+                if result.restingHeartRateCount > 0 { parts.append("安静時心拍 \(result.restingHeartRateCount)件") }
+                if result.sleepIntervalCount > 0 { parts.append("睡眠区間 \(result.sleepIntervalCount)件") }
+                if result.workoutCount > 0 { parts.append("運動 \(result.workoutCount)件") }
+                healthExportAlertMessage = parts.joined(separator: "、") + "を解析しました。最新データにするには、ヘルスケアAppから再度書き出して取り込んでください。"
+            } catch {
+                healthExportAlertTitle = "取り込めませんでした"
+                healthExportAlertMessage = healthExportErrorMessage(for: error)
+            }
+            showingHealthExportAlert = true
+        }
+    }
+
+    private func healthExportErrorMessage(for error: Error) -> String {
+        if let importError = error as? HealthExportImportError {
+            switch importError {
+            case .unreadableFile:
+                return "export.xmlを開けませんでした。ファイルAppでZIPを展開し、apple_health_exportフォルダ内のexport.xmlを選んでください。"
+            case .invalidXML:
+                return "XMLが途中で切れているか壊れています。ヘルスケアAppから書き出し直したexport.xmlを選んでください。"
+            case .notHealthExport:
+                return "ヘルスケアAppの書き出しXMLではありません。apple_health_exportフォルダ内のexport.xmlを選んでください。"
+            case .noHRVSamples:
+                return "XML内に直近180日のHRV（SDNN）記録が見つかりませんでした。Apple WatchでHRVが記録されているか確認してください。"
+            case .importInProgress:
+                return "現在の取り込みが完了するまでお待ちください。"
+            }
+        }
+        return "export.xmlの解析中に予期しない問題が発生しました。ファイルサイズが大きい場合は、デバイスの空き容量とバッテリーを確保して再試行してください。"
     }
 
     private func settingsActionButton(title: String, systemImage: String, tint: Color, action: @escaping () -> Void) -> some View {

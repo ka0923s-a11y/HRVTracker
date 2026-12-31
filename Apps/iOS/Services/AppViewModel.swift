@@ -11,6 +11,7 @@ final class AppViewModel: ObservableObject {
         case unknown
         case authorized
         case unavailable
+        case entitlementMissing
         case failed
     }
 
@@ -18,6 +19,7 @@ final class AppViewModel: ObservableObject {
     @Published private(set) var usesDemoData = false
     @Published private(set) var authorizationState: AuthorizationState = .unknown
     @Published var isRefreshing = false
+    @Published private(set) var isImportingHealthExport = false
     @Published var errorMessage: String?
     @Published var errorTitle = "データを読み込めません"
     @Published var showingError = false
@@ -55,10 +57,37 @@ final class AppViewModel: ObservableObject {
             authorizationState = .unavailable
             presentError(title: "HealthKitを利用できません", message: "このデバイスではHealthKitを利用できません。")
         } catch {
-            authorizationState = .failed
-            presentError(title: "HealthKitアクセスを確認", message: "HealthKitへのアクセス許可を確認できませんでした。ヘルスケアアプリの共有設定でHRVTrackerの許可状態を確認してください。")
+            if isMissingHealthKitEntitlementError(error) {
+                authorizationState = .entitlementMissing
+                presentError(title: "HealthKit署名を確認", message: "このインストール済みビルドではHealthKit entitlementが有効な署名へ含まれていません。無料再署名では権限が外れることがあります。設定の「書き出しデータ取り込み」からexport.xmlを使うか、Xcode/署名済みビルドでインストールしてください。")
+            } else {
+                authorizationState = .failed
+                presentError(title: "HealthKitアクセスを確認", message: "HealthKitへのアクセス許可を確認できませんでした。ヘルスケアアプリの共有設定でHRVTrackerの許可状態を確認してください。")
+            }
         }
         return false
+    }
+
+    @discardableResult
+    func importHealthExport(from url: URL) async throws -> HealthExportImportResult {
+        guard !isImportingHealthExport else {
+            throw HealthExportImportError.importInProgress
+        }
+        isImportingHealthExport = true
+        defer { isImportingHealthExport = false }
+
+        let accessingSecurityScope = url.startAccessingSecurityScopedResource()
+        defer {
+            if accessingSecurityScope {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        let result = try await Task.detached(priority: .userInitiated) {
+            try HealthExportParser.parse(at: url)
+        }.value
+        apply(result.snapshot)
+        return result
     }
 
     func refreshIfStale(maximumAge: TimeInterval = 30 * 60) async {

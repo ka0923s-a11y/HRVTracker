@@ -65,6 +65,13 @@ struct DashboardView: View {
                     subtitle: model.snapshot.analysis.recoveryBand.displayName,
                     size: 198
                 )
+                if model.snapshot.healthExportImportedAt != nil && !model.usesDemoData {
+                    PremiumStatusPill("書き出しXMLデータ", systemImage: "doc.fill", tint: HRVTheme.violet)
+                    Text("ヘルスケア書き出し由来の実データです。最新化するにはXMLを再取り込みしてください")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
                 if model.usesDemoData {
                     PremiumStatusPill("デモデータを表示中", systemImage: "eye.fill", tint: HRVTheme.amber)
                     Text("デモは画面確認用です。ウィジェットと通知は実データ専用で、共有CSV/レポートには「デモ」と明記されます")
@@ -163,6 +170,17 @@ struct DashboardView: View {
                     }
                     .buttonStyle(PremiumPrimaryButtonStyle(tint: HRVTheme.mint))
                     .disabled(model.isRefreshing)
+                    if model.authorizationState == .entitlementMissing {
+                        Text("現在の署名では直接HealthKitを利用できません。設定の書き出しデータ取り込みからexport.xmlを使えます。")
+                            .font(.caption)
+                            .foregroundStyle(HRVTheme.violet)
+                            .multilineTextAlignment(.center)
+                        Button("設定で書き出しXMLを使う") {
+                            HRVAppCommand.requestTab(HRVAppCommand.settingsTab)
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(HRVTheme.violet)
+                    }
                     Button("デモで画面構成を確認") {
                         model.useDemoData()
                     }
