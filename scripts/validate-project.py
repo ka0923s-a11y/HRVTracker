@@ -321,8 +321,34 @@ for source_dir in ["Apps", "Extensions"]:
                     if re.match(r"\s*return\s+", lines[lookahead]):
                         fail(f"{swift_file.relative_to(ROOT)}:{lookahead + 1} uses explicit return in a SwiftUI body")
 
-if (ROOT / ".github/workflows").exists():
-    fail("GitHub Actions workflows are explicitly prohibited for this project")
+# GitHub Actions are limited to the explicitly requested, manually triggered unsigned IPA build.
+# Automatic push/pull_request workflows would make every change depend on hosted runner state.
+workflow_dir = ROOT / ".github/workflows"
+ipa_workflow = workflow_dir / "ipa-build.yml"
+if not ipa_workflow.exists():
+    fail("missing manually triggered unsigned IPA workflow .github/workflows/ipa-build.yml")
+else:
+    workflow_text = ipa_workflow.read_text()
+    if not re.search(r"(?m)^on:\s*$", workflow_text) or not re.search(r"(?m)^  workflow_dispatch:\s*$", workflow_text):
+        fail("ipa-build.yml must use workflow_dispatch as its only trigger")
+    for trigger in ["push", "pull_request", "schedule", "workflow_call"]:
+        if re.search(rf"(?m)^  {re.escape(trigger)}:", workflow_text):
+            fail(f"ipa-build.yml must not use automatic trigger {trigger}")
+    if "macos-" not in workflow_text or "build-unsigned-ipa.sh" not in workflow_text or "upload-artifact" not in workflow_text:
+        fail("ipa-build.yml does not contain the expected macOS unsigned IPA artifact steps")
+unsigned_ipa_script = ROOT / "scripts/build-unsigned-ipa.sh"
+if not unsigned_ipa_script.exists():
+    fail("missing scripts/build-unsigned-ipa.sh")
+else:
+    script_text = unsigned_ipa_script.read_text()
+    for required in ["xcodebuild", "archive", "CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO", "Payload", "HRVTracker-unsigned.ipa"]:
+        if required not in script_text:
+            fail(f"build-unsigned-ipa.sh missing {required}")
+for workflow_file in workflow_dir.glob("*.yml"):
+    if workflow_file.name != "ipa-build.yml":
+        fail(f"unexpected additional GitHub Actions workflow {workflow_file.relative_to(ROOT)}")
+for workflow_file in workflow_dir.glob("*.yaml"):
+    fail(f"unexpected additional GitHub Actions workflow {workflow_file.relative_to(ROOT)}")
 
 if errors:
     for error in errors:
