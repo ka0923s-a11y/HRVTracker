@@ -530,7 +530,7 @@ public extension HRVSnapshot {
         let mergedRestingSeries = mergedMetricPoints(live: restingHeartRateSeries ?? [], imported: importedSnapshot.restingHeartRateSeries ?? [])
             .filter { $0.date >= retentionCutoff }
             .sorted { $0.date < $1.date }
-        let mergedSleepNights = mergedSleepNights(live: sleepNights ?? [], imported: importedSnapshot.sleepNights ?? [])
+        let mergedSleepNights = mergedSleepNights(live: sleepNights ?? [], imported: importedSnapshot.sleepNights ?? [], calendar: calendar)
             .filter { $0.end >= retentionCutoff }
             .sorted { $0.end < $1.end }
         let resting = AnalyticsEngine.latestMetricValue(mergedRestingSeries.filter { $0.date >= recentMetricCutoff })
@@ -593,20 +593,18 @@ public extension HRVSnapshot {
         return accepted
     }
 
-    private func mergedSleepNights(live: [SleepNight], imported: [SleepNight]) -> [SleepNight] {
-        var accepted = live
-        var keys = Set(live.map { sleepNightMergeKey($0) })
-        for night in imported where keys.insert(sleepNightMergeKey(night)).inserted {
-            accepted.append(night)
+    private func mergedSleepNights(live: [SleepNight], imported: [SleepNight], calendar: Calendar) -> [SleepNight] {
+        var nightsByWakeDay: [Date: SleepNight] = [:]
+        for night in live {
+            nightsByWakeDay[calendar.startOfDay(for: night.end)] = night
         }
-        return accepted
-    }
-
-    private func sleepNightMergeKey(_ night: SleepNight) -> String {
-        let startMinute = Int((night.start.timeIntervalSince1970 / 60).rounded())
-        let endMinute = Int((night.end.timeIntervalSince1970 / 60).rounded())
-        let centiHours = Int((night.hours * 100).rounded())
-        return "\(startMinute)|\(endMinute)|\(centiHours)"
+        for night in imported {
+            let wakeDay = calendar.startOfDay(for: night.end)
+            if nightsByWakeDay[wakeDay] == nil {
+                nightsByWakeDay[wakeDay] = night
+            }
+        }
+        return Array(nightsByWakeDay.values)
     }
 
     private mutating func refreshMetricDerivedContent() {

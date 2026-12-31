@@ -1281,6 +1281,24 @@ final class AnalyticsEngineTests: XCTestCase {
         XCTAssertEqual(merged.healthExportImportedAt, importedAt)
     }
 
+    func testMergingImportedSleepKeepsOneRecordPerWakeDay() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let wakeDay = calendar.startOfDay(for: reference)
+        let liveNight = SleepNight(start: wakeDay.addingTimeInterval(-28_800), end: wakeDay.addingTimeInterval(7 * 3_600), hours: 8)
+        let importedNight = SleepNight(start: wakeDay.addingTimeInterval(-28_800), end: wakeDay.addingTimeInterval(23_400), hours: 5)
+        let sample = HRVSample(date: reference.addingTimeInterval(-3_600), milliseconds: 61)
+        let live = AnalyticsEngine.makeSnapshot(samples: [], sleepNights: [liveNight], referenceDate: reference, calendar: calendar)
+        var imported = AnalyticsEngine.makeSnapshot(samples: [sample], sleepNights: [importedNight], referenceDate: reference, calendar: calendar)
+        imported.healthExportImportedAt = reference
+
+        let merged = live.mergingImportedMeasurements(with: imported, referenceDate: reference, calendar: calendar)
+
+        XCTAssertEqual(merged.sleepNights?.count, 1)
+        XCTAssertEqual(merged.sleepNights?.first?.hours, 8)
+    }
+
     func testMergingImportedMeasurementsDeduplicatesFractionalSecondsAndHandlesHugeMetricValues() {
         let reference = Date(timeIntervalSince1970: 1_700_000_000)
         let recordedAt = reference.addingTimeInterval(-3_600)
