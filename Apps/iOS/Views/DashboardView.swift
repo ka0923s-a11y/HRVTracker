@@ -401,6 +401,11 @@ struct DashboardView: View {
             .max()
     }
 
+    private var latestSleepIsFromCurrentWakeDay: Bool {
+        guard let latestSleepRecordEnd else { return false }
+        return Calendar.current.isDate(latestSleepRecordEnd, inSameDayAs: Date())
+    }
+
     private func metricRecordSuffix(_ date: Date?) -> String {
         guard let date else { return "" }
         return "・最新 " + date.formatted(.dateTime.month().day().hour().minute())
@@ -443,6 +448,11 @@ struct DashboardView: View {
             return ("睡眠データは前回値", "直前の更新で取得できなかったため、昨夜の睡眠として断定せず記録の継続を優先してください。")
         }
         if let hours = model.snapshot.sleepHours {
+            guard latestSleepIsFromCurrentWakeDay else {
+                let latestText = latestSleepRecordEnd.map { HRVFormatting.compactDate($0) } ?? "不明"
+                let updateAction = model.snapshot.healthExportImportedAt == nil ? "HealthKitデータを更新" : "新しいexport.xmlを再取り込み"
+                return ("睡眠記録を更新", "最新の睡眠記録は\(latestText)です。古い睡眠時間を昨夜として扱わないため、\(updateAction)してから確認してください。")
+            }
             if hours < 6 {
                 return ("今夜は睡眠不足を回復", "昨夜の睡眠は短めです。予定を詰め込みすぎず、可能な範囲で早めに就寝しましょう。")
             }
