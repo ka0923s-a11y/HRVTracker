@@ -26,6 +26,7 @@ final class AppViewModel: ObservableObject {
 
     private let service: any HealthDataServicing
     private let snapshotStore: SnapshotStore
+    private var dataRevision = 0
     private let demoModeKey = "usesDemoData"
     private let healthKitConnectionKey = "hasRequestedHealthKit"
 
@@ -42,6 +43,7 @@ final class AppViewModel: ObservableObject {
             snapshot = SampleData.snapshot
         } else if let cached = snapshotStore.load(), cached.generatedAt > snapshot.generatedAt {
             snapshot = cached
+            noteSnapshotMutation()
         }
     }
 
@@ -107,6 +109,7 @@ final class AppViewModel: ObservableObject {
         defer { isRefreshing = false }
         let wasUsingDemoData = usesDemoData
         let snapshotAtRefreshStart = snapshot
+        let revisionAtRefreshStart = dataRevision
 
         do {
             let fetchResult = try await HealthSnapshotBuilder.makeSnapshot(service: service)
@@ -117,6 +120,7 @@ final class AppViewModel: ObservableObject {
             let shouldMergeImportedSnapshot = !wasUsingDemoData
                 && snapshotAtRefreshStart.healthExportImportedAt != nil
                 && snapshotAtRefreshStart.analysis.hasData
+            guard dataRevision == revisionAtRefreshStart else { return }
             if !shouldKeepDemoData {
                 if shouldMergeImportedSnapshot {
                     apply(finalSnapshot.mergingImportedMeasurements(with: snapshotAtRefreshStart, referenceDate: finalSnapshot.generatedAt))
@@ -125,6 +129,7 @@ final class AppViewModel: ObservableObject {
                 }
             }
         } catch {
+            guard dataRevision == revisionAtRefreshStart else { return }
             presentError(title: "データを読み込めません", message: "HealthKitデータを読み込めませんでした。次を確認して再試行してください。1. Apple Watchを装着してHRVが記録されるまで待つ 2. ヘルスケアアプリの共有設定でHRVTrackerの読み取りを確認する 3. iPhoneとApple Watchを通信可能な状態にする")
         }
     }
@@ -136,6 +141,7 @@ final class AppViewModel: ObservableObject {
             usesDemoData = isDemoData
             UserDefaults.standard.set(isDemoData, forKey: demoModeKey)
         }
+        noteSnapshotMutation()
         guard !isDemoData else { return }
         let shouldReloadWidgets = !refreshed.hasSameWidgetContent(as: previousSnapshot)
         snapshotStore.save(refreshed)
@@ -155,6 +161,7 @@ final class AppViewModel: ObservableObject {
             usesDemoData = true
             UserDefaults.standard.set(true, forKey: demoModeKey)
         }
+        noteSnapshotMutation()
     }
 
     func clearCachedData() {
@@ -163,6 +170,7 @@ final class AppViewModel: ObservableObject {
         snapshot = emptySnapshot
         usesDemoData = false
         UserDefaults.standard.set(false, forKey: demoModeKey)
+        noteSnapshotMutation()
         updateScheduledMorningNotification(snapshot: emptySnapshot, isDemoData: false)
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -171,6 +179,7 @@ final class AppViewModel: ObservableObject {
         usesDemoData = false
         UserDefaults.standard.set(false, forKey: demoModeKey)
         snapshot = snapshotStore.load() ?? AnalyticsEngine.makeSnapshot(samples: [])
+        noteSnapshotMutation()
     }
 
     func disableDemoDataAndConnect() async {
@@ -180,6 +189,10 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+
+    private func noteSnapshotMutation() {
+        dataRevision += 1
+    }
 
     private func updateScheduledMorningNotification(snapshot: HRVSnapshot, isDemoData: Bool) {
         Task {
