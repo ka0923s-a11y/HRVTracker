@@ -36,7 +36,6 @@ xcodebuild \
   -scheme HRVTracker \
   -configuration Release \
   -destination 'generic/platform=iOS' \
-  -continueBuildingAfterErrors \
   -archivePath build/HRVTracker.xcarchive \
   -derivedDataPath build/DerivedData \
   archive \
