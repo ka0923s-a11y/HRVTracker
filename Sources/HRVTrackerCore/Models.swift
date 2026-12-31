@@ -565,30 +565,43 @@ public extension HRVSnapshot {
 
     private func mergedHRVSamples(live: [HRVSample], imported: [HRVSample]) -> [HRVSample] {
         var accepted: [HRVSample] = []
-        var lastBySource: [String: HRVSample] = [:]
+        var windowStart = 0
         for sample in (live + imported).sorted(by: { $0.date < $1.date }) {
-            if let previous = lastBySource[sample.sourceName],
-               abs(previous.date.timeIntervalSince(sample.date)) <= 1,
-               abs(previous.milliseconds - sample.milliseconds) < 0.5 {
+            while windowStart < accepted.count && sample.date.timeIntervalSince(accepted[windowStart].date) > 1 {
+                windowStart += 1
+            }
+            var duplicateIndex: Int?
+            for index in windowStart..<accepted.count
+            where accepted[index].sourceName == sample.sourceName
+                && abs(accepted[index].milliseconds - sample.milliseconds) < 0.5 {
+                duplicateIndex = index
+                break
+            }
+            if let duplicateIndex {
+                if accepted[duplicateIndex].sourceIdentifier == nil && sample.sourceIdentifier != nil {
+                    accepted[duplicateIndex] = sample
+                }
                 continue
             }
             accepted.append(sample)
-            lastBySource[sample.sourceName] = sample
         }
         return accepted
     }
 
     private func mergedMetricPoints(live: [MetricPoint], imported: [MetricPoint]) -> [MetricPoint] {
         var accepted: [MetricPoint] = []
-        var previous: MetricPoint?
+        var windowStart = 0
         for point in (live + imported).sorted(by: { $0.date < $1.date }) {
-            if let previous,
-               abs(previous.date.timeIntervalSince(point.date)) <= 1,
-               abs(previous.value - point.value) < 0.01 {
-                continue
+            while windowStart < accepted.count && point.date.timeIntervalSince(accepted[windowStart].date) > 1 {
+                windowStart += 1
             }
+            var isDuplicate = false
+            for index in windowStart..<accepted.count where abs(accepted[index].value - point.value) < 0.01 {
+                isDuplicate = true
+                break
+            }
+            if isDuplicate { continue }
             accepted.append(point)
-            previous = point
         }
         return accepted
     }

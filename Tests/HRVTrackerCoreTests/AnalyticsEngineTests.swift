@@ -1302,7 +1302,7 @@ final class AnalyticsEngineTests: XCTestCase {
     func testMergingImportedMeasurementsDeduplicatesFractionalSecondsAndHandlesHugeMetricValues() {
         let reference = Date(timeIntervalSince1970: 1_700_000_000)
         let recordedAt = reference.addingTimeInterval(-3_600)
-        let liveSample = HRVSample(date: recordedAt.addingTimeInterval(0.6), milliseconds: 61, sourceName: "Apple Watch")
+        let liveSample = HRVSample(date: recordedAt.addingTimeInterval(0.6), milliseconds: 61, sourceName: "Apple Watch", sourceIdentifier: "healthkit-source")
         let importedSample = HRVSample(date: recordedAt, milliseconds: 61, sourceName: "Apple Watch")
         let liveMetric = MetricPoint(date: recordedAt.addingTimeInterval(0.6), value: Double.greatestFiniteMagnitude)
         let importedMetric = MetricPoint(date: recordedAt, value: Double.greatestFiniteMagnitude)
@@ -1321,7 +1321,34 @@ final class AnalyticsEngineTests: XCTestCase {
         let merged = live.mergingImportedMeasurements(with: imported, referenceDate: reference)
 
         XCTAssertEqual(merged.samples?.count, 1)
+        XCTAssertEqual(merged.samples?.first?.sourceIdentifier, "healthkit-source")
         XCTAssertEqual(merged.restingHeartRateSeries?.count, 1)
+    }
+
+    func testMergingImportedMeasurementsDeduplicatesInterleavedMetricValuesAtSameTime() {
+        let reference = Date(timeIntervalSince1970: 1_700_000_000)
+        let recordedAt = reference.addingTimeInterval(-3_600)
+        let live = AnalyticsEngine.makeSnapshot(
+            samples: [],
+            restingHeartRateSeries: [
+                MetricPoint(date: recordedAt, value: 60),
+                MetricPoint(date: recordedAt, value: 62)
+            ],
+            referenceDate: reference
+        )
+        var imported = AnalyticsEngine.makeSnapshot(
+            samples: [HRVSample(date: recordedAt, milliseconds: 61)],
+            restingHeartRateSeries: [
+                MetricPoint(date: recordedAt, value: 62),
+                MetricPoint(date: recordedAt, value: 60)
+            ],
+            referenceDate: reference
+        )
+        imported.healthExportImportedAt = reference
+
+        let merged = live.mergingImportedMeasurements(with: imported, referenceDate: reference)
+
+        XCTAssertEqual(merged.restingHeartRateSeries?.count, 2)
     }
 
     func testSuccessfulEmptyRefreshClearsCachedHRVAndMetrics() {
